@@ -1,5 +1,13 @@
 import { CHIBI_ROSTER, COURTS, PADDLE_SHOP } from '../constants.js';
 import { ProgressionManager } from '../systems/ProgressionManager.js';
+import {
+  CHARACTER_BASES,
+  OUTFITS,
+  HAIRSTYLES,
+  ACCESSORIES,
+  DEFAULT_CUSTOMIZATION,
+  randomizeCustomization,
+} from '../characters/CustomizationCatalog.js';
 
 export class Lobby {
   constructor({ game, profile, sound, sceneManager, menuManager, getCourtId, onCourtChange }) {
@@ -40,12 +48,25 @@ export class Lobby {
     this.shopCoins = document.getElementById('shop-coins');
     this.playerNameInput = document.getElementById('player-name-input');
 
+    // Phase 4.1 Customizer draft state (saved on Confirm!)
+    this.draftCustom = this.profile.getCharacterCustomization();
+    this.draftUseCustom = this.profile.data.useCustomAppearance;
+    this.tabCustomize = document.getElementById('tab-customize');
+    this.tabRoster = document.getElementById('tab-roster');
+    this.panelCustomize = document.getElementById('panel-customize');
+    this.panelRoster = document.getElementById('panel-roster');
+    this.custBaseGroup = document.getElementById('cust-base-group');
+    this.custOutfitLabel = document.getElementById('cust-outfit-label');
+    this.custHairLabel = document.getElementById('cust-hair-label');
+    this.custAccGroup = document.getElementById('cust-acc-group');
+
     if (this.profile.customName) {
       this.playerNameInput.value = this.profile.customName;
       this.game.customPlayerName = this.profile.customName;
     }
 
     this._bindListeners();
+    this.renderCustomizer();
     this.renderRoster();
     this.renderShop();
     this.refresh();
@@ -93,6 +114,57 @@ export class Lobby {
     this.playerNameInput.placeholder = `e.g. ${char.name}`;
   }
 
+  _applyPreviewCustom(useCustom = true) {
+    this.draftUseCustom = useCustom;
+    this.game.customAppearance = useCustom ? { ...this.draftCustom, accessories: [...this.draftCustom.accessories] } : null;
+    this.game.setupRoster(true);
+    this.renderCustomizer();
+    this.refresh();
+  }
+
+  renderCustomizer() {
+    if (!this.custBaseGroup) return;
+
+    // Male / Female Base Buttons
+    this.custBaseGroup.innerHTML = '';
+    CHARACTER_BASES.forEach((b) => {
+      const btn = document.createElement('button');
+      btn.className = `cust-pill ${this.draftCustom.base === b.id ? 'active' : ''}`;
+      btn.textContent = `${b.icon} ${b.label}`;
+      btn.addEventListener('click', () => {
+        this.draftCustom.base = b.id;
+        this._applyPreviewCustom(true);
+        this.sound.playUIClick();
+      });
+      this.custBaseGroup.appendChild(btn);
+    });
+
+    // Outfit & Hair Labels
+    const outfitDef = OUTFITS.find((o) => o.id === this.draftCustom.outfit) || OUTFITS[0];
+    const hairDef = HAIRSTYLES.find((h) => h.id === this.draftCustom.hairstyle) || HAIRSTYLES[0];
+    this.custOutfitLabel.textContent = outfitDef.label;
+    this.custHairLabel.textContent = hairDef.label;
+
+    // Independent Accessory Toggles
+    this.custAccGroup.innerHTML = '';
+    ACCESSORIES.forEach((acc) => {
+      const active = this.draftCustom.accessories.includes(acc.id);
+      const btn = document.createElement('button');
+      btn.className = `cust-acc-btn ${active ? 'active' : ''}`;
+      btn.textContent = `${acc.icon} ${acc.label}`;
+      btn.addEventListener('click', () => {
+        if (active) {
+          this.draftCustom.accessories = this.draftCustom.accessories.filter((id) => id !== acc.id);
+        } else {
+          this.draftCustom.accessories = [...this.draftCustom.accessories, acc.id];
+        }
+        this._applyPreviewCustom(true);
+        this.sound.playUIClick();
+      });
+      this.custAccGroup.appendChild(btn);
+    });
+  }
+
   renderRoster() {
     this.rosterGrid.innerHTML = '';
     CHIBI_ROSTER.forEach((char) => {
@@ -108,6 +180,8 @@ export class Lobby {
       `;
       card.addEventListener('click', () => {
         this.game.selectedCharId = char.id;
+        this.draftUseCustom = false;
+        this.game.customAppearance = null;
         this.renderRoster();
         this.game.setupRoster(true);
         this.refresh();
@@ -172,16 +246,65 @@ export class Lobby {
     document.getElementById('btn-prev-char').addEventListener('click', () => this._selectCharByOffset(-1));
     document.getElementById('btn-next-char').addEventListener('click', () => this._selectCharByOffset(1));
 
-    const openLocker = () => this.menuManager.open('locker');
+    const openLocker = () => {
+      this.draftCustom = this.profile.getCharacterCustomization();
+      this.draftUseCustom = this.profile.data.useCustomAppearance;
+      this.renderCustomizer();
+      this.menuManager.open('locker');
+    };
     const openShop = () => { this.renderShop(); this.menuManager.open('shop'); };
     const openCourts = () => this.menuManager.open('courts');
     const openSettings = () => this.menuManager.open('settings');
     const openHow = () => this.menuManager.open('how');
     const closeAll = () => this.menuManager.closeAll();
 
+    // Locker Room Tabs (Customize vs Roster)
+    const setLockerTab = (mode) => {
+      const isCust = mode === 'customize';
+      this.tabCustomize.classList.toggle('active', isCust);
+      this.tabRoster.classList.toggle('active', !isCust);
+      this.panelCustomize.classList.toggle('hidden', !isCust);
+      this.panelRoster.classList.toggle('hidden', isCust);
+      this.sound.playUIClick();
+    };
+    this.tabCustomize.addEventListener('click', () => setLockerTab('customize'));
+    this.tabRoster.addEventListener('click', () => setLockerTab('roster'));
+
+    // Outfit & Hair Prev/Next Cycle Controls
+    const cycleList = (list, key, delta) => {
+      const idx = list.findIndex((item) => item.id === this.draftCustom[key]);
+      const next = (idx + delta + list.length) % list.length;
+      this.draftCustom[key] = list[next].id;
+      this._applyPreviewCustom(true);
+      this.sound.playUIClick();
+    };
+    document.getElementById('btn-outfit-prev').addEventListener('click', () => cycleList(OUTFITS, 'outfit', -1));
+    document.getElementById('btn-outfit-next').addEventListener('click', () => cycleList(OUTFITS, 'outfit', 1));
+    document.getElementById('btn-hair-prev').addEventListener('click', () => cycleList(HAIRSTYLES, 'hairstyle', -1));
+    document.getElementById('btn-hair-next').addEventListener('click', () => cycleList(HAIRSTYLES, 'hairstyle', 1));
+
+    // Randomize & Reset Appearance
+    document.getElementById('btn-cust-random').addEventListener('click', () => {
+      this.draftCustom = randomizeCustomization();
+      this._applyPreviewCustom(true);
+      this.sound.playPaddleHit(0.55, false);
+    });
+    document.getElementById('btn-cust-reset').addEventListener('click', () => {
+      this.draftCustom = { ...DEFAULT_CUSTOMIZATION, accessories: [...DEFAULT_CUSTOMIZATION.accessories] };
+      this._applyPreviewCustom(true);
+      this.sound.playUIClick();
+    });
+
     document.getElementById('btn-profile-edit').addEventListener('click', openLocker);
     document.getElementById('nav-locker').addEventListener('click', openLocker);
-    document.getElementById('btn-locker-close').addEventListener('click', closeAll);
+    document.getElementById('btn-locker-close').addEventListener('click', () => {
+      this.profile.setCharacterCustomization(this.draftCustom, this.draftUseCustom);
+      this.game.customAppearance = this.draftUseCustom ? this.profile.getCharacterCustomization() : null;
+      this.game.setupRoster(true);
+      this.refresh();
+      closeAll();
+      this.sound.playPurchase();
+    });
 
     document.getElementById('btn-open-shop').addEventListener('click', openShop);
     document.getElementById('nav-shop').addEventListener('click', openShop);

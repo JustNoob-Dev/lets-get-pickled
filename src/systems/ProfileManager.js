@@ -1,22 +1,44 @@
 import { SaveManager } from './SaveManager.js';
+import { DEFAULT_CUSTOMIZATION, sanitizeCustomization } from '../characters/CustomizationCatalog.js';
 
 const PROFILE_KEY = 'brgy_pickleball_profile';
 const NAME_KEY = 'brgy_pickleball_name';
+const SCHEMA_VERSION = 2;
 
 export class ProfileManager {
   constructor() {
-    const saved = SaveManager.loadJSON(PROFILE_KEY, {});
-    this.data = {
-      wins: saved.wins || 0,
-      losses: saved.losses || 0,
-      trophies: saved.trophies || 0,
-      coins: saved.coins ?? 250,
-      xp: saved.xp ?? 35,
-      lastClaimDate: saved.lastClaimDate || '',
-      ownedPaddles: saved.ownedPaddles || ['default'],
-      equippedPaddle: saved.equippedPaddle || 'default',
-    };
+    const raw = SaveManager.loadJSON(PROFILE_KEY, null);
+    this.data = this._migrate(raw);
     this.customName = SaveManager.loadString(NAME_KEY, '');
+    // Persist cleanly if freshly created or migrated from v1
+    if (!raw || raw.version !== SCHEMA_VERSION) {
+      this.save();
+    }
+  }
+
+  // Migration-safe loader: preserves all existing stats, coins, paddles & audio settings
+  _migrate(raw) {
+    const src = raw && typeof raw === 'object' ? raw : {};
+    const equippedPaddle = typeof src.equippedPaddle === 'string' ? src.equippedPaddle : 'default';
+    return {
+      version: SCHEMA_VERSION,
+      wins: Number.isFinite(src.wins) ? src.wins : 0,
+      losses: Number.isFinite(src.losses) ? src.losses : 0,
+      trophies: Number.isFinite(src.trophies) ? src.trophies : 0,
+      coins: Number.isFinite(src.coins) ? src.coins : 250,
+      xp: Number.isFinite(src.xp) ? src.xp : 35,
+      lastClaimDate: typeof src.lastClaimDate === 'string' ? src.lastClaimDate : '',
+      ownedPaddles: Array.isArray(src.ownedPaddles) && src.ownedPaddles.length > 0 ? src.ownedPaddles : ['default'],
+      equippedPaddle,
+      // Phase 4.1: Modular Character Appearance (independent of gameplay stats!)
+      character: sanitizeCustomization(src.character),
+      useCustomAppearance: Boolean(src.useCustomAppearance),
+      // Reserved Phase 4.2 equipment slot (independent of character appearance!)
+      equipment: {
+        paddleType: src.equipment?.paddleType || 'balanced',
+        paddleSkin: src.equipment?.paddleSkin || equippedPaddle,
+      },
+    };
   }
 
   save() {
@@ -26,6 +48,23 @@ export class ProfileManager {
   setCustomName(name) {
     this.customName = name.trim();
     SaveManager.saveString(NAME_KEY, this.customName);
+  }
+
+  getCharacterCustomization() {
+    return sanitizeCustomization(this.data.character);
+  }
+
+  setCharacterCustomization(custom, enabled = true) {
+    this.data.character = sanitizeCustomization(custom);
+    this.data.useCustomAppearance = Boolean(enabled);
+    this.save();
+  }
+
+  resetCharacterCustomization() {
+    this.data.character = sanitizeCustomization(DEFAULT_CUSTOMIZATION);
+    this.data.useCustomAppearance = true;
+    this.save();
+    return this.getCharacterCustomization();
   }
 
   recordMatch(won, rewards) {
@@ -59,6 +98,7 @@ export class ProfileManager {
   equipPaddle(paddleId) {
     if (!this.ownsPaddle(paddleId)) return false;
     this.data.equippedPaddle = paddleId;
+    this.data.equipment.paddleSkin = paddleId;
     this.save();
     return true;
   }
@@ -72,6 +112,7 @@ export class ProfileManager {
     this.data.coins -= paddle.price;
     this.data.ownedPaddles.push(paddle.id);
     this.data.equippedPaddle = paddle.id;
+    this.data.equipment.paddleSkin = paddle.id;
     this.save();
     return 'purchased';
   }

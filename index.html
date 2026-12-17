@@ -261,16 +261,63 @@
       </nav>
     </div>
 
-    <!-- LOCKER ROOM MODAL (8 FIERCE CHIBIS + CUSTOM NAME!) -->
-    <div id="locker-overlay" class="overlay modal-overlay hidden">
-      <div class="modal-card modal-wide">
+    <!-- LOCKER ROOM MODAL (CHARACTER CUSTOMIZER + 8 FIERCE CHIBIS + CUSTOM NAME!) -->
+    <div id="locker-overlay" class="overlay modal-overlay locker-side-overlay hidden">
+      <div class="modal-card modal-locker">
         <div class="card-ribbon">LOCKER ROOM</div>
+
+        <div class="locker-tabs">
+          <button id="tab-customize" class="locker-tab active">🎨 CUSTOMIZE</button>
+          <button id="tab-roster" class="locker-tab">👥 ROSTER (8)</button>
+        </div>
+
         <div class="name-input-row">
-          <label for="player-name-input">YOUR NAME (OPTIONAL)</label>
+          <label for="player-name-input">YOUR NAME</label>
           <input id="player-name-input" type="text" maxlength="16" placeholder="e.g. Kuya Jobert" autocomplete="off" />
         </div>
-        <div class="roster-grid-8" id="roster-grid"></div>
-        <button id="btn-locker-close" class="btn-primary">CONFIRM</button>
+
+        <!-- PANEL 1: MODULAR CHARACTER CUSTOMIZER -->
+        <div id="panel-customize" class="customize-panel">
+          <div class="cust-row">
+            <span class="cust-lbl">BASE</span>
+            <div class="cust-pills" id="cust-base-group"></div>
+          </div>
+
+          <div class="cust-row">
+            <span class="cust-lbl">OUTFIT</span>
+            <div class="cust-cycle">
+              <button id="btn-outfit-prev" class="cycle-btn">◀</button>
+              <span id="cust-outfit-label" class="cycle-val">Classic Barangay</span>
+              <button id="btn-outfit-next" class="cycle-btn">▶</button>
+            </div>
+          </div>
+
+          <div class="cust-row">
+            <span class="cust-lbl">HAIR</span>
+            <div class="cust-cycle">
+              <button id="btn-hair-prev" class="cycle-btn">◀</button>
+              <span id="cust-hair-label" class="cycle-val">Spiky</span>
+              <button id="btn-hair-next" class="cycle-btn">▶</button>
+            </div>
+          </div>
+
+          <div class="cust-acc-section">
+            <span class="cust-lbl">ACCESSORIES (TOGGLE ANY)</span>
+            <div class="cust-acc-grid" id="cust-acc-group"></div>
+          </div>
+
+          <div class="cust-actions-row">
+            <button id="btn-cust-random" class="btn-gloss btn-blue">🎲 RANDOMIZE</button>
+            <button id="btn-cust-reset" class="btn-gloss btn-orange">↺ RESET</button>
+          </div>
+        </div>
+
+        <!-- PANEL 2: 8 BARANGAY LEGEND PRESETS (PLAYSTYLE + STATS) -->
+        <div id="panel-roster" class="hidden">
+          <div class="roster-grid-8" id="roster-grid"></div>
+        </div>
+
+        <button id="btn-locker-close" class="btn-primary">SAVE & CONFIRM</button>
       </div>
     </div>
 

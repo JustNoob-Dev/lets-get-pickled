@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { COURT, CHIBI_ROSTER, PADDLE_SHOP, CALLOUTS, pickRandom } from '../constants.js';
 import { GAME_STATE, CAMERA_MODES } from './GameState.js';
-import { createChibiCharacter } from '../characters/ChibiFactory.js';
+import { createChibiCharacter, disposeChibi } from '../characters/ChibiFactory.js';
 import { BallController } from '../gameplay/ball/BallController.js';
 import { BallPhysics } from '../gameplay/physics/BallPhysics.js';
 import { PickleballRules } from '../gameplay/rules/PickleballRules.js';
@@ -22,6 +22,7 @@ export class Game {
     this.ruleMode = 'rally7';
     this.selectedCharId = 'jobert';
     this.selectedPaddleId = 'default';
+    this.customAppearance = null; // null = use Roster preset; object = modular custom look!
     this.customPlayerName = '';
 
     // State
@@ -61,7 +62,10 @@ export class Game {
   }
 
   setupRoster(isMenuPreview = false) {
-    this.players.forEach((p) => this.sceneManager.scene.remove(p.visual.root));
+    this.players.forEach((p) => {
+      this.sceneManager.scene.remove(p.visual.root);
+      disposeChibi(p.visual.root);
+    });
     this.players = [];
 
     const chosen = CHIBI_ROSTER.find((c) => c.id === this.selectedCharId) || CHIBI_ROSTER[0];
@@ -69,7 +73,12 @@ export class Game {
     const paddleSkin = PADDLE_SHOP.find((p) => p.id === this.selectedPaddleId) || PADDLE_SHOP[0];
 
     const makeActor = (profile, team, role, laneSign) => {
-      const visual = createChibiCharacter(profile, role, role === 'player' ? paddleSkin : null);
+      const visual = createChibiCharacter(
+        profile,
+        role,
+        role === 'player' ? paddleSkin : null,
+        role === 'player' ? this.customAppearance : null
+      );
       this.sceneManager.scene.add(visual.root);
       return {
         id: `${team}_${role}`,
