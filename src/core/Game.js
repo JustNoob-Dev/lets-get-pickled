@@ -18,6 +18,7 @@ import { OpponentAI } from '../ai/OpponentAI.js';
 import { VFXManager } from '../world/VFXManager.js';
 import { SpriteEffects } from '../world/effects.js';
 import { AuraManager } from '../world/AuraManager.js';
+import { EmotionManager } from '../characters/EmotionManager.js';
 
 export class Game {
   constructor(sceneManager, sound, hud) {
@@ -66,6 +67,9 @@ export class Game {
     this.vfx = new VFXManager(sceneManager.scene);
     this.effects = new SpriteEffects(sceneManager.scene);
     this.auraManager = new AuraManager(sceneManager.scene, this.vfx);
+    this.emotions = new EmotionManager();
+    this.ggDelayTimer = 0;
+    this.pendingGameOver = null;
     this.trailSpawnTimer = 0;
 
     // Entities
@@ -85,6 +89,7 @@ export class Game {
 
   setupRoster(isMenuPreview = false) {
     if (this.auraManager) this.auraManager.disposeAll();
+    if (this.emotions) this.emotions.disposeAll();
     this.players.forEach((p) => {
       this.sceneManager.scene.remove(p.visual.root);
       disposeSprite(p.visual.root);
@@ -136,6 +141,9 @@ export class Game {
     if (humanActor && this.auraManager) {
       this.auraManager.setEquippedAura(humanActor, this.equippedAuraId);
     }
+    if (this.emotions) {
+      this.players.forEach((p) => this.emotions.attach(p));
+    }
 
     this._positionForServe();
     if (isMenuPreview) {
@@ -179,6 +187,8 @@ export class Game {
     this.matchPowerShots = 0;
     this.matchNetCordWins = 0;
     this.netCordInPoint = false;
+    this.ggDelayTimer = 0;
+    this.pendingGameOver = null;
     this.score.reset(this.mode, this.ruleMode);
     this.playerCtrl.resetForMatch();
     this.vfx.reset();
@@ -247,6 +257,7 @@ export class Game {
     this.netCordInPoint = false;
     this.aiServeTimer = 0.85;
     this.playerCtrl.resetForPoint();
+    if (this.emotions) this.emotions.resetForPoint();
     this.hud.setTimingVisible(false);
     this.hud.setServeHint(this.score.servingTeam === 'you');
   }
@@ -285,6 +296,7 @@ export class Game {
     this.sound.playPaddleShot('serve', false);
 
     this.score.rallyCount = 1;
+    if (this.emotions) this.emotions.updateRallyMood(this.score.rallyCount, true);
     this.state = GAME_STATE.PLAYING;
     this.hud.setServeHint(false);
     this._updateHUD();
@@ -427,6 +439,14 @@ export class Game {
       const auraAction = shotType === 'ulti' ? 'ulti' : isPerfect ? 'perfect' : finalType;
       this.auraManager.activateAura(human, auraAction);
     }
+    if (this.emotions) {
+      if (shotType === 'ulti') {
+        this.emotions.setTemporary(human, 'hyped', 1.1);
+        this.emotions.setTeamTemporary('opp', 'shocked', 0.85);
+      } else if (isPerfect || finalType === 'smash') {
+        this.emotions.setTemporary(human, 'hyped', 0.85);
+      }
+    }
     if (finalType === 'smash' || shotType === 'ulti') {
       this.vfx.emitFootDust(human.pos.x, human.pos.z, 0xffd23f);
       this.effects.emitDustPuff(human.pos.x, human.pos.z);
@@ -444,6 +464,7 @@ export class Game {
     b.isServeShot = false;
     this.score.rallyCount++;
     this.score.maxRally = Math.max(this.score.maxRally, this.score.rallyCount);
+    if (this.emotions) this.emotions.updateRallyMood(this.score.rallyCount, true);
 
     human.visual.triggerSwing(swingAnim);
     this.sound.playPaddleShot(shotType === 'ulti' ? 'ulti' : finalType, isPerfect);
@@ -474,6 +495,7 @@ export class Game {
     b.isServeShot = false;
     this.score.rallyCount++;
     this.score.maxRally = Math.max(this.score.maxRally, this.score.rallyCount);
+    if (this.emotions) this.emotions.updateRallyMood(this.score.rallyCount, true);
 
     const isAiBackhand = actor.team === 'you' ? b.pos.x < actor.pos.x - 0.12 : b.pos.x > actor.pos.x + 0.12;
     const aiSwing =
@@ -517,9 +539,14 @@ export class Game {
     this.effects.triggerPointFlash(res.wonByYou);
 
     // Trigger brief win/lose character reactions & fiesta celebration burst!
+    if (this.emotions && !res.matchOver) {
+      const loserTeam = winnerTeam === 'you' ? 'opp' : 'you';
+      this.emotions.setTeamTemporary(winnerTeam, Math.random() < 0.55 ? 'smug' : 'happy', 1.05);
+      this.emotions.setTeamTemporary(loserTeam, Math.random() < 0.55 ? 'sad' : 'angry', 1.05);
+    }
     this.players.forEach((p) => {
       if (p.visual.triggerReaction) {
-        p.visual.triggerReaction(p.team === winnerTeam ? 'win' : 'lose');
+        p.visual.triggerReaction(res.matchOver ? 'win' : p.team === winnerTeam ? 'win' : 'lose');
       }
       if (p.team === winnerTeam && !res.matchOver) {
         this.vfx.emitCelebration(p.pos.x, p.pos.y, p.pos.z, false);
@@ -533,6 +560,8 @@ export class Game {
       this.pointPauseTimer = 0;
       this.state = GAME_STATE.GAMEOVER;
       this.sceneManager.triggerCrowdCheer(3.0);
+      if (this.emotions) this.emotions.triggerMatchEndGG();
+      this.hud.showCallout('GG! 🤝', 'gold');
       if (res.youWonMatch) {
         const hero = this.getHuman();
         if (hero) {
@@ -551,7 +580,7 @@ export class Game {
             netCordWins: this.matchNetCordWins,
           })
         : null;
-      this.hud.showGameOver({
+      this.pendingGameOver = {
         won: res.youWonMatch,
         youScore: this.score.scores.you,
         oppScore: this.score.scores.opp,
@@ -559,7 +588,8 @@ export class Game {
         perfectHits: this.score.perfectHits,
         smashes: this.score.smashes,
         rewardSummary,
-      });
+      };
+      this.ggDelayTimer = 1.05;
     }
   }
 
@@ -583,6 +613,7 @@ export class Game {
     if (netCheck.status === 'fault') {
       this.sound.playNetHit(false);
       this.vfx.emitNetContact(netCheck.crossX, netCheck.crossY, false);
+      if (this.emotions) this.emotions.setTeamTemporary(b.lastHitterTeam || 'you', 'shocked', 0.55);
       b.vel.z *= -0.25;
       b.vel.y = Math.min(b.vel.y, 0.5);
       const winner = b.lastHitterTeam === 'you' ? 'opp' : 'you';
@@ -765,6 +796,8 @@ export class Game {
 
   returnToMenu() {
     this.state = GAME_STATE.MENU;
+    this.ggDelayTimer = 0;
+    this.pendingGameOver = null;
     this.sound.setAmbienceState(false, this.sceneManager.getTimeOfDay(), false);
     this.playerCtrl.resetForPoint();
     this.vfx.reset();
@@ -779,6 +812,21 @@ export class Game {
     this.vfx.update(clampedDt);
     this.effects.update(clampedDt);
     if (this.auraManager) this.auraManager.update(clampedDt, this.elapsed);
+    if (this.emotions) {
+      const human = this.getHuman();
+      if (human && this.state === GAME_STATE.PLAYING && this.playerCtrl.stamina < 0.25) {
+        this.emotions.setTemporary(human, 'tired', 0.45);
+      }
+      this.emotions.update(clampedDt, this.elapsed, this.state === GAME_STATE.MENU);
+    }
+    if (this.ggDelayTimer > 0) {
+      this.ggDelayTimer -= clampedDt;
+      if (this.ggDelayTimer <= 0 && this.pendingGameOver) {
+        const data = this.pendingGameOver;
+        this.pendingGameOver = null;
+        this.hud.showGameOver(data);
+      }
+    }
     if (this.ball.active) {
       this.trailSpawnTimer -= clampedDt;
       if (this.trailSpawnTimer <= 0) {

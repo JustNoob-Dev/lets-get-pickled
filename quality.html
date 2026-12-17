@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Let's Get Pickled — Step 8 Character Sprite Quality Report</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: system-ui, -apple-system, sans-serif; background: #0f172a; color: #f8fafc; padding: 20px; }
+    h1 { font-size: 24px; color: #ffd23f; margin-bottom: 6px; }
+    .sub { color: #94a3b8; font-size: 13.5px; margin-bottom: 16px; }
+    .controls { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+    .btn { padding: 7px 14px; border-radius: 8px; border: 2px solid #334155; background: #1e293b; color: #fff; font-weight: 700; cursor: pointer; font-size: 13px; }
+    .btn.active { border-color: #38bdf8; background: #0284c7; }
+    .audit-summary { background: #1e293b; border: 2px solid #334155; border-radius: 12px; padding: 14px; margin-bottom: 18px; font-size: 13px; line-height: 1.5; }
+    .flag-red { color: #fca5a5; font-weight: 800; }
+    .flag-ok { color: #86efac; font-weight: 800; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 14px; }
+    .card { background: #1e293b; border: 2px solid #334155; border-radius: 14px; padding: 12px; }
+    .card.flagged { border-color: #ef4444; box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.35); }
+    .card-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .card-title { font-size: 16px; font-weight: 800; }
+    .pill { font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 999px; }
+    .pill-ok { background: #166534; color: #bbf7d0; }
+    .pill-warn { background: #991b1b; color: #fecaca; }
+    .meta { font-size: 11.5px; color: #cbd5e1; margin-bottom: 10px; }
+    .swatches { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .swatch-box { border-radius: 10px; padding: 8px; display: flex; flex-direction: column; align-items: center; gap: 4px; overflow: hidden; }
+    .bg-green { background: #2d7a4f; }
+    .bg-blue { background: #1d4ed8; }
+    .bg-white { background: #ffffff; color: #0f172a; }
+    .swatch-lbl { font-size: 10px; font-weight: 800; opacity: 0.85; }
+    .sprite-img { object-fit: contain; display: block; transition: transform 0.15s; }
+    .zoom-1x .sprite-img { width: 80px; height: 108px; }
+    .zoom-3x .sprite-img { width: 160px; height: 216px; image-rendering: pixelated; }
+  </style>
+</head>
+<body class="zoom-1x">
+  <h1>Character Sprite Quality Audit Report (Step 8)</h1>
+  <p class="sub">Inspecting all 15 cleaned sprite sheets across Court Green, Court Blue, and White backgrounds at 1× and 3× zoom.</p>
+
+  <div class="controls">
+    <button id="btn-1x" class="btn active">1× Size</button>
+    <button id="btn-3x" class="btn">3× Zoom (Edge / Fringe Inspection)</button>
+    <a href="./index.html" class="btn" style="text-decoration:none;">← Back to Game</a>
+  </div>
+
+  <div class="audit-summary">
+    <div><strong>Renderer DPR:</strong> <span class="flag-ok">PASS</span> — Three.js WebGLRenderer uses <code>setPixelRatio(Math.min(devicePixelRatio, 2))</code>, <code>alpha: true</code>, zero CSS canvas blur filters.</div>
+    <div><strong>HD Upgrade:</strong> <span class="flag-ok">14/15 characters</span> re-processed from full-HD <code>2720×1530</code> (<code>226×306px</code>/cell) → <code>1920×1080</code> (<code>160×216px</code>/cell) with color-distance magenta despill, premultiplied alpha, and locked feet baseline.</div>
+    <div><strong>Flagged for Future Regeneration:</strong> <span class="flag-red">skeleton</span> (single-angle <code>4×3</code> 1024×576 instead of <code>12×5</code>) &amp; <span class="flag-red">gray-visor-boy</span> (no sprite sheet provided yet). Note: in some <code>12×5</code> sheets, wide paddle swings touch the source cell edge prior to centering.</div>
+  </div>
+
+  <div class="grid" id="report-grid"></div>
+
+  <script>
+    const btn1x = document.getElementById('btn-1x');
+    const btn3x = document.getElementById('btn-3x');
+    btn1x.onclick = () => { document.body.className = 'zoom-1x'; btn1x.classList.add('active'); btn3x.classList.remove('active'); };
+    btn3x.onclick = () => { document.body.className = 'zoom-3x'; btn3x.classList.add('active'); btn1x.classList.remove('active'); };
+
+    fetch('./assets/characters/quality_report.json')
+      .then((r) => r.json())
+      .then((list) => {
+        const grid = document.getElementById('report-grid');
+        list.forEach((item) => {
+          const isFlagged = item.status !== 'OK';
+          const card = document.createElement('div');
+          card.className = `card ${isFlagged ? 'flagged' : ''}`;
+          card.innerHTML = `
+            <div class="card-head">
+              <div class="card-title">${item.name}</div>
+              <span class="pill ${isFlagged ? 'pill-warn' : 'pill-ok'}">${item.status}</span>
+            </div>
+            <div class="meta">Grid: <strong>${item.cols}×${item.rows}</strong> · Source: <strong>${item.srcCell}</strong> → Output: <strong>${item.outCell}</strong> · Edge-touch cells: <strong>${item.edgeClips}</strong></div>
+            <div class="swatches">
+              <div class="swatch-box bg-green"><img class="sprite-img" src="${item.portrait}" alt="${item.name}" /><span class="swatch-lbl">COURT GREEN</span></div>
+              <div class="swatch-box bg-blue"><img class="sprite-img" src="${item.portrait}" alt="${item.name}" /><span class="swatch-lbl">COURT BLUE</span></div>
+              <div class="swatch-box bg-white"><img class="sprite-img" src="${item.portrait}" alt="${item.name}" /><span class="swatch-lbl">WHITE</span></div>
+            </div>
+          `;
+          grid.appendChild(card);
+        });
+      });
+  </script>
+</body>
+</html>
