@@ -306,8 +306,8 @@ export class PlayerController {
         this.swingBuffer = 0;
         this.bufferedShot = null;
       } else if (this.swingBuffer === 0 && this.bufferedShot) {
-        // Expired swing buffer plays a clean follow-through whiff animation
-        human.visual.triggerSwing(this.bufferedShot.type === 'dink' ? 'dink' : 'forehand');
+        // Expired swing buffer plays a clean missed-shot whiff animation
+        human.visual.triggerSwing('whiff');
         this.bufferedShot = null;
       }
     }

@@ -424,6 +424,7 @@ export function createChibiCharacter(profile, teamRole = 'player', paddleSkin = 
     rightArm,
     paddleFaceMat,
     baseEmissive: pEmissive,
+    style: profile.style,
   });
 
   return {
@@ -432,6 +433,9 @@ export function createChibiCharacter(profile, teamRole = 'player', paddleSkin = 
     footRing,
     animator,
     triggerSwing: (type) => animator.triggerSwing(type),
+    triggerReaction: (type) => animator.triggerReaction(type),
+    resetAnimation: () => animator.reset(),
+    setBallLook: (yaw) => animator.setBallLook(yaw),
     setCharge: (val) => animator.setCharge(val),
     setMovementState: (state) => animator.setMovementState(state),
     updateAnimation: (dt, speed, elapsed) => animator.update(dt, speed, elapsed),

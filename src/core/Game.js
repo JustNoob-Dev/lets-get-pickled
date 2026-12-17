@@ -171,7 +171,7 @@ export class Game {
       p.facingY = p.team === 'you' ? Math.PI : 0;
       p.visual.root.position.copy(p.pos);
       p.visual.root.rotation.y = p.facingY;
-      p.visual.setCharge(0);
+      if (p.visual.resetAnimation) p.visual.resetAnimation();
     });
 
     const server = this.score.servingTeam === 'you' ? human : opp1;
@@ -217,7 +217,7 @@ export class Game {
 
     const kmh = this.ball.launchTo(targetX, targetZ, 0.96, 0xffd23f, 0.08, 0, -0.8);
     this.hud.showSpeed(kmh);
-    server.visual.triggerSwing('forehand');
+    server.visual.triggerSwing('serve');
     this.sound.playPaddleHit(0.65, false);
 
     this.score.rallyCount = 1;
@@ -281,9 +281,11 @@ export class Game {
       chargeRatio,
       human.pos.x
     );
+    // Determine forehand vs backhand based on ball side relative to player facing (-Z)
+    const isBackhandSide = b.pos.x < human.pos.x - 0.12;
     let flightTime = 0.74;
     let trailColor = 0x38bdf8;
-    let swingAnim = 'forehand';
+    let swingAnim = isBackhandSide ? 'backhand' : 'forehand';
     let spinX = 0;
     let spinY = 0;
     let kmh = 0;
@@ -312,7 +314,7 @@ export class Game {
         flightTime = 0.92; trailColor = 0x7dd3fc; swingAnim = 'dink'; spinY = 1.6;
         if (Math.random() < 0.45) this.hud.showCallout(pickRandom(CALLOUTS.dink), 'sky');
       } else if (finalType === 'lob') {
-        flightTime = 1.48; trailColor = 0xa78bfa; spinY = 0.7;
+        flightTime = 1.48; trailColor = 0xa78bfa; swingAnim = 'lob'; spinY = 0.7;
         this.hud.showCallout(pickRandom(CALLOUTS.lob), 'sky');
       } else if (finalType === 'normal') {
         flightTime = 0.74; trailColor = 0x7ae582; spinY = -1.3;
@@ -386,7 +388,13 @@ export class Game {
     this.score.rallyCount++;
     this.score.maxRally = Math.max(this.score.maxRally, this.score.rallyCount);
 
-    actor.visual.triggerSwing(shot === 'smash' ? 'smash' : shot === 'dink' ? 'dink' : 'forehand');
+    const isAiBackhand = actor.team === 'you' ? b.pos.x < actor.pos.x - 0.12 : b.pos.x > actor.pos.x + 0.12;
+    const aiSwing =
+      shot === 'smash' ? 'smash' :
+      shot === 'dink' ? 'dink' :
+      shot === 'lob' ? 'lob' :
+      isAiBackhand ? 'backhand' : 'forehand';
+    actor.visual.triggerSwing(aiSwing);
     this.sound.playPaddleHit(shot === 'smash' ? 0.95 : shot === 'dink' ? 0.35 : 0.65, shot === 'smash');
     this._updateHUD();
   }
@@ -404,6 +412,13 @@ export class Game {
     this.hud.showCallout(label, colorClass);
     this.sound.playPoint(res.wonByYou);
     if (res.wonByYou) this.sceneManager.triggerCrowdCheer(1.3);
+
+    // Trigger brief win/lose character reactions for all players on court!
+    this.players.forEach((p) => {
+      if (p.visual.triggerReaction) {
+        p.visual.triggerReaction(p.team === winnerTeam ? 'win' : 'lose');
+      }
+    });
 
     this._updateHUD();
 
@@ -696,6 +711,19 @@ export class Game {
         elapsed: this.elapsed,
         onAIHit: (actor) => this._performAIHit(actor),
       });
+      // Subtle ball-tracking head orientation for all active players
+      if (this.ball.active) {
+        this.players.forEach((p) => {
+          if (!p.visual.setBallLook) return;
+          const dx = this.ball.pos.x - p.pos.x;
+          const dz = this.ball.pos.z - p.pos.z;
+          const worldAngle = Math.atan2(dx, dz);
+          let relYaw = worldAngle - p.facingY;
+          while (relYaw > Math.PI) relYaw -= Math.PI * 2;
+          while (relYaw < -Math.PI) relYaw += Math.PI * 2;
+          p.visual.setBallLook(relYaw * 0.55);
+        });
+      }
       this._updateBall(dt);
     }
 
