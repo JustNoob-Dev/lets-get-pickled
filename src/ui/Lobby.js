@@ -1,6 +1,7 @@
 import { CHIBI_ROSTER, COURTS } from '../constants.js';
 import { ProgressionManager } from '../systems/ProgressionManager.js';
 import { getUnlockItemsByCategory } from '../systems/UnlockCatalog.js';
+import { CharacterSelect } from './CharacterSelect.js';
 import {
   CHARACTER_BASES,
   OUTFITS,
@@ -86,6 +87,19 @@ export class Lobby {
     }
 
     this._bindListeners();
+    this.charSelect = new CharacterSelect({
+      container: this.rosterGrid,
+      game: this.game,
+      sound: this.sound,
+      onSelect: (slot) => {
+        if (slot === 'p1') {
+          this.draftUseCustom = false;
+          this.game.customAppearance = null;
+        }
+        this.game.setupRoster(true);
+        this.refresh();
+      },
+    });
     this.renderCustomizer();
     this.renderEquipment();
     this.renderRoster();
@@ -279,29 +293,7 @@ export class Lobby {
   }
 
   renderRoster() {
-    this.rosterGrid.innerHTML = '';
-    CHIBI_ROSTER.forEach((char) => {
-      const card = document.createElement('button');
-      card.className = `roster-card ${char.id === this.game.selectedCharId ? 'selected' : ''}`;
-      card.innerHTML = `
-        <div class="roster-avatar" style="background:${char.avatarBg}">${char.emoji}</div>
-        <div class="roster-info">
-          <div class="roster-name">${char.name}</div>
-          <div class="roster-role">${char.role}</div>
-          <div class="roster-mini-stats">💪${char.stats.power} · 🏃${char.stats.speed} · 🎾${char.stats.spin}</div>
-        </div>
-      `;
-      card.addEventListener('click', () => {
-        this.game.selectedCharId = char.id;
-        this.draftUseCustom = false;
-        this.game.customAppearance = null;
-        this.renderRoster();
-        this.game.setupRoster(true);
-        this.refresh();
-        this.sound.playPaddleHit(0.5, false);
-      });
-      this.rosterGrid.appendChild(card);
-    });
+    if (this.charSelect) this.charSelect.render();
   }
 
   _isItemEquipped(category, itemId) {
@@ -464,6 +456,8 @@ export class Lobby {
     const idx = CHIBI_ROSTER.findIndex((c) => c.id === this.game.selectedCharId);
     const next = (idx + delta + CHIBI_ROSTER.length) % CHIBI_ROSTER.length;
     this.game.selectedCharId = CHIBI_ROSTER[next].id;
+    this.draftUseCustom = false;
+    this.game.customAppearance = null;
     this.game.setupRoster(true);
     this.renderRoster();
     this.refresh();

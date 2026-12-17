@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { COURT, CHIBI_ROSTER, PADDLE_SHOP, CALLOUTS, pickRandom } from '../constants.js';
 import { GAME_STATE, CAMERA_MODES } from './GameState.js';
 import { createChibiCharacter, disposeChibi } from '../characters/ChibiFactory.js';
+import { createSpriteCharacter } from '../characters/SpriteCharacter.js';
 import {
   DEFAULT_EQUIPMENT,
   sanitizeEquipment,
@@ -27,7 +28,8 @@ export class Game {
     this.mode = 'doubles';
     this.difficulty = 'medium';
     this.ruleMode = 'rally7';
-    this.selectedCharId = 'jobert';
+    this.selectedCharId = 'joshua'; // Default to Visor Guy (live 2.5D sprite sheet!)
+    this.selectedOppId = 'jobert';  // Selectable CPU Opponent!
     this.selectedPaddleId = 'default';
     this.equipment = { ...DEFAULT_EQUIPMENT }; // Phase 4.2: independent paddle type + cosmetic skin
     this.customAppearance = null; // null = use Roster preset; object = modular custom look!
@@ -84,7 +86,8 @@ export class Game {
     this.players = [];
 
     const chosen = CHIBI_ROSTER.find((c) => c.id === this.selectedCharId) || CHIBI_ROSTER[0];
-    const others = CHIBI_ROSTER.filter((c) => c.id !== chosen.id);
+    const oppChosen = CHIBI_ROSTER.find((c) => c.id === this.selectedOppId) || CHIBI_ROSTER.find((c) => c.id !== chosen.id) || CHIBI_ROSTER[1];
+    const others = CHIBI_ROSTER.filter((c) => c.id !== chosen.id && c.id !== oppChosen.id);
     const humanEquipment = sanitizeEquipment(this.equipment);
 
     const makeActor = (profile, team, role, laneSign) => {
@@ -93,12 +96,11 @@ export class Game {
       const paddleSkin = getPaddleSkinDef(equipment.paddleSkin, PADDLE_SHOP);
       const paddleMods = getPaddleModifiers(equipment);
 
-      const visual = createChibiCharacter(
-        profile,
-        role,
-        paddleSkin,
-        isHuman ? this.customAppearance : null
-      );
+      // Use 2.5D animated sprite sheet when available (unless human has custom modular outfit active)
+      const useSpriteSheet = Boolean(profile.spriteSheet) && !(isHuman && this.customAppearance);
+      const visual = useSpriteSheet
+        ? createSpriteCharacter(profile, role)
+        : createChibiCharacter(profile, role, paddleSkin, isHuman ? this.customAppearance : null);
       this.sceneManager.scene.add(visual.root);
       return {
         id: `${team}_${role}`,
@@ -120,11 +122,11 @@ export class Game {
     if (this.mode === 'doubles') {
       this.players.push(makeActor(chosen, 'you', 'player', 1));
       this.players.push(makeActor(others[0], 'you', 'partner', -1));
-      this.players.push(makeActor(others[1], 'opp', 'opp1', -1));
-      this.players.push(makeActor(others[2], 'opp', 'opp2', 1));
+      this.players.push(makeActor(oppChosen, 'opp', 'opp1', -1));
+      this.players.push(makeActor(others[1], 'opp', 'opp2', 1));
     } else {
       this.players.push(makeActor(chosen, 'you', 'player', 0));
-      this.players.push(makeActor(others[0], 'opp', 'opp1', 0));
+      this.players.push(makeActor(oppChosen, 'opp', 'opp1', 0));
     }
 
     this._positionForServe();

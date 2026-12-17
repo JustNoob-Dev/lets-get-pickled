@@ -3,13 +3,25 @@ import { toonMat } from '../world/CourtBuilder.js';
 import { CharacterAnimator } from './CharacterAnimator.js';
 import { CHARACTER_BASES, OUTFITS, ACCESSORIES } from './CustomizationCatalog.js';
 
+const OUTLINE_MAT = new THREE.MeshBasicMaterial({ color: 0x111111, side: THREE.BackSide });
+
+function addCelOutline(mesh, scale = 1.075) {
+  const outline = new THREE.Mesh(mesh.geometry, OUTLINE_MAT);
+  outline.scale.setScalar(scale);
+  outline.castShadow = false;
+  outline.receiveShadow = false;
+  mesh.add(outline);
+  return mesh;
+}
+
 export function disposeChibi(root) {
   if (!root) return;
   root.traverse((obj) => {
     if (obj.geometry) obj.geometry.dispose();
-    if (obj.material) {
+    if (obj.material && obj.material !== OUTLINE_MAT) {
       const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
       mats.forEach((m) => {
+        if (m === OUTLINE_MAT) return;
         if (m.map) m.map.dispose();
         m.dispose();
       });
@@ -21,8 +33,8 @@ function resolveAppearance(profile, customization) {
   if (!customization) {
     return {
       ...profile,
-      hasSkirt: profile.id === 'jazel' || profile.id === 'teng',
-      eyelashes: profile.id === 'jazel' || profile.id === 'teng',
+      hasSkirt: Boolean(profile.hasSkirt) || profile.id === 'jazel' || profile.id === 'teng',
+      eyelashes: Boolean(profile.eyelashes) || profile.id === 'jazel' || profile.id === 'teng',
       modularAccessories: null,
     };
   }
@@ -145,12 +157,28 @@ function createChibiFaceTexture(profile) {
     for (let x = 108; x < 150; x += 10) ctx.fillRect(x, 170, 3, 14);
   } else {
     const browColor = profile.headType === 'master' ? '#f1f5f9' : '#18181b';
+    const irisColor = profile.headType === 'vampire' || profile.headType === 'mummy' ? '#f59e0b' : '#ffffff';
+
+    if (profile.headType === 'mummy') {
+      ctx.fillStyle = '#14532d';
+      ctx.fillRect(58, 108, 140, 44);
+      ctx.strokeStyle = '#b45309';
+      ctx.lineWidth = 4;
+      for (let y = 40; y < 220; y += 26) {
+        if (y > 102 && y < 156) continue;
+        ctx.beginPath();
+        ctx.moveTo(20, y);
+        ctx.lineTo(236, y + 8);
+        ctx.stroke();
+      }
+    }
+
     const drawFierceEye = (cx, cy, slant) => {
       ctx.save();
       ctx.translate(cx, cy);
-      ctx.fillStyle = '#ffffff';
+      ctx.fillStyle = irisColor;
       ctx.strokeStyle = '#111827';
-      ctx.lineWidth = 4;
+      ctx.lineWidth = 4.5;
       ctx.beginPath();
       ctx.ellipse(0, 2, 19, 17, 0, 0, Math.PI * 2);
       ctx.fill();
@@ -190,6 +218,26 @@ function createChibiFaceTexture(profile) {
     drawFierceEye(94, 132, 1);
     drawFierceEye(162, 132, -1);
 
+    if (profile.headType === 'warrior') {
+      ctx.strokeStyle = '#dc2626';
+      ctx.lineWidth = 6;
+      ctx.lineCap = 'round';
+      [108, 128, 148].forEach((sx) => {
+        ctx.beginPath();
+        ctx.moveTo(sx, 54);
+        ctx.lineTo(sx + 4, 102);
+        ctx.stroke();
+      });
+      ctx.fillStyle = '#1c1917';
+      ctx.beginPath();
+      ctx.moveTo(114, 182);
+      ctx.lineTo(142, 182);
+      ctx.lineTo(132, 206);
+      ctx.lineTo(124, 206);
+      ctx.closePath();
+      ctx.fill();
+    }
+
     ctx.fillStyle = 'rgba(0, 0, 0, 0.2)';
     ctx.beginPath();
     ctx.arc(128, 152, 3, 0, Math.PI * 2);
@@ -199,9 +247,24 @@ function createChibiFaceTexture(profile) {
     ctx.lineWidth = 5;
     ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.moveTo(116, 170);
-    ctx.quadraticCurveTo(128, 165, 141, 169);
+    ctx.moveTo(114, 172);
+    ctx.quadraticCurveTo(128, 165, 142, 172);
     ctx.stroke();
+
+    if (profile.headType === 'vampire' || profile.headType === 'demon') {
+      ctx.fillStyle = '#ffffff';
+      ctx.strokeStyle = '#111827';
+      ctx.lineWidth = 2;
+      [115, 137].forEach((fx) => {
+        ctx.beginPath();
+        ctx.moveTo(fx, 170);
+        ctx.lineTo(fx + 5, 184);
+        ctx.lineTo(fx + 10, 170);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      });
+    }
   }
 
   const tex = new THREE.CanvasTexture(canvas);
@@ -291,12 +354,12 @@ export function createChibiCharacter(profile, teamRole = 'player', paddleSkin = 
   const shortsGeo = look.hasSkirt
     ? new THREE.CylinderGeometry(0.20, 0.30, 0.25, 14)
     : new THREE.CylinderGeometry(0.21, 0.23, 0.24, 12);
-  const shorts = new THREE.Mesh(shortsGeo, shortsMat);
+  const shorts = addCelOutline(new THREE.Mesh(shortsGeo, shortsMat), 1.07);
   shorts.position.y = 0.52;
   shorts.castShadow = true;
   rig.add(shorts);
 
-  const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.21, 0.36, 12), shirtMat);
+  const torso = addCelOutline(new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.21, 0.36, 12), shirtMat), 1.07);
   torso.position.y = 0.78;
   torso.castShadow = true;
   rig.add(torso);
@@ -320,9 +383,12 @@ export function createChibiCharacter(profile, teamRole = 'player', paddleSkin = 
   headGroup.position.set(0, 1.3, 0);
   rig.add(headGroup);
 
-  const headSphere = new THREE.Mesh(
-    new THREE.SphereGeometry(0.37, 22, 18),
-    new THREE.MeshToonMaterial({ map: createChibiFaceTexture(look), emissive: 0x221a14, emissiveIntensity: 0.4 })
+  const headSphere = addCelOutline(
+    new THREE.Mesh(
+      new THREE.SphereGeometry(0.39, 22, 18),
+      new THREE.MeshToonMaterial({ map: createChibiFaceTexture(look), emissive: 0x221a14, emissiveIntensity: 0.35 })
+    ),
+    1.055
   );
   headSphere.rotation.y = -Math.PI / 2;
   headSphere.castShadow = true;
@@ -423,8 +489,24 @@ export function createChibiCharacter(profile, teamRole = 'player', paddleSkin = 
     }
   }
 
-  // Preset Roster Accessories (when using one of the 8 Barangay Legend presets)
+  // Preset Roster Accessories (when using one of the 16 presets)
   const accMat = toonMat(look.accessoryColor || 0xffffff);
+  if (look.accessory === 'demon_horns') {
+    const band = new THREE.Mesh(new THREE.TorusGeometry(0.395, 0.045, 8, 24), accMat);
+    band.rotation.x = Math.PI / 2 - 0.1;
+    band.position.y = 0.12;
+    headGroup.add(band);
+    [-0.25, 0.25].forEach((hx) => {
+      const horn = addCelOutline(new THREE.Mesh(new THREE.ConeGeometry(0.065, 0.2, 8), toonMat(0x450a0a)), 1.12);
+      horn.position.set(hx, 0.36, 0.02);
+      horn.rotation.z = hx > 0 ? -0.45 : 0.45;
+      headGroup.add(horn);
+    });
+  } else if (look.accessory === 'earring') {
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.04, 0.014, 6, 12), toonMat(0xf8fafc));
+    ring.position.set(-0.39, -0.09, 0.01);
+    headGroup.add(ring);
+  }
   if (look.accessory === 'headband' || look.accessory === 'bandana') {
     const band = new THREE.Mesh(new THREE.TorusGeometry(0.375, 0.046, 8, 24), accMat);
     band.rotation.x = Math.PI / 2 - 0.12;
@@ -532,7 +614,7 @@ export function createChibiCharacter(profile, teamRole = 'player', paddleSkin = 
   paddleGroup.add(grip);
 
   const paddleFaceMat = toonMat(pColor, { emissive: pEmissive, emissiveIntensity: pEmissive ? 0.38 : 0 });
-  const paddleFace = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.4, 0.035), paddleFaceMat);
+  const paddleFace = addCelOutline(new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.4, 0.035), paddleFaceMat), 1.07);
   paddleFace.position.y = 0.27;
   paddleFace.castShadow = true;
   paddleGroup.add(paddleFace);
