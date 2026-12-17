@@ -16,7 +16,7 @@ export class InputManager {
   _bindKeyboard() {
     window.addEventListener('keydown', (e) => {
       if (document.activeElement === this.playerNameInput) return;
-      if (e.repeat && (e.code === 'Space' || e.code === 'KeyQ' || e.code === 'KeyR' || e.code === 'KeyC' || e.code === 'KeyF')) {
+      if (e.repeat && (e.code === 'Space' || e.code === 'KeyQ' || e.code === 'KeyR' || e.code === 'KeyC' || e.code === 'KeyF' || e.code === 'ShiftLeft' || e.code === 'ShiftRight' || e.code === 'KeyE')) {
         return;
       }
       this.game.keys[e.code] = true;

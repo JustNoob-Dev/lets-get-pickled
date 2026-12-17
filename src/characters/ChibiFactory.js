@@ -433,6 +433,7 @@ export function createChibiCharacter(profile, teamRole = 'player', paddleSkin = 
     animator,
     triggerSwing: (type) => animator.triggerSwing(type),
     setCharge: (val) => animator.setCharge(val),
+    setMovementState: (state) => animator.setMovementState(state),
     updateAnimation: (dt, speed, elapsed) => animator.update(dt, speed, elapsed),
   };
 }

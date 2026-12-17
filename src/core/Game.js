@@ -225,7 +225,8 @@ export class Game {
     if (b.lastHitterTeam === 'you') return false;
 
     const dist = Math.hypot(b.pos.x - human.pos.x, b.pos.z - human.pos.z);
-    if (dist > 1.85 || b.pos.y > 2.55 || b.pos.z < -0.2) return false;
+    const maxReach = this.playerCtrl.getHitReach();
+    if (dist > maxReach || b.pos.y > 2.55 || b.pos.z < -0.2) return false;
 
     if (PickleballRules.isTwoBounceFault(this.score.rallyCount, b.bouncesOnSide)) {
       this._awardPoint('opp', pickRandom(CALLOUTS.twoBounce), 'coral');

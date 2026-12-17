@@ -1,6 +1,17 @@
 import * as THREE from 'three';
 import { COURT } from '../../constants.js';
 
+const BASE_REACH = 1.85;
+const LUNGE_REACH_BONUS = 0.50;
+const LUNGE_DURATION = 0.20;
+const LUNGE_RECOVERY = 0.16;
+const LUNGE_COOLDOWN = 0.70;
+const LUNGE_STAMINA_COST = 0.22;
+
+const ACCEL_RATE = 15.0;
+const TURN_RATE = 24.0;
+const DECEL_RATE = 16.0;
+
 export class PlayerController {
   constructor(scene) {
     this.keys = {};
@@ -8,13 +19,20 @@ export class PlayerController {
     this.mouseActive = false;
     this.touchMove = { x: 0, z: 0 };
 
+    // Velocity & movement state
+    this.vel = new THREE.Vector2(0, 0);
     this.charging = false;
     this.chargeTime = 0;
     this.swingBuffer = 0;
     this.bufferedShot = null;
+
+    // Lunge / dash state
     this.dashCooldown = 0;
     this.dashTimer = 0;
+    this.recoveryTimer = 0;
     this.dashDir = new THREE.Vector2(0, 0);
+
+    // Resources
     this.stamina = 1.0;
     this.ultiMeter = 25;
 
@@ -46,19 +64,50 @@ export class PlayerController {
     return g;
   }
 
+  // Single source of truth for desktop + mobile directional input
+  getMoveInput(courtFlipped) {
+    let x = this.touchMove.x;
+    let z = this.touchMove.z;
+    if (this.keys['KeyA'] || this.keys['ArrowLeft']) x -= 1;
+    if (this.keys['KeyD'] || this.keys['ArrowRight']) x += 1;
+    if (this.keys['KeyW'] || this.keys['ArrowUp']) z -= 1;
+    if (this.keys['KeyS'] || this.keys['ArrowDown']) z += 1;
+    if (courtFlipped) { x = -x; z = -z; }
+
+    const mag = Math.hypot(x, z);
+    if (mag > 1) {
+      x /= mag;
+      z /= mag;
+    }
+    return { x, z, mag: Math.min(1, mag) };
+  }
+
+  // Extended paddle reach strictly during active lunge window (+ brief follow-through)
+  getHitReach() {
+    const inLungeWindow = this.dashTimer > 0 || this.recoveryTimer > LUNGE_RECOVERY - 0.05;
+    return inLungeWindow ? BASE_REACH + LUNGE_REACH_BONUS : BASE_REACH;
+  }
+
   resetForMatch() {
+    this.vel.set(0, 0);
     this.stamina = 1.0;
     this.ultiMeter = 25;
     this.charging = false;
     this.chargeTime = 0;
     this.swingBuffer = 0;
     this.bufferedShot = null;
+    this.dashCooldown = 0;
+    this.dashTimer = 0;
+    this.recoveryTimer = 0;
     this.aimRing.visible = false;
   }
 
   resetForPoint() {
+    this.vel.set(0, 0);
     this.charging = false;
     this.chargeTime = 0;
+    this.dashTimer = 0;
+    this.recoveryTimer = 0;
     this.aimRing.visible = false;
   }
 
@@ -74,16 +123,9 @@ export class PlayerController {
         tz = THREE.MathUtils.clamp(hit.z, -COURT.HALF_LENGTH + 0.25, -0.8);
       }
     } else {
-      let ax = 0;
-      let az = 0;
-      if (this.keys['KeyA'] || this.keys['ArrowLeft']) ax -= 1;
-      if (this.keys['KeyD'] || this.keys['ArrowRight']) ax += 1;
-      if (this.keys['KeyW'] || this.keys['ArrowUp']) az -= 1;
-      if (this.keys['KeyS'] || this.keys['ArrowDown']) az += 1;
-      if (courtFlipped) { ax = -ax; az = -az; }
-
-      tx = ax * (COURT.HALF_WIDTH - 0.55);
-      tz = shotType === 'dink' ? -1.45 : shotType === 'lob' ? -5.9 : (-3.8 + az * 2.1);
+      const input = this.getMoveInput(courtFlipped);
+      tx = input.x * (COURT.HALF_WIDTH - 0.55);
+      tz = shotType === 'dink' ? -1.45 : shotType === 'lob' ? -5.9 : (-3.8 + input.z * 2.1);
     }
 
     if (shotType === 'dink') tz = THREE.MathUtils.clamp(tz, -COURT.KITCHEN - 0.35, -0.75);
@@ -94,64 +136,113 @@ export class PlayerController {
   }
 
   tryDash(courtFlipped, sound) {
-    if (this.dashCooldown > 0 || this.stamina < 0.2) return;
-    let ix = this.touchMove.x;
-    let iz = this.touchMove.z;
-    if (this.keys['KeyA'] || this.keys['ArrowLeft']) ix -= 1;
-    if (this.keys['KeyD'] || this.keys['ArrowRight']) ix += 1;
-    if (this.keys['KeyW'] || this.keys['ArrowUp']) iz -= 1;
-    if (this.keys['KeyS'] || this.keys['ArrowDown']) iz += 1;
-    if (courtFlipped) { ix = -ix; iz = -iz; }
+    if (this.dashCooldown > 0 || this.dashTimer > 0 || this.recoveryTimer > 0) return false;
+    if (this.stamina < LUNGE_STAMINA_COST) return false;
 
-    const len = Math.hypot(ix, iz);
-    if (len < 0.1) return;
-    this.dashDir.set(ix / len, iz / len);
-    this.dashTimer = 0.16;
-    this.dashCooldown = 0.55;
+    const input = this.getMoveInput(courtFlipped);
+    if (input.mag < 0.1) return false;
+
+    this.dashDir.set(input.x / input.mag, input.z / input.mag);
+    this.dashTimer = LUNGE_DURATION;
+    this.recoveryTimer = 0;
+    this.dashCooldown = LUNGE_COOLDOWN;
+    this.stamina = Math.max(0, this.stamina - LUNGE_STAMINA_COST);
     sound.playDashSqueak();
+    return true;
   }
 
   update(dt, human, { state, servingTeam, courtFlipped, camera, elapsed, hud, onBufferedHit }) {
-    let ix = this.touchMove.x;
-    let iz = this.touchMove.z;
-    if (this.keys['KeyA'] || this.keys['ArrowLeft']) ix -= 1;
-    if (this.keys['KeyD'] || this.keys['ArrowRight']) ix += 1;
-    if (this.keys['KeyW'] || this.keys['ArrowUp']) iz -= 1;
-    if (this.keys['KeyS'] || this.keys['ArrowDown']) iz += 1;
-    if (courtFlipped) { ix = -ix; iz = -iz; }
+    const input = this.getMoveInput(courtFlipped);
+    const hasInput = input.mag > 0.08;
 
-    const len = Math.hypot(ix, iz);
-    if (len > 0.01) { ix /= len; iz /= len; }
+    // Update lunge & cooldown timers
+    if (this.dashCooldown > 0) this.dashCooldown = Math.max(0, this.dashCooldown - dt);
 
-    if (this.dashCooldown > 0) this.dashCooldown -= dt;
+    let lungeProgress = 0;
     if (this.dashTimer > 0) {
       this.dashTimer -= dt;
-      ix = this.dashDir.x;
-      iz = this.dashDir.y;
+      lungeProgress = Math.max(0, this.dashTimer / LUNGE_DURATION);
+      if (this.dashTimer <= 0) {
+        this.dashTimer = 0;
+        this.recoveryTimer = LUNGE_RECOVERY;
+      }
+    } else if (this.recoveryTimer > 0) {
+      this.recoveryTimer = Math.max(0, this.recoveryTimer - dt);
     }
 
-    const isMoving = len > 0.1;
-    if (this.dashTimer > 0) this.stamina = Math.max(0, this.stamina - dt * 0.55);
-    else if (isMoving) this.stamina = Math.max(0.05, this.stamina - dt * 0.045);
-    else this.stamina = Math.min(1, this.stamina + dt * 0.24);
+    // Stamina drain & recovery
+    if (this.dashTimer > 0) {
+      this.stamina = Math.max(0, this.stamina - dt * 0.12);
+    } else if (hasInput) {
+      this.stamina = Math.max(0.05, this.stamina - dt * 0.042);
+    } else {
+      this.stamina = Math.min(1, this.stamina + dt * 0.25);
+    }
 
+    // Target velocity with frame-rate-independent acceleration, snappy turn braking & smooth decel
     const fatigueMult = 0.72 + 0.28 * this.stamina;
     const baseSpeed = 5.9 * human.profile.speedBonus * fatigueMult;
-    const speed = this.dashTimer > 0 ? baseSpeed * 1.95 : (this.charging ? baseSpeed * 0.65 : baseSpeed);
 
+    let desiredVx = 0;
+    let desiredVz = 0;
     if (state === 'playing' || state === 'serve_wait') {
-      human.pos.x += ix * speed * dt;
-      human.pos.z += iz * speed * dt;
+      if (this.dashTimer > 0) {
+        // Controlled directional lunge burst tapering smoothly at end of lunge
+        const burst = baseSpeed * (1.45 + 0.55 * lungeProgress);
+        desiredVx = this.dashDir.x * burst;
+        desiredVz = this.dashDir.y * burst;
+      } else {
+        let speedMult = this.charging ? 0.65 : 1.0;
+        if (this.recoveryTimer > 0) speedMult *= 0.62; // brief athletic recovery plant
+        desiredVx = input.x * baseSpeed * speedMult;
+        desiredVz = input.z * baseSpeed * speedMult;
+      }
+
+      let rate = DECEL_RATE;
+      if (this.dashTimer > 0) {
+        rate = 28.0;
+      } else if (hasInput) {
+        const dot = this.vel.x * desiredVx + this.vel.y * desiredVz;
+        rate = dot < 0 ? TURN_RATE : ACCEL_RATE;
+      }
+
+      const blend = 1 - Math.exp(-rate * dt);
+      this.vel.x += (desiredVx - this.vel.x) * blend;
+      this.vel.y += (desiredVz - this.vel.y) * blend;
+
+      if (!hasInput && this.vel.lengthSq() < 0.0025) {
+        this.vel.set(0, 0);
+      }
+
+      // Apply movement and strictly enforce court boundaries (preventing wall/net exploits)
+      human.pos.x += this.vel.x * dt;
+      human.pos.z += this.vel.y * dt;
+
+      const minX = -COURT.HALF_WIDTH - 1.5;
+      const maxX = COURT.HALF_WIDTH + 1.5;
       const minZ = state === 'serve_wait' && servingTeam === 'you' ? COURT.HALF_LENGTH + 0.15 : 0.48;
-      human.pos.x = THREE.MathUtils.clamp(human.pos.x, -COURT.HALF_WIDTH - 1.5, COURT.HALF_WIDTH + 1.5);
-      human.pos.z = THREE.MathUtils.clamp(human.pos.z, minZ, COURT.HALF_LENGTH + 2.1);
+      const maxZ = COURT.HALF_LENGTH + 2.1;
+
+      if (human.pos.x < minX) { human.pos.x = minX; if (this.vel.x < 0) this.vel.x = 0; }
+      else if (human.pos.x > maxX) { human.pos.x = maxX; if (this.vel.x > 0) this.vel.x = 0; }
+
+      if (human.pos.z < minZ) { human.pos.z = minZ; if (this.vel.y < 0) this.vel.y = 0; }
+      else if (human.pos.z > maxZ) { human.pos.z = maxZ; if (this.vel.y > 0) this.vel.y = 0; }
+    } else {
+      this.vel.set(0, 0);
     }
 
-    const targetRot = Math.PI + ix * 0.35;
-    human.facingY += (targetRot - human.facingY) * Math.min(1, dt * 12);
+    const currentSpeed = this.vel.length();
+
+    // Smoothly turn body slightly toward movement direction while staying oriented to the net
+    const lateralNorm = THREE.MathUtils.clamp(this.vel.x / Math.max(1, baseSpeed), -1, 1);
+    const forwardNorm = THREE.MathUtils.clamp(this.vel.y / Math.max(1, baseSpeed), -1, 1);
+    const targetRot = Math.PI + lateralNorm * 0.35;
+    human.facingY += (targetRot - human.facingY) * (1 - Math.exp(-12 * dt));
     human.visual.root.position.copy(human.pos);
     human.visual.root.rotation.y = human.facingY;
 
+    // Charge & timing bar update
     if (this.charging && state === 'playing') {
       this.chargeTime = Math.min(1.0, this.chargeTime + dt * 1.45);
       human.visual.setCharge(this.chargeTime);
@@ -176,6 +267,15 @@ export class PlayerController {
 
     hud.setKitchenWarning(state === 'playing' && human.pos.z < COURT.KITCHEN);
     hud.setStamina(this.stamina);
-    human.visual.updateAnimation(dt, isMoving || this.dashTimer > 0 ? speed : 0, elapsed);
+
+    // Synchronize movement lean & lunge pose with CharacterAnimator
+    if (human.visual.setMovementState) {
+      human.visual.setMovementState({
+        leanX: lateralNorm,
+        leanZ: forwardNorm,
+        lungeProgress,
+      });
+    }
+    human.visual.updateAnimation(dt, currentSpeed, elapsed);
   }
 }
