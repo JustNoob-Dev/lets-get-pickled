@@ -103,7 +103,9 @@ export class GameHUD {
     const isNextTourney = won && tourneyStage && tournamentRoundIdx < TOURNAMENT_ROUNDS.length - 1;
     const isTourneyChamp = won && tourneyStage && tournamentRoundIdx === TOURNAMENT_ROUNDS.length - 1;
 
-    document.getElementById('go-trophy').textContent = isTourneyChamp ? '👑' : won ? '🏆' : '💪';
+    const trophyEl = document.getElementById('go-trophy');
+    trophyEl.textContent = isTourneyChamp ? '👑' : won ? '🏆' : '';
+    trophyEl.classList.toggle('hidden', !won);
     document.getElementById('go-title').textContent = isTourneyChamp
       ? `GRAND CHAMPION, ${displayName.toUpperCase()}!`
       : won
