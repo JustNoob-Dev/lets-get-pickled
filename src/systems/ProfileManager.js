@@ -77,10 +77,21 @@ export class ProfileManager {
 
     const processedMatchIds = uniqueValid(src.processedMatchIds).slice(-MAX_PROCESSED_MATCHES);
 
+    const wins = Number.isFinite(src.wins) && src.wins >= 0 ? Math.floor(src.wins) : 0;
+    const losses = Number.isFinite(src.losses) && src.losses >= 0 ? Math.floor(src.losses) : 0;
+
+    // Phase 4.4: Backward-compatible onboarding state (returning players with match history are NOT interrupted)
+    const rawOnb = src.onboarding && typeof src.onboarding === 'object' ? src.onboarding : null;
+    const onboarding = {
+      completed: rawOnb ? Boolean(rawOnb.completed) : (wins + losses > 0),
+      skipped: rawOnb ? Boolean(rawOnb.skipped) : false,
+      version: 1,
+    };
+
     return {
       version: SCHEMA_VERSION,
-      wins: Number.isFinite(src.wins) && src.wins >= 0 ? Math.floor(src.wins) : 0,
-      losses: Number.isFinite(src.losses) && src.losses >= 0 ? Math.floor(src.losses) : 0,
+      wins,
+      losses,
       trophies: Number.isFinite(src.trophies) && src.trophies >= 0 ? Math.floor(src.trophies) : 0,
       coins: Number.isFinite(src.coins) && src.coins >= 0 ? Math.floor(src.coins) : 250,
       xp: Number.isFinite(src.xp) && src.xp >= 0 ? Math.floor(src.xp) : 35,
@@ -94,6 +105,7 @@ export class ProfileManager {
       matchStats,
       achievements: { completed: completedAch, claimed: claimedAch },
       processedMatchIds,
+      onboarding,
     };
   }
 
@@ -179,6 +191,19 @@ export class ProfileManager {
     const today = ProgressionManager.getLocalDateKey(date);
     const last = this.data.lastClaimDate;
     return !(typeof last === 'string' && last.length === 10 && last >= today);
+  }
+
+  shouldShowOnboarding() {
+    return !this.data.onboarding?.completed;
+  }
+
+  markOnboardingCompleted(skipped = false) {
+    this.data.onboarding = {
+      completed: true,
+      skipped: Boolean(skipped),
+      version: 1,
+    };
+    this.save();
   }
 
   // Legacy helpers preserved for compatibility (delegate skin equip safely)

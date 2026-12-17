@@ -10,6 +10,7 @@ export class MenuManager {
       courts: document.getElementById('courts-overlay'),
       settings: document.getElementById('settings-overlay'),
       how: document.getElementById('how-overlay'),
+      onboarding: document.getElementById('onboarding-overlay'),
     };
 
     this.btnTime = document.getElementById('btn-time');

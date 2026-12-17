@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>Let's Get Pickled — Barangay Pickleball</title>
   <link rel="icon" type="image/jpeg" href="./assets/game-logo.jpg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -147,6 +147,7 @@
             🇵🇭 <span id="menu-court-tag">BRGY. MOLINO II</span>
           </button>
           <button class="top-icon-btn" id="btn-menu-sound" title="Toggle Sound">🔊</button>
+          <button class="top-icon-btn" id="btn-top-help" title="Tutorial & Controls">❓</button>
           <button class="top-icon-btn" id="btn-top-settings" title="Settings">⚙️</button>
         </div>
       </header>
@@ -231,20 +232,17 @@
             <span>TOURNAMENT CUP</span>
           </button>
 
-          <button class="action-btn-blue" id="btn-open-shop">
-            <span class="ab-icon">🛍️</span>
-            <span>COSMETIC SHOP</span>
-          </button>
-
-          <button class="action-btn-blue" id="btn-open-achievements">
-            <span class="ab-icon">🏅</span>
-            <span>ACHIEVEMENTS</span>
-          </button>
-
-          <button class="action-btn-blue" id="btn-how">
-            <span class="ab-icon">🎯</span>
-            <span>HOW TO PLAY</span>
-          </button>
+          <div class="match-setup-strip" id="match-setup-strip" aria-label="Current Match Setup">
+            <button class="setup-pill" id="pill-setup-court" title="Change Court & Time">
+              <span id="setup-court-txt">☀️ Molino II</span>
+            </button>
+            <button class="setup-pill" id="pill-setup-diff" title="Change AI Difficulty">
+              <span id="setup-diff-txt">⚔️ Normal</span>
+            </button>
+            <button class="setup-pill" id="pill-setup-rules" title="Change Scoring Rules">
+              <span id="setup-rules-txt">📋 Rally 7</span>
+            </button>
+          </div>
         </aside>
       </div>
 
@@ -256,7 +254,7 @@
         </button>
         <button class="nav-tab" id="nav-locker">
           <span class="nav-ic">👕</span>
-          <span>LOCKER ROOM</span>
+          <span>LOCKER</span>
         </button>
         <button class="nav-tab" id="nav-shop">
           <span class="nav-ic">🛍️</span>
@@ -272,7 +270,7 @@
         </button>
         <button class="nav-tab nav-reward" id="nav-reward">
           <span class="nav-ic">🎁</span>
-          <span>DAILY BONUS</span>
+          <span>DAILY</span>
           <span class="claim-badge" id="claim-badge">CLAIM</span>
         </button>
       </nav>
@@ -450,6 +448,7 @@
           </div>
         </div>
         <div class="modal-stack">
+          <button id="btn-replay-tutorial" class="btn-gloss btn-blue">🎓 REPLAY TUTORIAL</button>
           <button id="btn-settings-close" class="btn-primary">SAVE & BACK</button>
         </div>
       </div>
@@ -478,6 +477,33 @@
           </div>
         </div>
         <button id="btn-how-close" class="btn-primary">GOT IT!</button>
+      </div>
+    </div>
+
+    <!-- FIRST-TIME & REPLAYABLE ONBOARDING MODAL -->
+    <div id="onboarding-overlay" class="overlay modal-overlay hidden">
+      <div class="modal-card modal-onboarding">
+        <div class="card-ribbon">QUICK GUIDE</div>
+        <div class="onb-top-row">
+          <span id="onb-step-badge" class="onb-step-badge">STEP 1 / 4 · WELCOME</span>
+          <div class="onb-mode-toggle">
+            <button id="onb-mode-desktop" class="onb-mode-btn active">⌨️ Desktop</button>
+            <button id="onb-mode-touch" class="onb-mode-btn">📱 Touch</button>
+          </div>
+        </div>
+        <div class="onb-hero-row">
+          <span id="onb-icon" class="onb-icon">🏓</span>
+          <h2 id="onb-title" class="onb-title">Welcome to Let's Get Pickled!</h2>
+        </div>
+        <ul id="onb-bullets" class="onb-bullets"></ul>
+        <div id="onb-dots" class="onb-dots"></div>
+        <div class="onb-footer">
+          <button id="btn-onb-skip" class="onb-skip-btn">SKIP</button>
+          <div class="onb-nav-btns">
+            <button id="btn-onb-back" class="btn-gloss btn-orange hidden">◀ BACK</button>
+            <button id="btn-onb-next" class="btn-primary onb-next-btn">NEXT ▶</button>
+          </div>
+        </div>
       </div>
     </div>
 

@@ -9,6 +9,7 @@ import { GameLoop } from './core/GameLoop.js';
 import { InputManager } from './gameplay/player/InputManager.js';
 import { GameHUD } from './ui/GameHUD.js';
 import { MenuManager } from './ui/MenuManager.js';
+import { OnboardingModal } from './ui/OnboardingModal.js';
 import { Lobby } from './ui/Lobby.js';
 
 const canvas = document.getElementById('game-canvas');
@@ -25,6 +26,7 @@ const profile = new ProfileManager();
 const rewardManager = new RewardManager(profile);
 const unlockManager = new UnlockManager(profile);
 const menuManager = new MenuManager(sound, sceneManager);
+const onboarding = new OnboardingModal({ profile, menuManager, sound });
 
 let game = null;
 let lobby = null;
@@ -60,12 +62,16 @@ lobby = new Lobby({
   profile,
   rewardManager,
   unlockManager,
+  onboarding,
   sound,
   sceneManager,
   menuManager,
   getCourtId: () => selectedCourtId,
   onCourtChange: (id) => { selectedCourtId = id; },
 });
+
+// Show first-time onboarding once for fresh profiles (returning players with match history are skipped)
+onboarding.maybeOpenOnFirstVisit();
 
 // Input Binding
 new InputManager({ canvas, game, sound, menuManager, hud, camLabel, playerNameInput });

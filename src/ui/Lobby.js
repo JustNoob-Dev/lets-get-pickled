@@ -11,11 +11,12 @@ import {
 import { PADDLE_TYPES, PADDLE_SKINS } from '../equipment/PaddleCatalog.js';
 
 export class Lobby {
-  constructor({ game, profile, rewardManager, unlockManager, sound, sceneManager, menuManager, getCourtId, onCourtChange }) {
+  constructor({ game, profile, rewardManager, unlockManager, onboarding, sound, sceneManager, menuManager, getCourtId, onCourtChange }) {
     this.game = game;
     this.profile = profile;
     this.rewardManager = rewardManager;
     this.unlockManager = unlockManager;
+    this.onboarding = onboarding;
     this.sound = sound;
     this.sceneManager = sceneManager;
     this.menuManager = menuManager;
@@ -30,6 +31,9 @@ export class Lobby {
     this.lobbyCoins = document.getElementById('lobby-coins');
     this.lobbyTrophies = document.getElementById('lobby-trophies');
     this.menuCourtTag = document.getElementById('menu-court-tag');
+    this.setupCourtTxt = document.getElementById('setup-court-txt');
+    this.setupDiffTxt = document.getElementById('setup-diff-txt');
+    this.setupRulesTxt = document.getElementById('setup-rules-txt');
     this.heroPlateName = document.getElementById('hero-plate-name');
     this.heroPlateRole = document.getElementById('hero-plate-role');
     this.claimBadge = document.getElementById('claim-badge');
@@ -141,8 +145,24 @@ export class Lobby {
     this.barDefense.style.width = `${char.stats.defense}%`;
 
     this.claimBadge.classList.toggle('hidden', !this.profile.canClaimDaily());
-    this.menuCourtTag.textContent = COURTS[this.getCourtId()].label.toUpperCase();
+    const courtDef = COURTS[this.getCourtId()];
+    this.menuCourtTag.textContent = courtDef.label.toUpperCase();
     this.playerNameInput.placeholder = `e.g. ${char.name}`;
+
+    // Phase 4.4: Live Match Setup Summary Pills
+    if (this.setupCourtTxt) {
+      const timeIcon = this.sceneManager.getTimeOfDay() === 'evening' ? '🌙' : '☀️';
+      const shortCourt = courtDef.id === 'championship' ? 'Finals' : courtDef.label.replace('Brgy. ', '');
+      this.setupCourtTxt.textContent = `${timeIcon} ${shortCourt}`;
+    }
+    if (this.setupDiffTxt) {
+      const diffMap = { easy: 'Easy', medium: 'Normal', hard: 'Hard' };
+      this.setupDiffTxt.textContent = `⚔️ ${diffMap[this.game.difficulty] || 'Normal'}`;
+    }
+    if (this.setupRulesTxt) {
+      const ruleMap = { rally7: 'Rally 7', rally11: 'Rally 11', sideout11: 'Side-Out 11' };
+      this.setupRulesTxt.textContent = `📋 ${ruleMap[this.game.ruleMode] || 'Rally 7'}`;
+    }
   }
 
   _applyPreviewCustom(useCustom = true) {
@@ -538,7 +558,7 @@ export class Lobby {
       this.sound.playPurchase();
     });
 
-    document.getElementById('btn-open-shop').addEventListener('click', openShop);
+    document.getElementById('btn-open-shop')?.addEventListener('click', openShop);
     document.getElementById('nav-shop').addEventListener('click', openShop);
     document.getElementById('btn-shop-close').addEventListener('click', closeAll);
     document.querySelectorAll('#shop-cat-tabs .shop-cat-tab').forEach((btn) => {
@@ -549,19 +569,30 @@ export class Lobby {
       });
     });
 
-    document.getElementById('btn-open-achievements').addEventListener('click', openAchievements);
+    document.getElementById('btn-open-achievements')?.addEventListener('click', openAchievements);
     document.getElementById('nav-achievements').addEventListener('click', openAchievements);
     document.getElementById('btn-achievements-close').addEventListener('click', closeAll);
 
     document.getElementById('btn-top-court').addEventListener('click', openCourts);
+    document.getElementById('pill-setup-court')?.addEventListener('click', openCourts);
     document.getElementById('nav-courts').addEventListener('click', openCourts);
     document.getElementById('btn-courts-close').addEventListener('click', closeAll);
 
     document.getElementById('btn-top-settings').addEventListener('click', openSettings);
+    document.getElementById('pill-setup-diff')?.addEventListener('click', openSettings);
+    document.getElementById('pill-setup-rules')?.addEventListener('click', openSettings);
     document.getElementById('btn-settings-close').addEventListener('click', closeAll);
 
-    document.getElementById('btn-how').addEventListener('click', openHow);
-    document.getElementById('btn-how-close').addEventListener('click', closeAll);
+    document.getElementById('btn-top-help')?.addEventListener('click', () => {
+      this.onboarding?.open({ isReplay: true });
+    });
+    document.getElementById('btn-replay-tutorial')?.addEventListener('click', () => {
+      this.onboarding?.open({ isReplay: true });
+    });
+    document.getElementById('btn-time')?.addEventListener('click', () => this.refresh());
+
+    document.getElementById('btn-how')?.addEventListener('click', openHow);
+    document.getElementById('btn-how-close')?.addEventListener('click', closeAll);
     document.getElementById('nav-home').addEventListener('click', closeAll);
 
     // Daily Bonus via RewardManager (strictly 1 claim per local calendar day!)
@@ -596,6 +627,7 @@ export class Lobby {
         document.querySelectorAll('#diff-tabs .mini-btn').forEach((b) => b.classList.remove('active'));
         btn.classList.add('active');
         this.game.difficulty = btn.dataset.diff;
+        this.refresh();
       });
     });
 
@@ -604,6 +636,7 @@ export class Lobby {
         document.querySelectorAll('#rule-tabs .mini-btn').forEach((b) => b.classList.remove('active'));
         btn.classList.add('active');
         this.game.ruleMode = btn.dataset.rule;
+        this.refresh();
       });
     });
   }
