@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { toonMat } from './scene.js';
+import { toonMat } from '../world/CourtBuilder.js';
+import { CharacterAnimator } from './CharacterAnimator.js';
 
 function createChibiFaceTexture(profile) {
   const canvas = document.createElement('canvas');
@@ -12,22 +13,18 @@ function createChibiFaceTexture(profile) {
   ctx.fillRect(0, 0, 256, 256);
 
   if (profile.headType === 'skull') {
-    // KALANSAY: Cool bone-white skull face with fierce eye sockets & grinning teeth!
     ctx.fillStyle = '#18181b';
-    // Angled fierce eye sockets
     ctx.beginPath();
     ctx.ellipse(94, 130, 20, 18, 0.22, 0, Math.PI * 2);
     ctx.ellipse(162, 130, 20, 18, -0.22, 0, Math.PI * 2);
     ctx.fill();
 
-    // Glowing violet pinpoints inside sockets
     ctx.fillStyle = '#c084fc';
     ctx.beginPath();
     ctx.arc(98, 130, 5, 0, Math.PI * 2);
     ctx.arc(158, 130, 5, 0, Math.PI * 2);
     ctx.fill();
 
-    // Upside-down heart nose cavity
     ctx.fillStyle = '#18181b';
     ctx.beginPath();
     ctx.moveTo(128, 146);
@@ -36,15 +33,10 @@ function createChibiFaceTexture(profile) {
     ctx.closePath();
     ctx.fill();
 
-    // Grinning skull teeth
-    ctx.fillStyle = '#18181b';
     ctx.fillRect(104, 174, 48, 18);
     ctx.fillStyle = '#f8fafc';
-    for (let x = 108; x < 148; x += 10) {
-      ctx.fillRect(x, 176, 7, 14);
-    }
+    for (let x = 108; x < 148; x += 10) ctx.fillRect(x, 176, 7, 14);
 
-    // Cool forehead crack
     ctx.strokeStyle = '#64748b';
     ctx.lineWidth = 3;
     ctx.beginPath();
@@ -53,7 +45,6 @@ function createChibiFaceTexture(profile) {
     ctx.lineTo(152, 102);
     ctx.stroke();
   } else if (profile.headType === 'panther') {
-    // BANTAY PANTHER: Fierce dark panther with glowing amber slanted eyes!
     ctx.fillStyle = '#f59e0b';
     ctx.beginPath();
     ctx.moveTo(76, 118);
@@ -69,14 +60,12 @@ function createChibiFaceTexture(profile) {
     ctx.closePath();
     ctx.fill();
 
-    // Pupils
     ctx.fillStyle = '#111827';
     ctx.beginPath();
     ctx.ellipse(98, 130, 4, 9, 0, 0, Math.PI * 2);
     ctx.ellipse(158, 130, 4, 9, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Snout & nose
     ctx.fillStyle = '#374151';
     ctx.beginPath();
     ctx.ellipse(128, 160, 26, 16, 0, 0, Math.PI * 2);
@@ -89,26 +78,22 @@ function createChibiFaceTexture(profile) {
     ctx.closePath();
     ctx.fill();
   } else if (profile.headType === 'maskara') {
-    // KAP. MASKARA: Vibrant Bacolod MassKara / Tribal Mask!
     ctx.fillStyle = '#dc2626';
     ctx.fillRect(0, 102, 256, 44);
     ctx.fillStyle = '#ffd23f';
     ctx.fillRect(0, 96, 256, 8);
     ctx.fillRect(0, 146, 256, 8);
 
-    // Bold white tribal eye frames
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(74, 114, 44, 24);
     ctx.fillRect(138, 114, 44, 24);
 
-    // Fierce dark eyes inside mask
     ctx.fillStyle = '#0f172a';
     ctx.beginPath();
     ctx.arc(98, 126, 9, 0, Math.PI * 2);
     ctx.arc(158, 126, 9, 0, Math.PI * 2);
     ctx.fill();
 
-    // White war-paint nose & chin stripes
     ctx.fillStyle = '#ffd23f';
     ctx.fillRect(122, 112, 12, 48);
     ctx.fillStyle = '#ffffff';
@@ -116,15 +101,10 @@ function createChibiFaceTexture(profile) {
     ctx.fillStyle = '#0f172a';
     for (let x = 108; x < 150; x += 10) ctx.fillRect(x, 170, 3, 14);
   } else {
-    // FIERCE ANIME/CHIBI HUMAN FACE (matching the badass reference sheet!)
-    const isMaster = profile.headType === 'master';
-    const browColor = isMaster ? '#f1f5f9' : '#18181b';
-
-    // White eye sclera with bold black outline
+    const browColor = profile.headType === 'master' ? '#f1f5f9' : '#18181b';
     const drawFierceEye = (cx, cy, slant) => {
       ctx.save();
       ctx.translate(cx, cy);
-      // Sclera
       ctx.fillStyle = '#ffffff';
       ctx.strokeStyle = '#111827';
       ctx.lineWidth = 4;
@@ -133,19 +113,16 @@ function createChibiFaceTexture(profile) {
       ctx.fill();
       ctx.stroke();
 
-      // Dark determined iris
       ctx.fillStyle = '#18181b';
       ctx.beginPath();
       ctx.arc(slant * -3, 3, 10, 0, Math.PI * 2);
       ctx.fill();
 
-      // Crisp white highlight sparkle
       ctx.fillStyle = '#ffffff';
       ctx.beginPath();
       ctx.arc(slant * -3 - 3, -1, 4, 0, Math.PI * 2);
       ctx.fill();
 
-      // Thick slanted fierce eyebrow!
       ctx.fillStyle = browColor;
       ctx.strokeStyle = '#111827';
       ctx.lineWidth = 2.5;
@@ -161,13 +138,11 @@ function createChibiFaceTexture(profile) {
     drawFierceEye(94, 132, 1);
     drawFierceEye(162, 132, -1);
 
-    // Subtle nose dot
     ctx.fillStyle = 'rgba(0, 0, 0, 0.2)';
     ctx.beginPath();
     ctx.arc(128, 152, 3, 0, Math.PI * 2);
     ctx.fill();
 
-    // Fierce determined smirk!
     ctx.strokeStyle = '#271410';
     ctx.lineWidth = 5;
     ctx.lineCap = 'round';
@@ -187,20 +162,16 @@ function createJerseyNumberTexture(bgHex, accentHex, numText) {
   canvas.width = 128;
   canvas.height = 128;
   const ctx = canvas.getContext('2d');
-
   ctx.fillStyle = '#' + bgHex.toString(16).padStart(6, '0');
   ctx.fillRect(0, 0, 128, 128);
-
   ctx.fillStyle = '#' + accentHex.toString(16).padStart(6, '0');
   ctx.fillRect(0, 0, 14, 128);
   ctx.fillRect(114, 0, 14, 128);
-
   ctx.fillStyle = '#ffffff';
   ctx.font = '900 58px Fredoka, sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText(numText, 64, 66);
-
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
@@ -209,7 +180,6 @@ function createJerseyNumberTexture(bgHex, accentHex, numText) {
 export function createChibiCharacter(profile, teamRole = 'player', paddleSkin = null) {
   const root = new THREE.Group();
 
-  // Soft ground shadow disc
   const shadow = new THREE.Mesh(
     new THREE.CircleGeometry(0.42, 20),
     new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.28, depthWrite: false })
@@ -218,7 +188,6 @@ export function createChibiCharacter(profile, teamRole = 'player', paddleSkin = 
   shadow.position.y = 0.015;
   root.add(shadow);
 
-  // Team / player foot ring
   const ringColor = teamRole === 'player' ? 0x9ef01a : teamRole === 'partner' ? 0x38bdf8 : 0xff595e;
   const footRing = new THREE.Mesh(
     new THREE.RingGeometry(0.42, 0.52, 28),
@@ -234,7 +203,6 @@ export function createChibiCharacter(profile, teamRole = 'player', paddleSkin = 
   footRing.position.y = 0.02;
   root.add(footRing);
 
-  // Animated body rig
   const rig = new THREE.Group();
   root.add(rig);
 
@@ -245,25 +213,20 @@ export function createChibiCharacter(profile, teamRole = 'player', paddleSkin = 
   const shortsMat = toonMat(profile.shorts);
   const shoeMat = toonMat(profile.shoes);
 
-  // LEGS
   const createLeg = (side) => {
     const legPivot = new THREE.Group();
     legPivot.position.set(side * 0.13, 0.44, 0);
-
     const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.075, 0.26, 10), skinMat);
     thigh.position.y = -0.13;
     thigh.castShadow = true;
     legPivot.add(thigh);
-
     const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.12, 0.26), shoeMat);
     shoe.position.set(0, -0.32, 0.04);
     shoe.castShadow = true;
     legPivot.add(shoe);
-
     const sole = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.04, 0.27), toonMat(0x1e293b));
     sole.position.set(0, -0.38, 0.04);
     legPivot.add(sole);
-
     return legPivot;
   };
 
@@ -271,29 +234,22 @@ export function createChibiCharacter(profile, teamRole = 'player', paddleSkin = 
   const rightLeg = createLeg(1);
   rig.add(leftLeg, rightLeg);
 
-  // SHORTS / SKIRT
   const shorts = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.24, 0.24, 12), shortsMat);
   shorts.position.y = 0.52;
   shorts.castShadow = true;
   rig.add(shorts);
 
-  // UPPER TORSO
   const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.21, 0.36, 12), shirtMat);
   torso.position.y = 0.78;
   torso.castShadow = true;
   rig.add(torso);
 
-  // Sash / accent belt
   const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.215, 0.215, 0.07, 12), accentMat);
   belt.position.y = 0.63;
   rig.add(belt);
 
-  // Jersey number patch on back
   const numTex = createJerseyNumberTexture(profile.shirt, profile.shirtAccent, profile.jerseyNum);
-  const backPatch = new THREE.Mesh(
-    new THREE.PlaneGeometry(0.24, 0.24),
-    new THREE.MeshBasicMaterial({ map: numTex })
-  );
+  const backPatch = new THREE.Mesh(new THREE.PlaneGeometry(0.24, 0.24), new THREE.MeshBasicMaterial({ map: numTex }));
   backPatch.position.set(0, 0.79, -0.212);
   backPatch.rotation.y = Math.PI;
   rig.add(backPatch);
@@ -303,21 +259,18 @@ export function createChibiCharacter(profile, teamRole = 'player', paddleSkin = 
   collar.position.y = 0.96;
   rig.add(collar);
 
-  // BIG EXPRESSIVE FIERCE CHIBI HEAD!
   const headGroup = new THREE.Group();
   headGroup.position.set(0, 1.3, 0);
   rig.add(headGroup);
 
-  const faceTex = createChibiFaceTexture(profile);
   const headSphere = new THREE.Mesh(
     new THREE.SphereGeometry(0.37, 22, 18),
-    new THREE.MeshToonMaterial({ map: faceTex, emissive: 0x221a14, emissiveIntensity: 0.4 })
+    new THREE.MeshToonMaterial({ map: createChibiFaceTexture(profile), emissive: 0x221a14, emissiveIntensity: 0.4 })
   );
   headSphere.rotation.y = -Math.PI / 2;
   headSphere.castShadow = true;
   headGroup.add(headSphere);
 
-  // Ears (skip for skull & panther)
   if (profile.headType !== 'skull' && profile.headType !== 'panther') {
     [-0.36, 0.36].forEach((ex) => {
       const ear = new THREE.Mesh(new THREE.SphereGeometry(0.075, 10, 8), skinMat);
@@ -326,7 +279,6 @@ export function createChibiCharacter(profile, teamRole = 'player', paddleSkin = 
     });
   }
 
-  // HAIR CAP + STYLES
   if (profile.hairStyle !== 'none') {
     const hairCap = new THREE.Mesh(
       new THREE.SphereGeometry(0.388, 20, 14, 0, Math.PI * 2, 0, Math.PI * 0.56),
@@ -357,7 +309,6 @@ export function createChibiCharacter(profile, teamRole = 'player', paddleSkin = 
     headGroup.add(backBob);
   }
 
-  // UNIQUE ACCESSORIES & WILD SKINS!
   const accMat = toonMat(profile.accessoryColor);
   if (profile.accessory === 'headband' || profile.accessory === 'bandana') {
     const band = new THREE.Mesh(new THREE.TorusGeometry(0.375, 0.046, 8, 24), accMat);
@@ -366,7 +317,6 @@ export function createChibiCharacter(profile, teamRole = 'player', paddleSkin = 
     headGroup.add(band);
 
     if (profile.accessory === 'bandana') {
-      // Flowing fighter bandana tails on the back-left!
       [-0.08, 0.06].forEach((oz, idx) => {
         const tail = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.26, 0.04), accMat);
         tail.position.set(-0.34, 0.04 - idx * 0.06, -0.22 + oz);
@@ -380,23 +330,19 @@ export function createChibiCharacter(profile, teamRole = 'player', paddleSkin = 
     band.rotation.x = Math.PI / 2 - 0.1;
     band.position.y = 0.14;
     headGroup.add(band);
-
     const brim = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.04, 0.3), accMat);
     brim.position.set(0, 0.15, 0.36);
     brim.rotation.x = 0.12;
     headGroup.add(brim);
   } else if (profile.accessory === 'master_beard') {
-    // White martial headband + thick sculpted white beard & mustache!
     const band = new THREE.Mesh(new THREE.TorusGeometry(0.375, 0.048, 8, 24), accMat);
     band.rotation.x = Math.PI / 2 - 0.1;
     band.position.y = 0.13;
     headGroup.add(band);
-
     const beard = new THREE.Mesh(new THREE.SphereGeometry(0.24, 12, 10), accMat);
     beard.scale.set(1.25, 0.9, 0.8);
     beard.position.set(0, -0.22, 0.22);
     headGroup.add(beard);
-
     [-0.14, 0.14].forEach((mx) => {
       const stache = new THREE.Mesh(new THREE.CapsuleGeometry(0.055, 0.14, 5, 8), accMat);
       stache.rotation.z = mx < 0 ? 1.25 : -1.25;
@@ -404,9 +350,7 @@ export function createChibiCharacter(profile, teamRole = 'player', paddleSkin = 
       headGroup.add(stache);
     });
   } else if (profile.accessory === 'tribal_crown') {
-    // Colorful MassKara / Tribal Feather Crest!
-    const featherColors = [0xff595e, 0xffd23f, 0x38bdf8, 0xffd23f, 0xff595e];
-    featherColors.forEach((col, i) => {
+    [0xff595e, 0xffd23f, 0x38bdf8, 0xffd23f, 0xff595e].forEach((col, i) => {
       const feather = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.32, 0.06), toonMat(col));
       feather.position.set((i - 2) * 0.13, 0.44 - Math.abs(i - 2) * 0.04, 0.08);
       feather.rotation.z = -(i - 2) * 0.18;
@@ -424,7 +368,6 @@ export function createChibiCharacter(profile, teamRole = 'player', paddleSkin = 
     band.rotation.x = Math.PI / 2 - 0.1;
     band.position.y = 0.13;
     headGroup.add(band);
-
     [-0.24, 0.24].forEach((hx) => {
       const horn = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.22, 6), toonMat(0xf1f5f9));
       horn.position.set(hx, 0.34, 0.04);
@@ -433,7 +376,6 @@ export function createChibiCharacter(profile, teamRole = 'player', paddleSkin = 
     });
   }
 
-  // ARMS + OVERSIZED CHIBI PICKLEBALL PADDLE
   const leftArm = new THREE.Group();
   leftArm.position.set(-0.27, 0.88, 0);
   const leftArmMesh = new THREE.Mesh(new THREE.CapsuleGeometry(0.065, 0.22, 6, 8), skinMat);
@@ -449,7 +391,6 @@ export function createChibiCharacter(profile, teamRole = 'player', paddleSkin = 
   rightArmMesh.castShadow = true;
   rightArm.add(rightArmMesh);
 
-  // Pickleball Paddle
   const paddleGroup = new THREE.Group();
   paddleGroup.position.set(0, -0.28, 0.14);
   paddleGroup.rotation.x = Math.PI * 0.35;
@@ -474,84 +415,24 @@ export function createChibiCharacter(profile, teamRole = 'player', paddleSkin = 
   rightArm.add(paddleGroup);
   rig.add(rightArm);
 
-  // Animation state
-  const anim = {
-    walkPhase: Math.random() * 6,
-    swingTimer: 0,
-    swingType: 'forehand',
-    chargeAmount: 0,
-    jumpTimer: 0,
-  };
-
-  function triggerSwing(type = 'forehand') {
-    anim.swingTimer = 0.28;
-    anim.swingType = type;
-    if (type === 'smash') anim.jumpTimer = 0.32;
-  }
-
-  function setCharge(val) {
-    anim.chargeAmount = val;
-  }
-
-  function updateAnimation(dt, speed, elapsed) {
-    if (speed > 0.35) {
-      anim.walkPhase += dt * (8 + speed * 1.45);
-      const stride = Math.sin(anim.walkPhase);
-      leftLeg.rotation.x = stride * 0.72;
-      rightLeg.rotation.x = -stride * 0.72;
-      leftArm.rotation.x = -stride * 0.55;
-      rig.position.y = Math.abs(Math.cos(anim.walkPhase)) * 0.09;
-      headGroup.rotation.z = stride * 0.06;
-    } else {
-      leftLeg.rotation.x *= 0.85;
-      rightLeg.rotation.x *= 0.85;
-      leftArm.rotation.x *= 0.85;
-      rig.position.y = Math.sin(elapsed * 4.2 + anim.walkPhase) * 0.03;
-      headGroup.rotation.z = Math.sin(elapsed * 2.1 + anim.walkPhase) * 0.03;
-    }
-
-    if (anim.jumpTimer > 0) {
-      anim.jumpTimer = Math.max(0, anim.jumpTimer - dt);
-      const jp = Math.sin((anim.jumpTimer / 0.32) * Math.PI);
-      rig.position.y += jp * 0.48;
-      rig.scale.set(1 - jp * 0.06, 1 + jp * 0.08, 1 - jp * 0.06);
-    } else {
-      rig.scale.lerp(new THREE.Vector3(1, 1, 1), 0.2);
-    }
-
-    if (anim.swingTimer > 0) {
-      anim.swingTimer = Math.max(0, anim.swingTimer - dt);
-      const t = 1 - anim.swingTimer / 0.28;
-      if (anim.swingType === 'smash') {
-        rightArm.rotation.x = -2.4 + t * 3.1;
-        rightArm.rotation.z = -0.25;
-      } else if (anim.swingType === 'dink') {
-        rightArm.rotation.x = -0.35 - Math.sin(t * Math.PI) * 0.75;
-        rightArm.rotation.z = -0.15;
-      } else {
-        rightArm.rotation.x = -0.8 - Math.sin(t * Math.PI) * 1.1;
-        rightArm.rotation.z = -0.45 + t * 1.15;
-      }
-      paddleFaceMat.emissive.setHex(pEmissive);
-    } else if (anim.chargeAmount > 0.01) {
-      const c = Math.min(1, anim.chargeAmount);
-      rightArm.rotation.x = -0.5 - c * 1.15;
-      rightArm.rotation.z = -0.35 - c * 0.45;
-      rig.scale.set(1 + c * 0.06, 1 - c * 0.08, 1 + c * 0.06);
-      paddleFaceMat.emissive.setHex(c > 0.35 && c < 0.75 ? 0x885500 : (pEmissive || 0x222222));
-    } else {
-      rightArm.rotation.x = -0.42 + Math.sin(elapsed * 3.5) * 0.06;
-      rightArm.rotation.z = -0.18;
-      paddleFaceMat.emissive.setHex(pEmissive);
-    }
-  }
+  const animator = new CharacterAnimator({
+    rig,
+    headGroup,
+    leftLeg,
+    rightLeg,
+    leftArm,
+    rightArm,
+    paddleFaceMat,
+    baseEmissive: pEmissive,
+  });
 
   return {
     root,
     rig,
     footRing,
-    triggerSwing,
-    setCharge,
-    updateAnimation,
+    animator,
+    triggerSwing: (type) => animator.triggerSwing(type),
+    setCharge: (val) => animator.setCharge(val),
+    updateAnimation: (dt, speed, elapsed) => animator.update(dt, speed, elapsed),
   };
 }

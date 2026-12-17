@@ -1,0 +1,658 @@
+import * as THREE from 'three';
+import { COURT, CHIBI_ROSTER, PADDLE_SHOP, CALLOUTS, pickRandom } from '../constants.js';
+import { GAME_STATE, CAMERA_MODES } from './GameState.js';
+import { createChibiCharacter } from '../characters/ChibiFactory.js';
+import { BallController } from '../gameplay/ball/BallController.js';
+import { BallPhysics } from '../gameplay/physics/BallPhysics.js';
+import { PickleballRules } from '../gameplay/rules/PickleballRules.js';
+import { ScoreManager } from '../gameplay/scoring/ScoreManager.js';
+import { PlayerController } from '../gameplay/player/PlayerController.js';
+import { OpponentAI } from '../ai/OpponentAI.js';
+
+export class Game {
+  constructor(sceneManager, sound, hud) {
+    this.sceneManager = sceneManager;
+    this.sound = sound;
+    this.hud = hud;
+
+    // Match settings
+    this.mode = 'doubles';
+    this.difficulty = 'medium';
+    this.ruleMode = 'rally7';
+    this.selectedCharId = 'jobert';
+    this.selectedPaddleId = 'default';
+    this.customPlayerName = '';
+
+    // State
+    this.state = GAME_STATE.MENU;
+    this.prevStateBeforePause = GAME_STATE.PLAYING;
+    this.elapsed = 0;
+    this.pointPauseTimer = 0;
+    this.aiServeTimer = 0;
+    this.hitstopTimer = 0;
+    this.shakeTimer = 0;
+    this.shakeAmp = 0;
+
+    // Camera
+    this.camModeIdx = 0;
+    this.courtFlipped = false;
+
+    // Subsystems
+    this.score = new ScoreManager();
+    this.ball = new BallController(sceneManager.scene);
+    this.playerCtrl = new PlayerController(sceneManager.scene);
+    this.ai = new OpponentAI();
+
+    // Entities
+    this.players = [];
+    this.setupRoster(true);
+  }
+
+  get keys() { return this.playerCtrl.keys; }
+  get mouseNdc() { return this.playerCtrl.mouseNdc; }
+  set mouseActive(v) { this.playerCtrl.mouseActive = v; }
+  get touchMove() { return this.playerCtrl.touchMove; }
+  get scores() { return this.score.scores; }
+
+  getHuman() {
+    return this.players.find((p) => p.isHuman);
+  }
+
+  setupRoster(isMenuPreview = false) {
+    this.players.forEach((p) => this.sceneManager.scene.remove(p.visual.root));
+    this.players = [];
+
+    const chosen = CHIBI_ROSTER.find((c) => c.id === this.selectedCharId) || CHIBI_ROSTER[0];
+    const others = CHIBI_ROSTER.filter((c) => c.id !== chosen.id);
+    const paddleSkin = PADDLE_SHOP.find((p) => p.id === this.selectedPaddleId) || PADDLE_SHOP[0];
+
+    const makeActor = (profile, team, role, laneSign) => {
+      const visual = createChibiCharacter(profile, role, role === 'player' ? paddleSkin : null);
+      this.sceneManager.scene.add(visual.root);
+      return {
+        id: `${team}_${role}`,
+        profile,
+        team,
+        role,
+        isHuman: role === 'player',
+        laneSign,
+        visual,
+        pos: new THREE.Vector3(0, 0, team === 'you' ? 5.2 : -5.2),
+        facingY: team === 'you' ? Math.PI : 0,
+        aiTarget: new THREE.Vector3(0, 0, team === 'you' ? 4.5 : -4.5),
+      };
+    };
+
+    if (this.mode === 'doubles') {
+      this.players.push(makeActor(chosen, 'you', 'player', 1));
+      this.players.push(makeActor(others[0], 'you', 'partner', -1));
+      this.players.push(makeActor(others[1], 'opp', 'opp1', -1));
+      this.players.push(makeActor(others[2], 'opp', 'opp2', 1));
+    } else {
+      this.players.push(makeActor(chosen, 'you', 'player', 0));
+      this.players.push(makeActor(others[0], 'opp', 'opp1', 0));
+    }
+
+    this._positionForServe();
+    if (isMenuPreview) {
+      this.sceneManager.setPedestalVisible(true);
+      this.players.forEach((p) => {
+        if (p.isHuman) {
+          p.pos.set(0, 0.24, 4.6);
+          p.facingY = 0;
+          p.visual.root.position.copy(p.pos);
+          p.visual.root.rotation.y = p.facingY;
+          p.visual.root.visible = true;
+          p.visual.footRing.visible = false;
+        } else {
+          p.visual.root.visible = false;
+        }
+      });
+      this.ball.setVisible(false);
+    } else {
+      this.sceneManager.setPedestalVisible(false);
+      this.players.forEach((p) => {
+        p.visual.root.visible = true;
+        p.visual.footRing.visible = true;
+      });
+    }
+  }
+
+  startMatch() {
+    this.sound.init();
+    this.score.reset(this.mode, this.ruleMode);
+    this.playerCtrl.resetForMatch();
+    this.setupRoster(false);
+    this.ball.setVisible(true);
+
+    this.state = GAME_STATE.SERVE_WAIT;
+    this._positionForServe();
+    this._updateHUD();
+    this.hud.showCallout('GAME NA!', 'gold');
+    this.sound.playWhistle();
+  }
+
+  _positionForServe() {
+    const serveX = this.score.getServeX();
+    const human = this.getHuman();
+    const partner = this.players.find((p) => p.role === 'partner');
+    const opp1 = this.players.find((p) => p.role === 'opp1');
+    const opp2 = this.players.find((p) => p.role === 'opp2');
+
+    if (this.mode === 'singles') {
+      if (this.score.servingTeam === 'you') {
+        human.pos.set(serveX, 0, COURT.HALF_LENGTH + 0.35);
+        opp1.pos.set(-serveX, 0, -(COURT.HALF_LENGTH + 0.15));
+      } else {
+        opp1.pos.set(serveX, 0, -(COURT.HALF_LENGTH + 0.35));
+        human.pos.set(-serveX, 0, COURT.HALF_LENGTH + 0.15);
+      }
+    } else if (this.score.servingTeam === 'you') {
+      human.pos.set(serveX, 0, COURT.HALF_LENGTH + 0.35);
+      human.laneSign = Math.sign(serveX);
+      partner.pos.set(-serveX, 0, COURT.HALF_LENGTH - 0.5);
+      partner.laneSign = -Math.sign(serveX);
+      opp1.pos.set(-serveX, 0, -(COURT.HALF_LENGTH + 0.1));
+      opp1.laneSign = -Math.sign(serveX);
+      opp2.pos.set(serveX, 0, -(COURT.KITCHEN + 0.55));
+      opp2.laneSign = Math.sign(serveX);
+    } else {
+      opp1.pos.set(serveX, 0, -(COURT.HALF_LENGTH + 0.35));
+      opp1.laneSign = Math.sign(serveX);
+      opp2.pos.set(-serveX, 0, -(COURT.HALF_LENGTH - 0.5));
+      opp2.laneSign = -Math.sign(serveX);
+      human.pos.set(-serveX, 0, COURT.HALF_LENGTH + 0.1);
+      human.laneSign = -Math.sign(serveX);
+      partner.pos.set(serveX, 0, COURT.KITCHEN + 0.55);
+      partner.laneSign = Math.sign(serveX);
+    }
+
+    this.players.forEach((p) => {
+      p.facingY = p.team === 'you' ? Math.PI : 0;
+      p.visual.root.position.copy(p.pos);
+      p.visual.root.rotation.y = p.facingY;
+      p.visual.setCharge(0);
+    });
+
+    const server = this.score.servingTeam === 'you' ? human : opp1;
+    this.ball.placeInHand(
+      server.pos.x + (server.team === 'you' ? 0.32 : -0.32),
+      1.0,
+      server.pos.z + (server.team === 'you' ? -0.3 : 0.3)
+    );
+
+    this.score.rallyCount = 0;
+    this.score.handsCount = 0;
+    this.aiServeTimer = 0.85;
+    this.playerCtrl.resetForPoint();
+    this.hud.setTimingVisible(false);
+    this.hud.setServeHint(this.score.servingTeam === 'you');
+  }
+
+  _performServe(server) {
+    const isYou = server.team === 'you';
+    const targetZ = isYou ? -(COURT.HALF_LENGTH - 1.35) : (COURT.HALF_LENGTH - 1.35);
+    const targetX = -Math.sign(server.pos.x || 1) * (1.2 + (Math.random() - 0.5) * 0.9);
+
+    this.ball.pos.set(server.pos.x, 1.05, server.pos.z + (isYou ? -0.35 : 0.35));
+    this.ball.active = true;
+    this.ball.lastHitterTeam = server.team;
+    this.ball.lastHitterId = server.id;
+    this.ball.bouncesOnSide = 0;
+    this.ball.isServeShot = true;
+
+    const kmh = this.ball.launchTo(targetX, targetZ, 0.98, 0xffd23f);
+    this.hud.showSpeed(kmh);
+    server.visual.triggerSwing('forehand');
+    this.sound.playPaddleHit(0.65, false);
+
+    this.score.rallyCount = 1;
+    this.state = GAME_STATE.PLAYING;
+    this.hud.setServeHint(false);
+    this._updateHUD();
+  }
+
+  _tryHumanHit(shotType, chargeRatio) {
+    const human = this.getHuman();
+    if (!human) return false;
+    if (this.state === GAME_STATE.SERVE_WAIT && this.score.servingTeam === 'you') {
+      this._performServe(human);
+      return true;
+    }
+    if (this.state !== GAME_STATE.PLAYING) return false;
+
+    const b = this.ball;
+    if (b.lastHitterTeam === 'you') return false;
+
+    const dist = Math.hypot(b.pos.x - human.pos.x, b.pos.z - human.pos.z);
+    if (dist > 1.85 || b.pos.y > 2.55 || b.pos.z < -0.2) return false;
+
+    if (PickleballRules.isTwoBounceFault(this.score.rallyCount, b.bouncesOnSide)) {
+      this._awardPoint('opp', pickRandom(CALLOUTS.twoBounce), 'coral');
+      return true;
+    }
+    if (PickleballRules.isKitchenFault(b.bouncesOnSide, human.pos.z)) {
+      this._awardPoint('opp', pickRandom(CALLOUTS.kitchen), 'coral');
+      return true;
+    }
+
+    let isPerfect = false;
+    let isOvercharged = false;
+    let finalType = shotType;
+    if (shotType !== 'lob' && shotType !== 'ulti') {
+      if (chargeRatio < 0.24) finalType = 'dink';
+      else if (chargeRatio <= 0.72) {
+        finalType = b.pos.y > 1.35 && human.pos.z < 3.6 ? 'smash' : 'drive';
+        isPerfect = chargeRatio >= 0.42 && chargeRatio <= 0.68;
+      } else {
+        finalType = 'drive';
+        isOvercharged = true;
+      }
+    }
+
+    const { tx, tz } = this.playerCtrl.getAimTarget(
+      this.sceneManager.camera,
+      this.courtFlipped,
+      finalType === 'ulti' ? 'drive' : finalType,
+      chargeRatio
+    );
+    let flightTime = 0.85;
+    let trailColor = 0x38bdf8;
+    let swingAnim = 'forehand';
+    let spinX = 0;
+    let spinY = 0;
+    let kmh = 0;
+
+    if (shotType === 'ulti') {
+      const uType = human.profile.ultiType || 'power';
+      this.playerCtrl.ultiMeter = 0;
+      this.score.smashes++;
+      this.score.perfectHits++;
+      this.hitstopTimer = 0.065;
+      this._triggerShake(0.24, 0.24);
+      this.sound.playUltiSound();
+      this.hud.showCallout(human.profile.ultiName || 'ULTI SMASH! 🔥', 'gold');
+
+      if (uType === 'power') {
+        flightTime = 0.42; trailColor = 0xff595e; spinY = -4.2; swingAnim = 'smash';
+      } else if (uType === 'curve') {
+        flightTime = 0.66; trailColor = 0xc084fc; spinX = (tx >= 0 ? -1 : 1) * 7.8; spinY = -2.2;
+      } else {
+        flightTime = 0.78; trailColor = 0x38bdf8; spinY = 2.6; swingAnim = 'dink';
+      }
+      kmh = b.launchTo(tx, uType === 'drop' ? -1.15 : tz, flightTime, trailColor, 0.08, spinX, spinY);
+    } else {
+      if (finalType === 'dink') {
+        flightTime = 0.92; trailColor = 0x7dd3fc; swingAnim = 'dink'; spinY = 1.4;
+        if (Math.random() < 0.45) this.hud.showCallout(pickRandom(CALLOUTS.dink), 'sky');
+      } else if (finalType === 'lob') {
+        flightTime = 1.48; trailColor = 0xa78bfa; spinY = 0.8;
+        this.hud.showCallout(pickRandom(CALLOUTS.lob), 'sky');
+      } else if (finalType === 'smash') {
+        flightTime = isPerfect ? 0.48 : 0.58; trailColor = 0xffd23f; swingAnim = 'smash'; spinY = -3.0;
+        this.score.smashes++;
+        if (isPerfect) this.score.perfectHits++;
+        this.hitstopTimer = 0.04;
+        this._triggerShake(0.18, 0.16);
+        this.hud.showCallout(pickRandom(CALLOUTS.perfect), 'gold');
+      } else {
+        flightTime = isPerfect ? 0.58 : isOvercharged ? 0.54 : 0.72;
+        trailColor = isPerfect ? 0xffd23f : 0x38bdf8;
+        spinY = -1.8;
+        spinX = (tx - human.pos.x) * 0.45;
+        if (isPerfect) {
+          this.score.perfectHits++;
+          this.hitstopTimer = 0.03;
+          this._triggerShake(0.1, 0.1);
+          this.hud.showCallout('PERFECT!', 'gold');
+        }
+      }
+
+      this.playerCtrl.ultiMeter = Math.min(100, this.playerCtrl.ultiMeter + (isPerfect ? 34 : 20));
+      const fatigueJitter = this.playerCtrl.stamina < 0.25 ? (Math.random() - 0.5) * 0.75 : 0;
+      kmh = b.launchTo(tx + fatigueJitter, tz, flightTime / human.profile.powerBonus, trailColor, 0.08, spinX, spinY);
+    }
+
+    this.hud.showSpeed(kmh);
+    if (b.bouncesOnSide === 0 && human.pos.z < 3.4) {
+      this.score.handsCount++;
+      if (this.score.handsCount === 3) this.hud.showCallout(pickRandom(CALLOUTS.hands), 'gold');
+    } else {
+      this.score.handsCount = 0;
+    }
+
+    b.lastHitterTeam = 'you';
+    b.lastHitterId = human.id;
+    b.bouncesOnSide = 0;
+    b.isServeShot = false;
+    this.score.rallyCount++;
+    this.score.maxRally = Math.max(this.score.maxRally, this.score.rallyCount);
+
+    human.visual.triggerSwing(swingAnim);
+    this.sound.playPaddleHit(finalType === 'dink' ? 0.35 : isPerfect ? 1.0 : 0.72, isPerfect);
+    this._updateHUD();
+    return true;
+  }
+
+  _performAIHit(actor) {
+    const b = this.ball;
+    const { shot, tx, tz, flightTime, trailColor, spinY } = this.ai.computeShot(actor, b, this.difficulty);
+    const kmh = b.launchTo(tx, tz, flightTime, trailColor, 0.08, 0, spinY);
+    this.hud.showSpeed(kmh);
+
+    if (b.bouncesOnSide === 0 && Math.abs(actor.pos.z) < 3.4) {
+      this.score.handsCount++;
+      if (this.score.handsCount === 3) this.hud.showCallout(pickRandom(CALLOUTS.hands), 'gold');
+    } else {
+      this.score.handsCount = 0;
+    }
+
+    b.lastHitterTeam = actor.team;
+    b.lastHitterId = actor.id;
+    b.bouncesOnSide = 0;
+    b.isServeShot = false;
+    this.score.rallyCount++;
+    this.score.maxRally = Math.max(this.score.maxRally, this.score.rallyCount);
+
+    actor.visual.triggerSwing(shot === 'smash' ? 'smash' : shot === 'dink' ? 'dink' : 'forehand');
+    this.sound.playPaddleHit(shot === 'smash' ? 0.95 : shot === 'dink' ? 0.35 : 0.65, shot === 'smash');
+    this._updateHUD();
+  }
+
+  _awardPoint(winnerTeam, reasonText, colorClass = 'lime') {
+    if (this.state !== GAME_STATE.PLAYING) return;
+    this.state = GAME_STATE.POINT_PAUSE;
+    this.pointPauseTimer = 1.45;
+    this.ball.active = false;
+    this.playerCtrl.resetForPoint();
+    this.hud.setTimingVisible(false);
+
+    const res = this.score.awardRally(winnerTeam, reasonText);
+    const label = res.reason || (res.wonByYou ? pickRandom(CALLOUTS.pointYou) : pickRandom(CALLOUTS.pointOpp));
+    this.hud.showCallout(label, colorClass);
+    this.sound.playPoint(res.wonByYou);
+    if (res.wonByYou) this.sceneManager.triggerCrowdCheer(1.3);
+
+    this._updateHUD();
+
+    if (res.matchOver) {
+      this.pointPauseTimer = 0;
+      this.state = GAME_STATE.GAMEOVER;
+      this.sceneManager.triggerCrowdCheer(3.0);
+      this.hud.showGameOver({
+        won: res.youWonMatch,
+        youScore: this.score.scores.you,
+        oppScore: this.score.scores.opp,
+        maxRally: this.score.maxRally,
+        perfectHits: this.score.perfectHits,
+        smashes: this.score.smashes,
+      });
+    }
+  }
+
+  _triggerShake(amp, dur) {
+    this.shakeAmp = amp;
+    this.shakeTimer = dur;
+  }
+
+  _updateBall(dt) {
+    const b = this.ball;
+    if (!b.active) {
+      b.syncVisuals();
+      return;
+    }
+
+    const prevZ = b.pos.z;
+    BallPhysics.step(b, dt);
+
+    if (PickleballRules.isNetCollision(prevZ, b.pos.z, b.pos.y, b.pos.x)) {
+      this.sound.playNetHit();
+      b.vel.z *= -0.25;
+      b.vel.y = Math.min(b.vel.y, 0.5);
+      const winner = b.lastHitterTeam === 'you' ? 'opp' : 'you';
+      this._awardPoint(winner, pickRandom(CALLOUTS.net), winner === 'you' ? 'lime' : 'coral');
+      return;
+    }
+
+    if (b.pos.y <= COURT.BALL_RADIUS) {
+      b.pos.y = COURT.BALL_RADIUS;
+      const bounceIntensity = Math.min(1, Math.abs(b.vel.y) / 10);
+      b.vel.y = Math.abs(b.vel.y) * COURT.BOUNCE_RESTITUTION;
+      b.vel.x *= 0.9;
+      b.vel.z *= 0.9;
+      b.spinX *= 0.25;
+      b.spinY = 0;
+      this.sound.playBounce(bounceIntensity);
+      b.spawnBounceRipple(b.pos.x, b.pos.z, 0xeaff00);
+
+      b.bouncesOnSide++;
+      if (b.bouncesOnSide === 1) {
+        if (PickleballRules.isFirstBounceOut(b)) {
+          const winner = b.lastHitterTeam === 'you' ? 'opp' : 'you';
+          this._awardPoint(winner, pickRandom(CALLOUTS.out), winner === 'you' ? 'lime' : 'coral');
+          return;
+        }
+      } else if (b.bouncesOnSide >= 2) {
+        const winner = b.lastHitterTeam || 'you';
+        this._awardPoint(
+          winner,
+          winner === 'you' ? pickRandom(CALLOUTS.pointYou) : pickRandom(CALLOUTS.pointOpp),
+          winner === 'you' ? 'lime' : 'coral'
+        );
+        return;
+      }
+    }
+
+    b.syncVisuals();
+  }
+
+  _updateCamera(dt) {
+    const cam = this.sceneManager.camera;
+    const human = this.getHuman();
+    const flip = this.courtFlipped ? -1 : 1;
+
+    const desiredPos = new THREE.Vector3();
+    const desiredLook = new THREE.Vector3(0, 0.8, 0);
+
+    if (this.state === GAME_STATE.MENU) {
+      this.sceneManager.setRoofVisible(true);
+      const sway = Math.sin(this.elapsed * 0.45) * 0.35;
+      desiredPos.set(sway, 1.95, 8.35);
+      desiredLook.set(0, 1.12, 4.4);
+    } else {
+      const mode = CAMERA_MODES[this.camModeIdx];
+      this.sceneManager.setRoofVisible(mode !== 'HIGH');
+      if (mode === 'COURT') {
+        desiredPos.set(human ? human.pos.x * 0.18 : 0, 7.4, 16.2 * flip);
+        desiredLook.set(0, 0.5, 1.45 * flip);
+      } else if (mode === 'FOLLOW' && human) {
+        desiredPos.set(human.pos.x * 0.72, 4.25, human.pos.z + 6.8 * flip);
+        desiredLook.set(human.pos.x * 0.3, 0.85, -0.8 * flip);
+      } else {
+        desiredPos.set(0, 14.8, 9.4 * flip);
+        desiredLook.set(0, 0, 0);
+      }
+    }
+
+    cam.position.lerp(desiredPos, Math.min(1, dt * 6));
+    if (this.shakeTimer > 0) {
+      this.shakeTimer -= dt;
+      cam.position.x += (Math.random() - 0.5) * this.shakeAmp;
+      cam.position.y += (Math.random() - 0.5) * this.shakeAmp;
+    }
+    cam.lookAt(desiredLook);
+  }
+
+  _updateHUD() {
+    this.sceneManager.updateRallyBoard(this.score.rallyCount);
+    this.hud.updateScoreboard({
+      mode: this.mode,
+      ruleMode: this.ruleMode,
+      scores: this.score.scores,
+      servingTeam: this.score.servingTeam,
+      serverNumber: this.score.serverNumber,
+      serveSide: this.score.serveSide,
+      rallyCount: this.score.rallyCount,
+      ultiMeter: this.playerCtrl.ultiMeter,
+      playerName: this.customPlayerName || this.getHuman()?.profile.name || 'IKAW',
+    });
+  }
+
+  // PUBLIC INPUT ACTIONS
+  beginCharge() {
+    this.sound.init();
+    if (this.state === GAME_STATE.SERVE_WAIT && this.score.servingTeam === 'you') {
+      this._performServe(this.getHuman());
+      return;
+    }
+    if (this.state !== GAME_STATE.PLAYING) return;
+    this.playerCtrl.charging = true;
+    this.playerCtrl.chargeTime = 0;
+  }
+
+  releaseCharge() {
+    if (!this.playerCtrl.charging) return;
+    const ratio = this.playerCtrl.chargeTime;
+    this.playerCtrl.charging = false;
+    this.playerCtrl.chargeTime = 0;
+
+    const shotType = ratio < 0.24 ? 'dink' : 'drive';
+    if (!this._tryHumanHit(shotType, ratio)) {
+      this.playerCtrl.swingBuffer = 0.22;
+      this.playerCtrl.bufferedShot = { type: shotType, charge: ratio };
+    }
+  }
+
+  triggerLob() {
+    this.sound.init();
+    if (this.state !== GAME_STATE.PLAYING) return;
+    if (!this._tryHumanHit('lob', 0.5)) {
+      this.playerCtrl.swingBuffer = 0.22;
+      this.playerCtrl.bufferedShot = { type: 'lob', charge: 0.5 };
+    }
+  }
+
+  triggerUlti() {
+    this.sound.init();
+    if (this.state !== GAME_STATE.PLAYING || this.playerCtrl.ultiMeter < 100) return;
+    if (!this._tryHumanHit('ulti', 0.55)) {
+      this.playerCtrl.swingBuffer = 0.28;
+      this.playerCtrl.bufferedShot = { type: 'ulti', charge: 0.55 };
+    }
+  }
+
+  triggerDash() {
+    if (this.state !== GAME_STATE.PLAYING) return;
+    this.playerCtrl.tryDash(this.courtFlipped, this.sound);
+  }
+
+  cycleCamera() {
+    this.camModeIdx = (this.camModeIdx + 1) % CAMERA_MODES.length;
+    return CAMERA_MODES[this.camModeIdx];
+  }
+
+  flipCourt() {
+    this.courtFlipped = !this.courtFlipped;
+    this.sceneManager.setNearHoopVisible(this.courtFlipped);
+  }
+
+  togglePause() {
+    if (this.state === GAME_STATE.PLAYING || this.state === GAME_STATE.SERVE_WAIT) {
+      this.prevStateBeforePause = this.state;
+      this.state = GAME_STATE.PAUSED;
+      this.hud.setPaused(true);
+    } else if (this.state === GAME_STATE.PAUSED) {
+      this.state = this.prevStateBeforePause;
+      this.hud.setPaused(false);
+    }
+  }
+
+  returnToMenu() {
+    this.state = GAME_STATE.MENU;
+    this.playerCtrl.resetForPoint();
+    this.setupRoster(true);
+  }
+
+  // FRAME TICK
+  update(clampedDt) {
+    this.elapsed += clampedDt;
+    this.sceneManager.updateEnvironment(clampedDt, this.elapsed);
+    this.ball.updateRipples(clampedDt);
+
+    if (this.state === GAME_STATE.PAUSED) {
+      this.sceneManager.render();
+      return;
+    }
+
+    if (this.hitstopTimer > 0) {
+      this.hitstopTimer -= clampedDt;
+      this.sceneManager.render();
+      return;
+    }
+
+    const timeScale = this.playerCtrl.charging && this.state === GAME_STATE.PLAYING ? 0.55 : 1.0;
+    const dt = clampedDt * timeScale;
+
+    if (this.state === GAME_STATE.MENU || this.state === GAME_STATE.GAMEOVER) {
+      this.players.forEach((p) => p.visual.updateAnimation(clampedDt, 0, this.elapsed));
+    } else if (this.state === GAME_STATE.POINT_PAUSE) {
+      this.pointPauseTimer -= clampedDt;
+      this.players.forEach((p) => p.visual.updateAnimation(clampedDt, 0, this.elapsed));
+      if (this.pointPauseTimer <= 0) {
+        this.state = GAME_STATE.SERVE_WAIT;
+        this._positionForServe();
+        this._updateHUD();
+      }
+    } else if (this.state === GAME_STATE.SERVE_WAIT) {
+      const human = this.getHuman();
+      if (human) {
+        this.playerCtrl.update(dt, human, {
+          state: this.state,
+          servingTeam: this.score.servingTeam,
+          courtFlipped: this.courtFlipped,
+          camera: this.sceneManager.camera,
+          elapsed: this.elapsed,
+          hud: this.hud,
+          onBufferedHit: (type, charge) => this._tryHumanHit(type, charge),
+        });
+      }
+      this.players.forEach((p) => { if (!p.isHuman) p.visual.updateAnimation(dt, 0, this.elapsed); });
+      this._updateBall(dt);
+
+      if (this.score.servingTeam === 'opp') {
+        this.aiServeTimer -= clampedDt;
+        if (this.aiServeTimer <= 0) {
+          const oppServer = this.players.find((p) => p.role === 'opp1');
+          if (oppServer) this._performServe(oppServer);
+        }
+      }
+    } else if (this.state === GAME_STATE.PLAYING) {
+      const human = this.getHuman();
+      if (human) {
+        this.playerCtrl.update(dt, human, {
+          state: this.state,
+          servingTeam: this.score.servingTeam,
+          courtFlipped: this.courtFlipped,
+          camera: this.sceneManager.camera,
+          elapsed: this.elapsed,
+          hud: this.hud,
+          onBufferedHit: (type, charge) => this._tryHumanHit(type, charge),
+        });
+      }
+      this.ai.update(dt, {
+        players: this.players,
+        ball: this.ball,
+        mode: this.mode,
+        difficulty: this.difficulty,
+        rallyCount: this.score.rallyCount,
+        state: this.state,
+        elapsed: this.elapsed,
+        onAIHit: (actor) => this._performAIHit(actor),
+      });
+      this._updateBall(dt);
+    }
+
+    this._updateCamera(clampedDt);
+    this.sceneManager.render();
+  }
+}
