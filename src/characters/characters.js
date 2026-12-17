@@ -336,6 +336,9 @@ export const CHARACTERS = [
     stats: { power: 96, speed: 80, spin: 82, defense: 76 },
     speedBonus: 1.03,
     powerBonus: 1.15,
+    spriteSheet: './assets/characters/skeleton_sheet.png',
+    spriteGrid: { cols: 4, rows: 3 },
+    portrait: './assets/characters/skeleton.png',
   },
   {
     id: 'mummy',
@@ -363,6 +366,9 @@ export const CHARACTERS = [
     stats: { power: 74, speed: 78, spin: 88, defense: 96 },
     speedBonus: 1.01,
     powerBonus: 1.0,
+    spriteSheet: './assets/characters/mummy_sheet.png',
+    spriteGrid: { cols: 12, rows: 5 },
+    portrait: './assets/characters/mummy.png',
   },
   {
     id: 'bantay',
@@ -390,6 +396,9 @@ export const CHARACTERS = [
     stats: { power: 80, speed: 98, spin: 78, defense: 84 },
     speedBonus: 1.14,
     powerBonus: 1.02,
+    spriteSheet: './assets/characters/werewolf_sheet.png',
+    spriteGrid: { cols: 12, rows: 5 },
+    portrait: './assets/characters/werewolf.png',
   },
   {
     id: 'maskara',
@@ -444,6 +453,9 @@ export const CHARACTERS = [
     stats: { power: 95, speed: 84, spin: 80, defense: 74 },
     speedBonus: 1.05,
     powerBonus: 1.14,
+    spriteSheet: './assets/characters/red_demon_sheet.png',
+    spriteGrid: { cols: 12, rows: 5 },
+    portrait: './assets/characters/red_demon.png',
   },
 ];
 

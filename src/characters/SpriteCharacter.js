@@ -1,11 +1,11 @@
 import * as THREE from 'three';
 
-// Phase 5 / 2.5D Animated Sprite-Sheet Character Renderer
-// Compatible drop-in interface with ChibiFactory's 3D rig (zero changes to Game/AI/Physics!)
-// Expected sprite-sheet layout (4 cols x 3 rows):
-//   Row 0 (top):    Idle (4 frames)
-//   Row 1 (middle): Run  (4 frames)
-//   Row 2 (bottom): Swing (4 frames)
+// 2.5D Animated Sprite-Sheet Character Renderer
+// Supports both:
+//   - 4x3 single-direction sheets (Row 0: Idle, Row 1: Run, Row 2: Swing)
+//   - 12x5 multi-directional sheets:
+//       Cols 0-3: Front | Cols 4-7: Back | Cols 8-11: Side
+//       Row 0: Idle | Row 1: Run | Row 2: Forehand | Row 3: Backhand/Serve | Row 4: Win/Lose Reactions
 
 const textureCache = new Map();
 
@@ -17,10 +17,10 @@ function loadSpriteTexture(url) {
   const base = loader.load(url);
   base.colorSpace = THREE.SRGBColorSpace;
   base.magFilter = THREE.LinearFilter;
-  base.minFilter = THREE.LinearMipmapLinearFilter;
-  base.generateMipmaps = true;
-  base.wrapS = THREE.RepeatWrapping;
-  base.wrapT = THREE.RepeatWrapping;
+  base.minFilter = THREE.LinearFilter;
+  base.generateMipmaps = false;
+  base.wrapS = THREE.ClampToEdgeWrapping;
+  base.wrapT = THREE.ClampToEdgeWrapping;
   textureCache.set(url, base);
   return base.clone();
 }
@@ -28,6 +28,8 @@ function loadSpriteTexture(url) {
 export function createSpriteCharacter(profile, teamRole = 'player') {
   const cols = profile.spriteGrid?.cols || 4;
   const rows = profile.spriteGrid?.rows || 3;
+  const isMultiDir = cols === 12 && rows === 5;
+  const framesPerAnim = 4;
 
   const root = new THREE.Group();
 
@@ -64,7 +66,7 @@ export function createSpriteCharacter(profile, teamRole = 'player') {
   const tex = loadSpriteTexture(profile.spriteSheet);
   tex.needsUpdate = true;
   tex.repeat.set(1 / cols, 1 / rows);
-  tex.offset.set(0, (rows - 1) / rows); // Row 0 (top)
+  tex.offset.set(0, (rows - 1) / rows);
 
   const spriteMat = new THREE.SpriteMaterial({
     map: tex,
@@ -74,9 +76,10 @@ export function createSpriteCharacter(profile, teamRole = 'player') {
   });
 
   const sprite = new THREE.Sprite(spriteMat);
-  // Aspect ratio matches 256x192 cell (1.333:1), sized cleanly to match 3D chibi height (~1.65m)
-  const baseWidth = 2.08;
-  const baseHeight = 1.56;
+  // Match exact cell aspect ratio of 1024x576 sheet:
+  // 4x3 cell = 256x192 (1.333:1) | 12x5 cell = 85.33x115.2 (0.741:1)
+  const baseHeight = isMultiDir ? 1.62 : 1.56;
+  const baseWidth = isMultiDir ? baseHeight * (1024 / cols) / (576 / rows) : 2.08;
   sprite.scale.set(baseWidth, baseHeight, 1);
   sprite.position.set(0, baseHeight * 0.49, 0);
   rig.add(sprite);
@@ -85,6 +88,7 @@ export function createSpriteCharacter(profile, teamRole = 'player') {
   let animTime = Math.random() * 4;
   let swingTimer = 0;
   let swingDuration = 0.28;
+  let swingKind = 'forehand';
   let reactionType = null;
   let reactionTimer = 0;
   let chargeAmount = 0;
@@ -93,14 +97,20 @@ export function createSpriteCharacter(profile, teamRole = 'player') {
   let lungeProgress = 0;
 
   function setFrame(col, rowFromTop, flipX = false) {
-    const safeCol = ((col % cols) + cols) % cols;
+    const safeCol = Math.max(0, Math.min(cols - 1, col));
     const texRow = rows - 1 - Math.max(0, Math.min(rows - 1, rowFromTop));
+    // Tiny UV inset prevents 1px bleeding from neighboring sprite-sheet cells
+    const padU = 0.002;
+    const padV = 0.004;
+    const cellU = 1 / cols - padU * 2;
+    const cellV = 1 / rows - padV * 2;
+    const offV = texRow / rows + padV;
     if (flipX) {
-      tex.repeat.set(-1 / cols, 1 / rows);
-      tex.offset.set((safeCol + 1) / cols, texRow / rows);
+      tex.repeat.set(-cellU, cellV);
+      tex.offset.set((safeCol + 1) / cols - padU, offV);
     } else {
-      tex.repeat.set(1 / cols, 1 / rows);
-      tex.offset.set(safeCol / cols, texRow / rows);
+      tex.repeat.set(cellU, cellV);
+      tex.offset.set(safeCol / cols + padU, offV);
     }
   }
 
@@ -111,6 +121,7 @@ export function createSpriteCharacter(profile, teamRole = 'player') {
     isSpriteCharacter: true,
 
     triggerSwing(type = 'forehand') {
+      swingKind = type;
       swingDuration =
         type === 'smash' ? 0.32 :
         type === 'serve' ? 0.34 :
@@ -157,53 +168,100 @@ export function createSpriteCharacter(profile, teamRole = 'player') {
       animTime += dt;
 
       let row = 0;
-      let col = 0;
+      let frameInAnim = 0;
+      let colOffset = 0;
+      let flipX = false;
       let bobY = 0;
       let sx = 1;
       let sy = 1;
 
-      if (swingTimer > 0) {
-        swingTimer = Math.max(0, swingTimer - dt);
-        const progress = 1 - swingTimer / Math.max(0.01, swingDuration);
-        row = 2; // Swing row
-        col = Math.min(cols - 1, Math.floor(progress * cols));
-        const pop = Math.sin(progress * Math.PI) * 0.08;
-        sx = 1 + pop;
-        sy = 1 - pop * 0.4;
-      } else if (speed > 0.35) {
-        row = 1; // Run row
-        const fps = 8 + Math.min(6, speed * 0.9);
-        col = Math.floor(animTime * fps) % cols;
-        bobY = Math.abs(Math.sin(animTime * fps * 0.8)) * 0.06;
+      if (isMultiDir) {
+        // Determine direction bank: Front (0-3), Back (4-7), Side (8-11)
+        const rotAbs = Math.abs(root.rotation.y);
+        const facingAway = rotAbs > 1.65 && rotAbs < 4.65;
+
+        if (reactionTimer > 0) {
+          // Dedicated Row 4 win/lose reactions facing front!
+          reactionTimer = Math.max(0, reactionTimer - dt);
+          row = 4;
+          colOffset = 0;
+          if (reactionType === 'win') {
+            frameInAnim = Math.floor(elapsed * 8) % 3; // cols 0, 1, 2 cheer jump!
+            bobY += Math.abs(Math.sin(reactionTimer * 12)) * 0.22;
+          } else {
+            frameInAnim = 3; // col 3 sad slump!
+          }
+        } else if (swingTimer > 0) {
+          swingTimer = Math.max(0, swingTimer - dt);
+          const progress = 1 - swingTimer / Math.max(0.01, swingDuration);
+          row = (swingKind === 'backhand' || swingKind === 'serve' || swingKind === 'dink' || swingKind === 'lob') ? 3 : 2;
+          frameInAnim = Math.min(framesPerAnim - 1, Math.floor(progress * framesPerAnim));
+          colOffset = facingAway ? 4 : 0;
+          const pop = Math.sin(progress * Math.PI) * 0.08;
+          sx = 1 + pop;
+          sy = 1 - pop * 0.35;
+        } else if (speed > 0.35) {
+          row = 1;
+          const fps = 8 + Math.min(6, speed * 0.9);
+          frameInAnim = Math.floor(animTime * fps) % framesPerAnim;
+          bobY = Math.abs(Math.sin(animTime * fps * 0.8)) * 0.05;
+          if (Math.abs(leanX) > 0.45) {
+            colOffset = 8; // Side run bank
+            flipX = facingSign < 0;
+          } else {
+            colOffset = facingAway ? 4 : 0;
+          }
+        } else {
+          row = 0;
+          colOffset = facingAway ? 4 : 0;
+          frameInAnim = Math.floor(elapsed * 4.2) % framesPerAnim;
+          bobY = Math.sin(elapsed * 3.2) * 0.02;
+        }
       } else {
-        row = 0; // Idle row
-        col = Math.floor(elapsed * 4.2) % cols;
-        bobY = Math.sin(elapsed * 3.2) * 0.025;
+        // Standard 4x3 single-direction sheet (Visor Guy, Skeleton)
+        flipX = facingSign < 0;
+        if (swingTimer > 0) {
+          swingTimer = Math.max(0, swingTimer - dt);
+          const progress = 1 - swingTimer / Math.max(0.01, swingDuration);
+          row = 2;
+          frameInAnim = Math.min(framesPerAnim - 1, Math.floor(progress * framesPerAnim));
+          const pop = Math.sin(progress * Math.PI) * 0.08;
+          sx = 1 + pop;
+          sy = 1 - pop * 0.4;
+        } else if (speed > 0.35) {
+          row = 1;
+          const fps = 8 + Math.min(6, speed * 0.9);
+          frameInAnim = Math.floor(animTime * fps) % framesPerAnim;
+          bobY = Math.abs(Math.sin(animTime * fps * 0.8)) * 0.06;
+        } else {
+          row = 0;
+          frameInAnim = Math.floor(elapsed * 4.2) % framesPerAnim;
+          bobY = Math.sin(elapsed * 3.2) * 0.025;
+        }
+
+        if (reactionTimer > 0) {
+          reactionTimer = Math.max(0, reactionTimer - dt);
+          if (reactionType === 'win') {
+            bobY += Math.abs(Math.sin(reactionTimer * 12)) * 0.26;
+          } else if (reactionType === 'lose') {
+            sy *= 0.92;
+            sx *= 1.06;
+          }
+        }
       }
 
-      // Lunge stretch & celebration / defeat reaction
       if (lungeProgress > 0) {
         sx *= 1 + lungeProgress * 0.14;
         sy *= 1 - lungeProgress * 0.08;
       }
-      if (reactionTimer > 0) {
-        reactionTimer = Math.max(0, reactionTimer - dt);
-        if (reactionType === 'win') {
-          bobY += Math.abs(Math.sin(reactionTimer * 12)) * 0.26;
-        } else if (reactionType === 'lose') {
-          sy *= 0.92;
-          sx *= 1.06;
-        }
-      }
 
-      // Subtle charge tint feedback
       if (chargeAmount > 0.05) {
         spriteMat.color.setRGB(1, 1 - chargeAmount * 0.12, 1 - chargeAmount * 0.35);
       } else {
         spriteMat.color.setHex(0xffffff);
       }
 
-      setFrame(col, row, facingSign < 0);
+      setFrame(colOffset + frameInAnim, row, flipX);
       sprite.position.set(leanX * 0.06, baseHeight * 0.49 + bobY, 0);
       sprite.scale.set(baseWidth * sx, baseHeight * sy, 1);
     },
