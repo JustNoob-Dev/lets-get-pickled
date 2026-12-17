@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { COURT, DIFFICULTY } from '../constants.js';
 import { BallPhysics } from '../gameplay/physics/BallPhysics.js';
+import { getPaddleModifiers } from '../equipment/PaddleCatalog.js';
 
 const AI_BEHAVIOR = {
   easy: {
@@ -101,6 +102,9 @@ export class OpponentAI {
 
       if (meta.reactionTimer > 0 && state === 'playing') {
         meta.reactionTimer = Math.max(0, meta.reactionTimer - dt);
+      }
+      if (p.aiSwingCooldown > 0) {
+        p.aiSwingCooldown = Math.max(0, p.aiSwingCooldown - dt);
       }
 
       const teamIncoming = isYouTeam ? ballComingToYou : ballComingToOpp;
@@ -208,8 +212,8 @@ export class OpponentAI {
       }
       p.visual.updateAnimation(dt, moveSpd, elapsed);
 
-      // Legal hit check (respects Two-Bounce Rule, Kitchen NVZ, and out-ball ducking)
-      if (state === 'playing' && isInterceptor && !duckOutBall && ball.active && ball.lastHitterTeam !== p.team) {
+      // Legal hit check (respects Two-Bounce Rule, Kitchen NVZ, swing recovery, and out-ball ducking)
+      if (state === 'playing' && isInterceptor && !duckOutBall && (p.aiSwingCooldown || 0) <= 0 && ball.active && ball.lastHitterTeam !== p.team) {
         const bDist = Math.hypot(ball.pos.x - p.pos.x, ball.pos.z - p.pos.z);
         const onMyHalf = isYouTeam ? ball.pos.z > 0.2 : ball.pos.z < -0.2;
         const canVolley = rallyCount > 1 && Math.abs(p.pos.z) >= COURT.KITCHEN;
@@ -269,13 +273,16 @@ export class OpponentAI {
 
     let tz = dir * (shot === 'dink' ? 1.48 : shot === 'lob' ? 5.65 : (3.65 + Math.random() * 2.1));
 
-    // Apply difficulty aim jitter & realistic human errors
-    tx += (Math.random() - 0.5) * diff.aimJitter;
+    // Apply difficulty aim jitter & realistic human errors (scaled gently by equipped paddle stability)
+    const paddleMods = actor.paddleMods || getPaddleModifiers(actor.equipment);
+    tx += (Math.random() - 0.5) * diff.aimJitter * paddleMods.aimJitterScale;
     if (Math.random() < diff.errorChance) {
       tz += dir * 1.4;
     }
 
-    const flightTime = (shot === 'dink' ? 0.94 : shot === 'lob' ? 1.46 : shot === 'smash' ? 0.56 : 0.76) / diff.powerScale;
+    const applyPowerMod = shot === 'drive' || shot === 'smash';
+    const powerScale = diff.powerScale * (applyPowerMod ? paddleMods.powerScale : 1.0);
+    const flightTime = (shot === 'dink' ? 0.94 : shot === 'lob' ? 1.46 : shot === 'smash' ? 0.56 : 0.76) / powerScale;
     const trailColor = shot === 'smash' ? 0xff595e : shot === 'dink' ? 0x7dd3fc : (isYouTeam ? 0x38bdf8 : 0xff924c);
     const spinY = shot === 'dink' ? 1.2 : shot === 'smash' ? -2.4 : -1.2;
 

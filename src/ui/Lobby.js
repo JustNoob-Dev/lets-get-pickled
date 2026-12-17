@@ -8,6 +8,7 @@ import {
   DEFAULT_CUSTOMIZATION,
   randomizeCustomization,
 } from '../characters/CustomizationCatalog.js';
+import { PADDLE_TYPES, PADDLE_SKINS } from '../equipment/PaddleCatalog.js';
 
 export class Lobby {
   constructor({ game, profile, sound, sceneManager, menuManager, getCourtId, onCourtChange }) {
@@ -48,17 +49,22 @@ export class Lobby {
     this.shopCoins = document.getElementById('shop-coins');
     this.playerNameInput = document.getElementById('player-name-input');
 
-    // Phase 4.1 Customizer draft state (saved on Confirm!)
+    // Phase 4.1 Customizer & Phase 4.2 Equipment draft state (saved on Confirm!)
     this.draftCustom = this.profile.getCharacterCustomization();
     this.draftUseCustom = this.profile.data.useCustomAppearance;
+    this.draftEquipment = this.profile.getEquipment();
     this.tabCustomize = document.getElementById('tab-customize');
+    this.tabEquipment = document.getElementById('tab-equipment');
     this.tabRoster = document.getElementById('tab-roster');
     this.panelCustomize = document.getElementById('panel-customize');
+    this.panelEquipment = document.getElementById('panel-equipment');
     this.panelRoster = document.getElementById('panel-roster');
     this.custBaseGroup = document.getElementById('cust-base-group');
     this.custOutfitLabel = document.getElementById('cust-outfit-label');
     this.custHairLabel = document.getElementById('cust-hair-label');
     this.custAccGroup = document.getElementById('cust-acc-group');
+    this.equipTypeGrid = document.getElementById('equip-type-grid');
+    this.equipSkinGrid = document.getElementById('equip-skin-grid');
 
     if (this.profile.customName) {
       this.playerNameInput.value = this.profile.customName;
@@ -67,6 +73,7 @@ export class Lobby {
 
     this._bindListeners();
     this.renderCustomizer();
+    this.renderEquipment();
     this.renderRoster();
     this.renderShop();
     this.refresh();
@@ -165,6 +172,57 @@ export class Lobby {
     });
   }
 
+  _applyPreviewEquipment() {
+    this.game.equipment = { ...this.draftEquipment };
+    this.game.setupRoster(true);
+    this.renderEquipment();
+  }
+
+  renderEquipment() {
+    if (!this.equipTypeGrid || !this.equipSkinGrid) return;
+
+    this.equipTypeGrid.innerHTML = '';
+    PADDLE_TYPES.forEach((type) => {
+      const active = this.draftEquipment.paddleType === type.id;
+      const card = document.createElement('button');
+      card.className = `equip-type-card ${active ? 'active' : ''}`;
+      card.dataset.paddleType = type.id;
+      card.innerHTML = `
+        <div class="equip-type-head">
+          <span class="equip-type-title">${type.icon} ${type.label}</span>
+          ${active ? '<span class="equip-badge">EQUIPPED</span>' : ''}
+        </div>
+        <div class="equip-type-tag">${type.tagline}</div>
+        <div class="equip-mod-pro">+ ${type.strength}</div>
+        <div class="equip-mod-con">- ${type.tradeoff}</div>
+      `;
+      card.addEventListener('click', () => {
+        this.draftEquipment.paddleType = type.id;
+        this._applyPreviewEquipment();
+        this.sound.playUIClick();
+      });
+      this.equipTypeGrid.appendChild(card);
+    });
+
+    this.equipSkinGrid.innerHTML = '';
+    PADDLE_SKINS.forEach((skin) => {
+      const active = this.draftEquipment.paddleSkin === skin.id;
+      const btn = document.createElement('button');
+      btn.className = `equip-skin-btn ${active ? 'active' : ''}`;
+      btn.dataset.paddleSkin = skin.id;
+      btn.innerHTML = `
+        <span class="equip-skin-swatch" style="background:${skin.swatch}"></span>
+        <span>${skin.label}</span>
+      `;
+      btn.addEventListener('click', () => {
+        this.draftEquipment.paddleSkin = skin.id;
+        this._applyPreviewEquipment();
+        this.sound.playUIClick();
+      });
+      this.equipSkinGrid.appendChild(btn);
+    });
+  }
+
   renderRoster() {
     this.rosterGrid.innerHTML = '';
     CHIBI_ROSTER.forEach((char) => {
@@ -216,7 +274,10 @@ export class Lobby {
           return;
         }
         this.game.selectedPaddleId = item.id;
+        this.game.equipment = this.profile.getEquipment();
+        this.draftEquipment = this.profile.getEquipment();
         this.game.setupRoster(true);
+        this.renderEquipment();
         this.renderShop();
         this.refresh();
         if (result === 'purchased') this.sound.playPurchase();
@@ -249,7 +310,9 @@ export class Lobby {
     const openLocker = () => {
       this.draftCustom = this.profile.getCharacterCustomization();
       this.draftUseCustom = this.profile.data.useCustomAppearance;
+      this.draftEquipment = this.profile.getEquipment();
       this.renderCustomizer();
+      this.renderEquipment();
       this.menuManager.open('locker');
     };
     const openShop = () => { this.renderShop(); this.menuManager.open('shop'); };
@@ -258,16 +321,18 @@ export class Lobby {
     const openHow = () => this.menuManager.open('how');
     const closeAll = () => this.menuManager.closeAll();
 
-    // Locker Room Tabs (Customize vs Roster)
+    // Locker Room Tabs (Customize vs Equipment vs Roster)
     const setLockerTab = (mode) => {
-      const isCust = mode === 'customize';
-      this.tabCustomize.classList.toggle('active', isCust);
-      this.tabRoster.classList.toggle('active', !isCust);
-      this.panelCustomize.classList.toggle('hidden', !isCust);
-      this.panelRoster.classList.toggle('hidden', isCust);
+      this.tabCustomize.classList.toggle('active', mode === 'customize');
+      this.tabEquipment.classList.toggle('active', mode === 'equipment');
+      this.tabRoster.classList.toggle('active', mode === 'roster');
+      this.panelCustomize.classList.toggle('hidden', mode !== 'customize');
+      this.panelEquipment.classList.toggle('hidden', mode !== 'equipment');
+      this.panelRoster.classList.toggle('hidden', mode !== 'roster');
       this.sound.playUIClick();
     };
     this.tabCustomize.addEventListener('click', () => setLockerTab('customize'));
+    this.tabEquipment.addEventListener('click', () => setLockerTab('equipment'));
     this.tabRoster.addEventListener('click', () => setLockerTab('roster'));
 
     // Outfit & Hair Prev/Next Cycle Controls
@@ -299,7 +364,9 @@ export class Lobby {
     document.getElementById('nav-locker').addEventListener('click', openLocker);
     document.getElementById('btn-locker-close').addEventListener('click', () => {
       this.profile.setCharacterCustomization(this.draftCustom, this.draftUseCustom);
+      this.profile.setEquipment(this.draftEquipment);
       this.game.customAppearance = this.draftUseCustom ? this.profile.getCharacterCustomization() : null;
+      this.game.equipment = this.profile.getEquipment();
       this.game.setupRoster(true);
       this.refresh();
       closeAll();

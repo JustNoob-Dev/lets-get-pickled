@@ -268,6 +268,7 @@
 
         <div class="locker-tabs">
           <button id="tab-customize" class="locker-tab active">🎨 CUSTOMIZE</button>
+          <button id="tab-equipment" class="locker-tab">🏓 EQUIPMENT</button>
           <button id="tab-roster" class="locker-tab">👥 ROSTER (8)</button>
         </div>
 
@@ -312,7 +313,20 @@
           </div>
         </div>
 
-        <!-- PANEL 2: 8 BARANGAY LEGEND PRESETS (PLAYSTYLE + STATS) -->
+        <!-- PANEL 2: PADDLE EQUIPMENT (TYPE PLAYSTYLE + COSMETIC SKIN) -->
+        <div id="panel-equipment" class="equipment-panel hidden">
+          <div class="equip-section">
+            <span class="cust-lbl">PADDLE TYPE (PLAYSTYLE)</span>
+            <div class="equip-type-grid" id="equip-type-grid"></div>
+          </div>
+
+          <div class="equip-section">
+            <span class="cust-lbl">PADDLE SKIN (COSMETIC ONLY)</span>
+            <div class="equip-skin-grid" id="equip-skin-grid"></div>
+          </div>
+        </div>
+
+        <!-- PANEL 3: 8 BARANGAY LEGEND PRESETS (PLAYSTYLE + STATS) -->
         <div id="panel-roster" class="hidden">
           <div class="roster-grid-8" id="roster-grid"></div>
         </div>

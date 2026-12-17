@@ -37,6 +37,7 @@ const hud = new GameHUD({
 
 game = new Game(sceneManager, sound, hud);
 game.selectedPaddleId = profile.data.equippedPaddle || 'default';
+game.equipment = profile.getEquipment();
 game.customPlayerName = profile.customName;
 game.customAppearance = profile.data.useCustomAppearance ? profile.getCharacterCustomization() : null;
 game.setupRoster(true);

@@ -2,6 +2,13 @@ import * as THREE from 'three';
 import { COURT, CHIBI_ROSTER, PADDLE_SHOP, CALLOUTS, pickRandom } from '../constants.js';
 import { GAME_STATE, CAMERA_MODES } from './GameState.js';
 import { createChibiCharacter, disposeChibi } from '../characters/ChibiFactory.js';
+import {
+  DEFAULT_EQUIPMENT,
+  sanitizeEquipment,
+  getPaddleModifiers,
+  getPaddleSkinDef,
+  getDefaultAIEquipment,
+} from '../equipment/PaddleCatalog.js';
 import { BallController } from '../gameplay/ball/BallController.js';
 import { BallPhysics } from '../gameplay/physics/BallPhysics.js';
 import { PickleballRules } from '../gameplay/rules/PickleballRules.js';
@@ -22,6 +29,7 @@ export class Game {
     this.ruleMode = 'rally7';
     this.selectedCharId = 'jobert';
     this.selectedPaddleId = 'default';
+    this.equipment = { ...DEFAULT_EQUIPMENT }; // Phase 4.2: independent paddle type + cosmetic skin
     this.customAppearance = null; // null = use Roster preset; object = modular custom look!
     this.customPlayerName = '';
 
@@ -70,14 +78,19 @@ export class Game {
 
     const chosen = CHIBI_ROSTER.find((c) => c.id === this.selectedCharId) || CHIBI_ROSTER[0];
     const others = CHIBI_ROSTER.filter((c) => c.id !== chosen.id);
-    const paddleSkin = PADDLE_SHOP.find((p) => p.id === this.selectedPaddleId) || PADDLE_SHOP[0];
+    const humanEquipment = sanitizeEquipment(this.equipment);
 
     const makeActor = (profile, team, role, laneSign) => {
+      const isHuman = role === 'player';
+      const equipment = isHuman ? humanEquipment : getDefaultAIEquipment(profile);
+      const paddleSkin = getPaddleSkinDef(equipment.paddleSkin, PADDLE_SHOP);
+      const paddleMods = getPaddleModifiers(equipment);
+
       const visual = createChibiCharacter(
         profile,
         role,
-        role === 'player' ? paddleSkin : null,
-        role === 'player' ? this.customAppearance : null
+        paddleSkin,
+        isHuman ? this.customAppearance : null
       );
       this.sceneManager.scene.add(visual.root);
       return {
@@ -85,8 +98,11 @@ export class Game {
         profile,
         team,
         role,
-        isHuman: role === 'player',
+        isHuman,
         laneSign,
+        equipment,
+        paddleMods,
+        aiSwingCooldown: 0,
         visual,
         pos: new THREE.Vector3(0, 0, team === 'you' ? 5.2 : -5.2),
         facingY: team === 'you' ? Math.PI : 0,
@@ -268,8 +284,9 @@ export class Game {
       return true;
     }
 
-    // Lock swing immediately to guarantee at most one hit per swing
-    this.playerCtrl.swingCooldown = 0.24;
+    // Lock swing immediately to guarantee at most one hit per swing (scaled by equipped paddle recovery)
+    const paddleMods = human.paddleMods || getPaddleModifiers(human.equipment);
+    this.playerCtrl.swingCooldown = THREE.MathUtils.clamp(0.24 * paddleMods.recoveryScale, 0.18, 0.32);
 
     let isPerfect = false;
     let isOvercharged = false;
@@ -358,7 +375,11 @@ export class Game {
 
       this.playerCtrl.ultiMeter = Math.min(100, this.playerCtrl.ultiMeter + (isPerfect ? 34 : 20));
       const fatigueJitter = this.playerCtrl.stamina < 0.25 ? (Math.random() - 0.5) * 0.65 : 0;
-      kmh = b.launchTo(tx + controlJitter + fatigueJitter, tz, flightTime / human.profile.powerBonus, trailColor, 0.08, spinX, spinY);
+      const scaledJitter = controlJitter * paddleMods.aimJitterScale;
+      const applyPowerMod = finalType === 'normal' || finalType === 'power' || finalType === 'smash';
+      const powerMult = human.profile.powerBonus * (applyPowerMod ? paddleMods.powerScale : 1.0);
+      const targetX = THREE.MathUtils.clamp(tx + scaledJitter + fatigueJitter, -COURT.HALF_WIDTH - 0.9, COURT.HALF_WIDTH + 0.9);
+      kmh = b.launchTo(targetX, tz, flightTime / powerMult, trailColor, 0.08, spinX, spinY);
     }
 
     this.hud.showSpeed(kmh);
@@ -388,6 +409,8 @@ export class Game {
 
   _performAIHit(actor) {
     const b = this.ball;
+    const mods = actor.paddleMods || getPaddleModifiers(actor.equipment);
+    actor.aiSwingCooldown = THREE.MathUtils.clamp(0.24 * mods.recoveryScale, 0.18, 0.32);
     const { shot, tx, tz, flightTime, trailColor, spinY } = this.ai.computeShot(actor, b, this.difficulty, this.players);
     const kmh = b.launchTo(tx, tz, flightTime, trailColor, 0.08, 0, spinY);
     this.hud.showSpeed(kmh);
