@@ -337,7 +337,7 @@ export class Game {
 
   _performAIHit(actor) {
     const b = this.ball;
-    const { shot, tx, tz, flightTime, trailColor, spinY } = this.ai.computeShot(actor, b, this.difficulty);
+    const { shot, tx, tz, flightTime, trailColor, spinY } = this.ai.computeShot(actor, b, this.difficulty, this.players);
     const kmh = b.launchTo(tx, tz, flightTime, trailColor, 0.08, 0, spinY);
     this.hud.showSpeed(kmh);
 
