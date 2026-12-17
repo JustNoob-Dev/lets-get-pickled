@@ -29,9 +29,9 @@ export const CHARACTERS = [
     stats: { power: 82, speed: 82, spin: 76, defense: 88 },
     speedBonus: 1.04,
     powerBonus: 1.04,
-    // Live 4x3 2.5D animated sprite sheet (Row 0: Idle, Row 1: Run, Row 2: Swing)
+    // Live 12x5 multi-directional 2.5D animated sprite sheet (Front/Back/Side + Win/Lose reactions)
     spriteSheet: './assets/characters/visor_guy_sheet.png',
-    spriteGrid: { cols: 4, rows: 3 },
+    spriteGrid: { cols: 12, rows: 5 },
     portrait: './assets/characters/visor_guy.png',
   },
   {
@@ -255,6 +255,9 @@ export const CHARACTERS = [
     stats: { power: 94, speed: 78, spin: 74, defense: 84 },
     speedBonus: 1.02,
     powerBonus: 1.12,
+    spriteSheet: './assets/characters/bald_warrior_sheet.png',
+    spriteGrid: { cols: 12, rows: 5 },
+    portrait: './assets/characters/bald_warrior.png',
   },
   {
     id: 'lolo',
@@ -282,6 +285,9 @@ export const CHARACTERS = [
     stats: { power: 78, speed: 70, spin: 98, defense: 95 },
     speedBonus: 0.98,
     powerBonus: 1.05,
+    spriteSheet: './assets/characters/old_master_sheet.png',
+    spriteGrid: { cols: 12, rows: 5 },
+    portrait: './assets/characters/old_master.png',
   },
   {
     id: 'vampire',
@@ -309,6 +315,9 @@ export const CHARACTERS = [
     stats: { power: 82, speed: 88, spin: 92, defense: 76 },
     speedBonus: 1.07,
     powerBonus: 1.04,
+    spriteSheet: './assets/characters/vampire_sheet.png',
+    spriteGrid: { cols: 12, rows: 5 },
+    portrait: './assets/characters/vampire.png',
   },
   {
     id: 'kalansay',
@@ -426,6 +435,9 @@ export const CHARACTERS = [
     stats: { power: 84, speed: 85, spin: 92, defense: 80 },
     speedBonus: 1.06,
     powerBonus: 1.06,
+    spriteSheet: './assets/characters/tribal_mask_sheet.png',
+    spriteGrid: { cols: 12, rows: 5 },
+    portrait: './assets/characters/tribal_mask.png',
   },
   {
     id: 'red_demon',
