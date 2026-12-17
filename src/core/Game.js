@@ -176,9 +176,9 @@ export class Game {
 
     const server = this.score.servingTeam === 'you' ? human : opp1;
     this.ball.placeInHand(
-      server.pos.x + (server.team === 'you' ? 0.32 : -0.32),
-      1.0,
-      server.pos.z + (server.team === 'you' ? -0.3 : 0.3)
+      server.pos.x + (server.team === 'you' ? 0.24 : -0.24),
+      0.74,
+      server.pos.z + (server.team === 'you' ? -0.16 : 0.16)
     );
 
     this.score.rallyCount = 0;
@@ -190,18 +190,32 @@ export class Game {
   }
 
   _performServe(server) {
+    // Prevent duplicate serve initialization
+    if (this.state !== GAME_STATE.SERVE_WAIT || this.ball.active || !server) return;
+
     const isYou = server.team === 'you';
-    const targetZ = isYou ? -(COURT.HALF_LENGTH - 1.35) : (COURT.HALF_LENGTH - 1.35);
-    const targetX = -Math.sign(server.pos.x || 1) * (1.2 + (Math.random() - 0.5) * 0.9);
+    const serveBoxSign = isYou ? -this.score.serveSide : this.score.serveSide; // Diagonal opponent service box
+    let targetX = serveBoxSign * (1.35 + (Math.random() - 0.5) * 0.7);
+    let targetZ = isYou ? -(COURT.HALF_LENGTH - 1.35) : (COURT.HALF_LENGTH - 1.35);
+
+    // Allow human server to steer serve placement within the legal diagonal service box
+    if (isYou) {
+      const aim = this.playerCtrl.getAimTarget(this.sceneManager.camera, this.courtFlipped, 'normal', 0.35, server.pos.x);
+      const boxMinX = serveBoxSign > 0 ? 0.35 : -(COURT.HALF_WIDTH - 0.35);
+      const boxMaxX = serveBoxSign > 0 ? (COURT.HALF_WIDTH - 0.35) : -0.35;
+      targetX = THREE.MathUtils.clamp(aim.tx, boxMinX, boxMaxX);
+      targetZ = THREE.MathUtils.clamp(aim.tz, -(COURT.HALF_LENGTH - 0.45), -(COURT.KITCHEN + 0.55));
+    }
 
     this.ball.pos.set(server.pos.x, 1.05, server.pos.z + (isYou ? -0.35 : 0.35));
+    this.ball.prevPos.copy(this.ball.pos);
     this.ball.active = true;
     this.ball.lastHitterTeam = server.team;
     this.ball.lastHitterId = server.id;
     this.ball.bouncesOnSide = 0;
     this.ball.isServeShot = true;
 
-    const kmh = this.ball.launchTo(targetX, targetZ, 0.98, 0xffd23f);
+    const kmh = this.ball.launchTo(targetX, targetZ, 0.96, 0xffd23f, 0.08, 0, -0.8);
     this.hud.showSpeed(kmh);
     server.visual.triggerSwing('forehand');
     this.sound.playPaddleHit(0.65, false);
@@ -221,8 +235,11 @@ export class Game {
     }
     if (this.state !== GAME_STATE.PLAYING) return false;
 
+    // Prevent duplicate hits during a single swing cooldown
+    if (this.playerCtrl.swingCooldown > 0) return false;
+
     const b = this.ball;
-    if (b.lastHitterTeam === 'you') return false;
+    if (!b.active || b.lastHitterTeam === 'you') return false;
 
     const dist = Math.hypot(b.pos.x - human.pos.x, b.pos.z - human.pos.z);
     const maxReach = this.playerCtrl.getHitReach();
@@ -237,27 +254,34 @@ export class Game {
       return true;
     }
 
+    // Lock swing immediately to guarantee at most one hit per swing
+    this.playerCtrl.swingCooldown = 0.24;
+
     let isPerfect = false;
     let isOvercharged = false;
     let finalType = shotType;
     if (shotType !== 'lob' && shotType !== 'ulti') {
-      if (chargeRatio < 0.24) finalType = 'dink';
-      else if (chargeRatio <= 0.72) {
-        finalType = b.pos.y > 1.35 && human.pos.z < 3.6 ? 'smash' : 'drive';
-        isPerfect = chargeRatio >= 0.42 && chargeRatio <= 0.68;
+      const tier = this.playerCtrl.classifyChargeShot(chargeRatio);
+      if (tier === 'dink') {
+        finalType = 'dink';
+      } else if (tier === 'normal') {
+        finalType = 'normal';
       } else {
-        finalType = 'drive';
-        isOvercharged = true;
+        // Power tier: smash when ball is high near kitchen, otherwise power drive
+        finalType = b.pos.y > 1.32 && human.pos.z < 3.7 ? 'smash' : 'power';
+        isPerfect = chargeRatio >= 0.50 && chargeRatio <= 0.68;
+        isOvercharged = chargeRatio > 0.76;
       }
     }
 
     const { tx, tz } = this.playerCtrl.getAimTarget(
       this.sceneManager.camera,
       this.courtFlipped,
-      finalType === 'ulti' ? 'drive' : finalType,
-      chargeRatio
+      finalType === 'ulti' || finalType === 'smash' ? 'power' : finalType,
+      chargeRatio,
+      human.pos.x
     );
-    let flightTime = 0.85;
+    let flightTime = 0.74;
     let trailColor = 0x38bdf8;
     let swingAnim = 'forehand';
     let spinX = 0;
@@ -275,7 +299,7 @@ export class Game {
       this.hud.showCallout(human.profile.ultiName || 'ULTI SMASH! 🔥', 'gold');
 
       if (uType === 'power') {
-        flightTime = 0.42; trailColor = 0xff595e; spinY = -4.2; swingAnim = 'smash';
+        flightTime = 0.44; trailColor = 0xff595e; spinY = -4.0; swingAnim = 'smash';
       } else if (uType === 'curve') {
         flightTime = 0.66; trailColor = 0xc084fc; spinX = (tx >= 0 ? -1 : 1) * 7.8; spinY = -2.2;
       } else {
@@ -283,35 +307,42 @@ export class Game {
       }
       kmh = b.launchTo(tx, uType === 'drop' ? -1.15 : tz, flightTime, trailColor, 0.08, spinX, spinY);
     } else {
+      let controlJitter = 0;
       if (finalType === 'dink') {
-        flightTime = 0.92; trailColor = 0x7dd3fc; swingAnim = 'dink'; spinY = 1.4;
+        flightTime = 0.92; trailColor = 0x7dd3fc; swingAnim = 'dink'; spinY = 1.6;
         if (Math.random() < 0.45) this.hud.showCallout(pickRandom(CALLOUTS.dink), 'sky');
       } else if (finalType === 'lob') {
-        flightTime = 1.48; trailColor = 0xa78bfa; spinY = 0.8;
+        flightTime = 1.48; trailColor = 0xa78bfa; spinY = 0.7;
         this.hud.showCallout(pickRandom(CALLOUTS.lob), 'sky');
+      } else if (finalType === 'normal') {
+        flightTime = 0.74; trailColor = 0x7ae582; spinY = -1.3;
+        spinX = (tx - human.pos.x) * 0.3;
       } else if (finalType === 'smash') {
-        flightTime = isPerfect ? 0.48 : 0.58; trailColor = 0xffd23f; swingAnim = 'smash'; spinY = -3.0;
+        flightTime = isPerfect ? 0.50 : 0.58; trailColor = 0xffd23f; swingAnim = 'smash'; spinY = -2.9;
+        controlJitter = isOvercharged ? (Math.random() - 0.5) * 0.7 : 0;
         this.score.smashes++;
         if (isPerfect) this.score.perfectHits++;
         this.hitstopTimer = 0.04;
-        this._triggerShake(0.18, 0.16);
+        this._triggerShake(0.16, 0.14);
         this.hud.showCallout(pickRandom(CALLOUTS.perfect), 'gold');
       } else {
-        flightTime = isPerfect ? 0.58 : isOvercharged ? 0.54 : 0.72;
-        trailColor = isPerfect ? 0xffd23f : 0x38bdf8;
-        spinY = -1.8;
-        spinX = (tx - human.pos.x) * 0.45;
+        // Power drive: faster than Normal with slight control trade-off if overcharged
+        flightTime = isPerfect ? 0.56 : isOvercharged ? 0.54 : 0.63;
+        trailColor = isPerfect ? 0xffd23f : 0xff9f1c;
+        spinY = -2.3;
+        spinX = (tx - human.pos.x) * 0.48;
+        controlJitter = isOvercharged ? (Math.random() - 0.5) * 0.85 : (Math.random() - 0.5) * 0.18;
         if (isPerfect) {
           this.score.perfectHits++;
           this.hitstopTimer = 0.03;
-          this._triggerShake(0.1, 0.1);
+          this._triggerShake(0.09, 0.09);
           this.hud.showCallout('PERFECT!', 'gold');
         }
       }
 
       this.playerCtrl.ultiMeter = Math.min(100, this.playerCtrl.ultiMeter + (isPerfect ? 34 : 20));
-      const fatigueJitter = this.playerCtrl.stamina < 0.25 ? (Math.random() - 0.5) * 0.75 : 0;
-      kmh = b.launchTo(tx + fatigueJitter, tz, flightTime / human.profile.powerBonus, trailColor, 0.08, spinX, spinY);
+      const fatigueJitter = this.playerCtrl.stamina < 0.25 ? (Math.random() - 0.5) * 0.65 : 0;
+      kmh = b.launchTo(tx + controlJitter + fatigueJitter, tz, flightTime / human.profile.powerBonus, trailColor, 0.08, spinX, spinY);
     }
 
     this.hud.showSpeed(kmh);
@@ -524,9 +555,9 @@ export class Game {
     this.playerCtrl.charging = false;
     this.playerCtrl.chargeTime = 0;
 
-    const shotType = ratio < 0.24 ? 'dink' : 'drive';
+    const shotType = this.playerCtrl.classifyChargeShot(ratio);
     if (!this._tryHumanHit(shotType, ratio)) {
-      this.playerCtrl.swingBuffer = 0.22;
+      this.playerCtrl.swingBuffer = 0.18;
       this.playerCtrl.bufferedShot = { type: shotType, charge: ratio };
     }
   }
@@ -617,12 +648,18 @@ export class Game {
         this.playerCtrl.update(dt, human, {
           state: this.state,
           servingTeam: this.score.servingTeam,
+          serveSide: this.score.serveSide,
           courtFlipped: this.courtFlipped,
           camera: this.sceneManager.camera,
           elapsed: this.elapsed,
           hud: this.hud,
           onBufferedHit: (type, charge) => this._tryHumanHit(type, charge),
         });
+        // Keep ball cleanly tucked in server's hand while moving behind the baseline
+        if (this.score.servingTeam === 'you' && !this.ball.active) {
+          this.ball.pos.set(human.pos.x + 0.24, 0.74, human.pos.z - 0.16);
+          this.ball.syncVisuals(0);
+        }
       }
       this.players.forEach((p) => { if (!p.isHuman) p.visual.updateAnimation(dt, 0, this.elapsed); });
       this._updateBall(dt);
@@ -640,6 +677,7 @@ export class Game {
         this.playerCtrl.update(dt, human, {
           state: this.state,
           servingTeam: this.score.servingTeam,
+          serveSide: this.score.serveSide,
           courtFlipped: this.courtFlipped,
           camera: this.sceneManager.camera,
           elapsed: this.elapsed,

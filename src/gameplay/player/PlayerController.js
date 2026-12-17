@@ -24,6 +24,7 @@ export class PlayerController {
     this.charging = false;
     this.chargeTime = 0;
     this.swingBuffer = 0;
+    this.swingCooldown = 0;
     this.bufferedShot = null;
 
     // Lunge / dash state
@@ -61,6 +62,7 @@ export class PlayerController {
 
     g.visible = false;
     scene.add(g);
+    this.aimRingMesh = ring;
     return g;
   }
 
@@ -95,6 +97,7 @@ export class PlayerController {
     this.charging = false;
     this.chargeTime = 0;
     this.swingBuffer = 0;
+    this.swingCooldown = 0;
     this.bufferedShot = null;
     this.dashCooldown = 0;
     this.dashTimer = 0;
@@ -106,31 +109,60 @@ export class PlayerController {
     this.vel.set(0, 0);
     this.charging = false;
     this.chargeTime = 0;
+    this.swingBuffer = 0;
+    this.swingCooldown = 0;
+    this.bufferedShot = null;
     this.dashTimer = 0;
     this.recoveryTimer = 0;
     this.aimRing.visible = false;
   }
 
-  getAimTarget(camera, courtFlipped, shotType, powerRatio) {
-    let tx = 0;
-    let tz = -4.2;
+  // Classify charge ratio into distinct shot tiers: dink | normal | power
+  classifyChargeShot(chargeRatio) {
+    if (chargeRatio < 0.24) return 'dink';
+    if (chargeRatio < 0.46) return 'normal';
+    return 'power';
+  }
+
+  getAimTarget(camera, courtFlipped, shotType, powerRatio, playerX = 0) {
+    let tx = -Math.sign(playerX || 1) * 1.15; // Natural cross-court default
+    let tz = -4.0;
 
     if (this.mouseActive) {
       this.raycaster.setFromCamera(this.mouseNdc, camera);
       const hit = new THREE.Vector3();
       if (this.raycaster.ray.intersectPlane(this.floorPlane, hit)) {
-        tx = THREE.MathUtils.clamp(hit.x, -COURT.HALF_WIDTH + 0.25, COURT.HALF_WIDTH - 0.25);
-        tz = THREE.MathUtils.clamp(hit.z, -COURT.HALF_LENGTH + 0.25, -0.8);
+        tx = THREE.MathUtils.clamp(hit.x, -COURT.HALF_WIDTH + 0.28, COURT.HALF_WIDTH - 0.28);
+        tz = THREE.MathUtils.clamp(hit.z, -COURT.HALF_LENGTH + 0.28, -0.8);
       }
     } else {
       const input = this.getMoveInput(courtFlipped);
-      tx = input.x * (COURT.HALF_WIDTH - 0.55);
-      tz = shotType === 'dink' ? -1.45 : shotType === 'lob' ? -5.9 : (-3.8 + input.z * 2.1);
+      if (Math.abs(input.x) > 0.15) {
+        // Explicit cross-court or down-the-line steering
+        tx = input.x * (COURT.HALF_WIDTH - 0.45);
+      }
+      if (shotType === 'dink') {
+        tz = -1.45 + input.z * 0.45;
+      } else if (shotType === 'lob') {
+        tz = -5.75 + input.z * 0.45;
+      } else if (shotType === 'power') {
+        tz = -4.6 + input.z * 1.65;
+      } else {
+        // Normal balanced shot
+        tz = -3.7 + input.z * 1.75;
+      }
     }
 
-    if (shotType === 'dink') tz = THREE.MathUtils.clamp(tz, -COURT.KITCHEN - 0.35, -0.75);
-    else if (shotType === 'lob') tz = THREE.MathUtils.clamp(tz, -COURT.HALF_LENGTH + 0.35, -4.6);
-    else if (powerRatio > 0.78) tz -= (powerRatio - 0.72) * 4.5;
+    if (shotType === 'dink') {
+      tz = THREE.MathUtils.clamp(tz, -COURT.KITCHEN - 0.15, -0.85);
+    } else if (shotType === 'lob') {
+      tz = THREE.MathUtils.clamp(tz, -COURT.HALF_LENGTH + 0.35, -4.75);
+    } else if (shotType === 'normal') {
+      tz = THREE.MathUtils.clamp(tz, -COURT.HALF_LENGTH + 0.55, -2.1);
+    } else if (powerRatio > 0.76) {
+      // Overcharging power adds realistic depth risk (can sail long!)
+      tz -= (powerRatio - 0.74) * 4.2;
+    }
 
     return { tx, tz };
   }
@@ -151,12 +183,13 @@ export class PlayerController {
     return true;
   }
 
-  update(dt, human, { state, servingTeam, courtFlipped, camera, elapsed, hud, onBufferedHit }) {
+  update(dt, human, { state, servingTeam, serveSide = 1, courtFlipped, camera, elapsed, hud, onBufferedHit }) {
     const input = this.getMoveInput(courtFlipped);
     const hasInput = input.mag > 0.08;
 
-    // Update lunge & cooldown timers
+    // Update lunge, swing & cooldown timers
     if (this.dashCooldown > 0) this.dashCooldown = Math.max(0, this.dashCooldown - dt);
+    if (this.swingCooldown > 0) this.swingCooldown = Math.max(0, this.swingCooldown - dt);
 
     let lungeProgress = 0;
     if (this.dashTimer > 0) {
@@ -218,9 +251,10 @@ export class PlayerController {
       human.pos.x += this.vel.x * dt;
       human.pos.z += this.vel.y * dt;
 
-      const minX = -COURT.HALF_WIDTH - 1.5;
-      const maxX = COURT.HALF_WIDTH + 1.5;
-      const minZ = state === 'serve_wait' && servingTeam === 'you' ? COURT.HALF_LENGTH + 0.15 : 0.48;
+      const isHumanServing = state === 'serve_wait' && servingTeam === 'you';
+      const minX = isHumanServing ? (serveSide > 0 ? 0.25 : -COURT.HALF_WIDTH) : -COURT.HALF_WIDTH - 1.5;
+      const maxX = isHumanServing ? (serveSide > 0 ? COURT.HALF_WIDTH : -0.25) : COURT.HALF_WIDTH + 1.5;
+      const minZ = isHumanServing ? COURT.HALF_LENGTH + 0.15 : 0.48;
       const maxZ = COURT.HALF_LENGTH + 2.1;
 
       if (human.pos.x < minX) { human.pos.x = minX; if (this.vel.x < 0) this.vel.x = 0; }
@@ -242,15 +276,24 @@ export class PlayerController {
     human.visual.root.position.copy(human.pos);
     human.visual.root.rotation.y = human.facingY;
 
-    // Charge & timing bar update
+    // Charge & timing bar update with shot-type color-coded aim ring
     if (this.charging && state === 'playing') {
-      this.chargeTime = Math.min(1.0, this.chargeTime + dt * 1.45);
+      this.chargeTime = Math.min(1.0, this.chargeTime + dt * 1.42);
       human.visual.setCharge(this.chargeTime);
       hud.setTimingVisible(true);
       hud.setTimingCursor(this.chargeTime);
-      const { tx, tz } = this.getAimTarget(camera, courtFlipped, this.chargeTime < 0.24 ? 'dink' : 'drive', this.chargeTime);
+
+      const previewType = this.classifyChargeShot(this.chargeTime);
+      const { tx, tz } = this.getAimTarget(camera, courtFlipped, previewType, this.chargeTime, human.pos.x);
       this.aimRing.visible = true;
       this.aimRing.position.set(tx, 0, tz);
+      if (this.aimRingMesh) {
+        const ringColor =
+          previewType === 'dink' ? 0x38bdf8 :
+          previewType === 'normal' ? 0x7ae582 :
+          this.chargeTime > 0.76 ? 0xef4444 : 0xffd23f;
+        this.aimRingMesh.material.color.setHex(ringColor);
+      }
     } else {
       human.visual.setCharge(0);
       this.aimRing.visible = false;
@@ -258,9 +301,13 @@ export class PlayerController {
     }
 
     if (this.swingBuffer > 0) {
-      this.swingBuffer -= dt;
+      this.swingBuffer = Math.max(0, this.swingBuffer - dt);
       if (this.bufferedShot && onBufferedHit(this.bufferedShot.type, this.bufferedShot.charge)) {
         this.swingBuffer = 0;
+        this.bufferedShot = null;
+      } else if (this.swingBuffer === 0 && this.bufferedShot) {
+        // Expired swing buffer plays a clean follow-through whiff animation
+        human.visual.triggerSwing(this.bufferedShot.type === 'dink' ? 'dink' : 'forehand');
         this.bufferedShot = null;
       }
     }
