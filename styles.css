@@ -1000,8 +1000,11 @@ kbd { display: inline-block; padding: 1px 6px; font-family: 'Fredoka', sans-seri
 @media (max-width: 820px) {
   .lobby-topbar { padding: 8px 10px; }
   .topbar-logo, .court-badge-pill { display: none; }
-  .lobby-middle { flex-direction: column; justify-content: flex-end; padding: 8px 12px; gap: 10px; }
+  .lobby-middle { flex-direction: column; justify-content: flex-end; align-items: center; padding: 8px 12px; gap: 8px; }
   .stats-panel { display: none; }
+  .hero-stage-controls { align-self: center; margin-bottom: 2px; gap: 10px; }
+  .hero-plate { padding: 5px 14px 6px; }
+  .hero-plate-name { font-size: 16px; }
   .actions-stack { width: 100%; max-width: 340px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .action-play-big { grid-column: span 2; padding: 11px; }
   .action-btn-blue { font-size: 13px; padding: 9px 10px; }

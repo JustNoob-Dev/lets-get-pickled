@@ -495,9 +495,10 @@ export class Game {
 
     if (this.state === GAME_STATE.MENU) {
       this.sceneManager.setRoofVisible(true);
-      const sway = Math.sin(this.elapsed * 0.45) * 0.35;
-      desiredPos.set(sway, 1.95, 8.35);
-      desiredLook.set(0, 1.12, 4.4);
+      const isNarrow = window.innerWidth <= 820;
+      const sway = Math.sin(this.elapsed * 0.45) * 0.3;
+      desiredPos.set(sway, isNarrow ? 2.25 : 2.05, isNarrow ? 10.6 : 9.1);
+      desiredLook.set(0, isNarrow ? 0.65 : 1.0, 4.5);
     } else {
       const mode = CAMERA_MODES[this.camModeIdx];
       this.sceneManager.setRoofVisible(mode !== 'HIGH');
