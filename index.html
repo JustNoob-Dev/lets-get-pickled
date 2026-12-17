@@ -19,7 +19,16 @@
 </head>
 <body>
   <div id="game-root">
+    <img id="stage-bg" class="stage-bg" src="./assets/backgrounds/barangay_day.jpg" alt="Barangay Pickleball Court" />
+    <div id="stage-ambient" class="stage-ambient ambient-clouds"></div>
     <canvas id="game-canvas"></canvas>
+    <div id="point-flash" class="point-flash"></div>
+    <div id="loading-overlay" class="loading-overlay">
+      <div class="loading-card">
+        <img src="./assets/props/trophy.png" class="loading-icon" alt="" />
+        <div class="loading-txt">LOADING COURT...</div>
+      </div>
+    </div>
 
     <!-- IN-GAME HUD -->
     <div id="hud" class="hidden">
@@ -53,7 +62,7 @@
         </div>
         <button class="icon-btn" id="btn-cam" title="Change Camera (C)">📷 <span id="cam-label">COURT</span></button>
         <button class="icon-btn" id="btn-sound" title="Toggle Sound (M)">🔊</button>
-        <button class="icon-btn" id="btn-pause" title="Pause (Esc)">⏸</button>
+        <button class="icon-btn icon-btn-art" id="btn-pause" title="Pause (Esc)"><img src="./assets/props/btn_pause.png" alt="Pause" /></button>
       </div>
 
       <div id="callout-container"></div>
@@ -148,7 +157,7 @@
           </button>
           <button class="top-icon-btn" id="btn-menu-sound" title="Toggle Sound">🔊</button>
           <button class="top-icon-btn" id="btn-top-help" title="Tutorial & Controls">❓</button>
-          <button class="top-icon-btn" id="btn-top-settings" title="Settings">⚙️</button>
+          <button class="top-icon-btn top-icon-btn-art" id="btn-top-settings" title="Settings"><img src="./assets/props/btn_settings.png" alt="Settings" /></button>
         </div>
       </header>
 
@@ -292,9 +301,13 @@
           <input id="player-name-input" type="text" maxlength="16" placeholder="e.g. Visor Guy" autocomplete="off" />
         </div>
 
-        <!-- PANEL 1: UNIFIED 15-CHARACTER 2.5D SELECT GRID (P1 & CPU) -->
+        <!-- PANEL 1: UNIFIED 15-CHARACTER 2.5D SELECT GRID (P1 & CPU) + STAGE SELECT -->
         <div id="panel-roster">
           <div class="roster-grid-8" id="roster-grid"></div>
+          <div class="stage-select-wrap">
+            <span class="cust-lbl">STAGE</span>
+            <div class="stage-select-bar" id="stage-select-bar"></div>
+          </div>
         </div>
 
         <!-- PANEL 2: PADDLE EQUIPMENT (TYPE PLAYSTYLE + COSMETIC SKIN) -->

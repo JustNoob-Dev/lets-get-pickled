@@ -142,6 +142,28 @@ document.getElementById('btn-rematch').addEventListener('click', () => {
 
 window.addEventListener('resize', () => sceneManager.resize());
 
+// Preload key visual assets smoothly so there is zero pop-in
+const preloadUrls = [
+  './assets/backgrounds/barangay_day.jpg',
+  './assets/props/net.png',
+  './assets/props/scoreboard.png',
+  './assets/props/trophy.png',
+  './assets/props/ball_1.png',
+  './assets/props/impact_1.png',
+  './assets/characters/visor_guy_sheet.png',
+];
+Promise.all(
+  preloadUrls.map((url) => new Promise((resolve) => {
+    const img = new Image();
+    img.onload = resolve;
+    img.onerror = resolve;
+    img.src = url;
+  }))
+).finally(() => {
+  const loaderEl = document.getElementById('loading-overlay');
+  if (loaderEl) loaderEl.classList.add('hidden');
+});
+
 // Start Main Game Loop
 const loop = new GameLoop((dt) => game.update(dt));
 loop.start();

@@ -1,4 +1,5 @@
 import { CHIBI_ROSTER, COURTS } from '../constants.js';
+import { STAGES } from '../world/stages.js';
 import { ProgressionManager } from '../systems/ProgressionManager.js';
 import { getUnlockItemsByCategory } from '../systems/UnlockCatalog.js';
 import { CharacterSelect } from './CharacterSelect.js';
@@ -56,6 +57,7 @@ export class Lobby {
     this.barDefense = document.getElementById('bar-defense');
 
     this.rosterGrid = document.getElementById('roster-grid');
+    this.stageSelectBar = document.getElementById('stage-select-bar');
     this.shopGrid = document.getElementById('shop-grid');
     this.shopCoins = document.getElementById('shop-coins');
     this.shopLevel = document.getElementById('shop-level');
@@ -103,6 +105,7 @@ export class Lobby {
     this.renderCustomizer();
     this.renderEquipment();
     this.renderRoster();
+    this.renderStageSelect();
     this.renderShop();
     this.renderAchievements();
     this.refresh();
@@ -165,8 +168,9 @@ export class Lobby {
 
     // Phase 4.4: Live Match Setup Summary Pills
     if (this.setupCourtTxt) {
+      const st = this.sceneManager.getStage ? this.sceneManager.getStage() : null;
       const timeIcon = this.sceneManager.getTimeOfDay() === 'evening' ? '🌙' : '☀️';
-      const shortCourt = courtDef.id === 'championship' ? 'Finals' : courtDef.label.replace('Brgy. ', '');
+      const shortCourt = st ? st.shortName : (courtDef.id === 'championship' ? 'Finals' : courtDef.label.replace('Brgy. ', ''));
       this.setupCourtTxt.textContent = `${timeIcon} ${shortCourt}`;
     }
     if (this.setupDiffTxt) {
@@ -294,6 +298,25 @@ export class Lobby {
 
   renderRoster() {
     if (this.charSelect) this.charSelect.render();
+  }
+
+  renderStageSelect() {
+    if (!this.stageSelectBar) return;
+    const currentId = this.sceneManager.getStage ? this.sceneManager.getStage().id : STAGES[0].id;
+    this.stageSelectBar.innerHTML = '';
+    STAGES.forEach((stage) => {
+      const btn = document.createElement('button');
+      btn.className = `stage-pill-btn ${stage.id === currentId ? 'active' : ''}`;
+      btn.dataset.stageId = stage.id;
+      btn.textContent = `${stage.timeOfDay === 'evening' ? '🌙' : '☀️'} ${stage.shortName}`;
+      btn.addEventListener('click', () => {
+        this.sceneManager.setStage(stage.id);
+        this.renderStageSelect();
+        this.refresh();
+        this.sound.playUIClick();
+      });
+      this.stageSelectBar.appendChild(btn);
+    });
   }
 
   _isItemEquipped(category, itemId) {

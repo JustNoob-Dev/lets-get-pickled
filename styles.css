@@ -39,9 +39,192 @@ html, body {
 }
 
 #game-canvas {
+  position: relative;
+  z-index: 2;
   display: block;
   width: 100%;
   height: 100%;
+}
+
+/* ILLUSTRATED COURT BACKGROUND, AMBIENT OVERLAYS & PRELOADER */
+.stage-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center center;
+  z-index: 0;
+  pointer-events: none;
+  transition: filter 0.35s ease;
+}
+
+.stage-ambient {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.stage-ambient.ambient-clouds::before {
+  content: '';
+  position: absolute;
+  top: 4%;
+  left: -20%;
+  width: 140%;
+  height: 22%;
+  background: radial-gradient(ellipse at 25% 50%, rgba(255, 255, 255, 0.22) 0%, transparent 55%),
+              radial-gradient(ellipse at 72% 45%, rgba(255, 255, 255, 0.18) 0%, transparent 50%);
+  animation: cloudDrift 26s linear infinite;
+}
+
+@keyframes cloudDrift {
+  0% { transform: translateX(-6%); }
+  50% { transform: translateX(6%); }
+  100% { transform: translateX(-6%); }
+}
+
+.stage-ambient.ambient-lights::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 28%;
+  background: radial-gradient(circle at 28% 28%, rgba(255, 224, 102, 0.36) 0%, transparent 18%),
+              radial-gradient(circle at 50% 22%, rgba(255, 210, 63, 0.42) 0%, transparent 20%),
+              radial-gradient(circle at 72% 28%, rgba(255, 224, 102, 0.36) 0%, transparent 18%);
+  animation: lightsFlicker 2.4s ease-in-out infinite alternate;
+}
+
+@keyframes lightsFlicker {
+  0% { opacity: 0.72; }
+  100% { opacity: 1; }
+}
+
+.point-flash {
+  position: absolute;
+  inset: 0;
+  z-index: 18;
+  pointer-events: none;
+  opacity: 0;
+}
+
+.point-flash.flash-win {
+  background: radial-gradient(circle, rgba(255, 240, 150, 0.42) 0%, rgba(122, 229, 130, 0.16) 70%, transparent 100%);
+  animation: pointFlashAnim 0.32s ease-out;
+}
+
+.point-flash.flash-lose {
+  background: radial-gradient(circle, rgba(255, 107, 107, 0.28) 0%, transparent 72%);
+  animation: pointFlashAnim 0.32s ease-out;
+}
+
+@keyframes pointFlashAnim {
+  0% { opacity: 0.95; }
+  100% { opacity: 0; }
+}
+
+.loading-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 90;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(180deg, #0d2442 0%, #071529 100%);
+}
+
+.loading-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.loading-icon {
+  width: 68px;
+  height: 78px;
+  object-fit: contain;
+  animation: pulseHint 1.2s ease-in-out infinite;
+}
+
+.loading-txt {
+  font-family: 'Fredoka', sans-serif;
+  font-size: 16px;
+  font-weight: 700;
+  color: #ffd23f;
+  letter-spacing: 1px;
+}
+
+.icon-btn-art,
+.top-icon-btn-art {
+  padding: 2px !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.icon-btn-art img {
+  width: 38px;
+  height: 38px;
+  object-fit: contain;
+  filter: drop-shadow(0 3px 3px rgba(0, 0, 0, 0.35));
+}
+
+.top-icon-btn-art img {
+  width: 36px;
+  height: 36px;
+  object-fit: contain;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.4));
+}
+
+.go-trophy-img {
+  width: 68px;
+  height: 78px;
+  object-fit: contain;
+  filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.3));
+}
+
+.stage-select-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+  background: #fffdf5;
+  border: 2px solid #dfcaa0;
+  border-radius: 12px;
+  padding: 6px 8px;
+}
+
+.stage-select-bar {
+  display: flex;
+  gap: 6px;
+  flex: 1;
+}
+
+.stage-pill-btn {
+  flex: 1;
+  padding: 5px 6px;
+  border-radius: 9px;
+  border: 2px solid #dfcaa0;
+  background: #fff8e7;
+  color: var(--brown);
+  font-family: 'Fredoka', sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.stage-pill-btn.active {
+  background: linear-gradient(180deg, #ffbd4a, #f5820b);
+  color: #ffffff;
+  border-color: #a84d00;
+  text-shadow: 0 1px 0 #a84d00;
 }
 
 .hidden { display: none !important; }
@@ -1329,26 +1512,28 @@ html, body {
 .hud-top-left { position: absolute; top: 14px; left: 14px; display: flex; flex-direction: column; gap: 8px; }
 
 .scoreboard {
-  width: 215px;
-  background: linear-gradient(180deg, #fffaf0 0%, #fff0c7 100%);
-  border: 4px solid var(--blue-frame);
-  border-radius: 18px;
-  padding: 9px 12px;
-  box-shadow: 0 0 0 2px #0a4988, 0 6px 0 #0a4988, 0 10px 22px rgba(0, 0, 0, 0.3);
-  color: var(--brown);
+  width: 232px;
+  min-height: 142px;
+  background: url('./assets/props/scoreboard.png') center / 100% 100% no-repeat;
+  border: none;
+  border-radius: 14px;
+  padding: 32px 18px 14px;
+  box-shadow: none;
+  filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.4));
+  color: #fff8e7;
 }
 
-.sb-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px; }
-.sb-badge { font-family: 'Fredoka', sans-serif; font-size: 10px; font-weight: 700; background: linear-gradient(180deg, #ff7070, #dc2626); color: #fff; padding: 2px 8px; border-radius: 8px; border: 1.5px solid #991b1b; }
-.sb-rules { font-size: 10px; font-weight: 900; color: #0b69c7; }
-.sb-row { display: flex; align-items: center; gap: 7px; padding: 2px 0; }
-.sb-serve-dot { width: 10px; height: 10px; border-radius: 50%; background: transparent; flex-shrink: 0; }
-.sb-serve-dot.active { background: #ff9f1c; border: 2px solid #a84d00; }
-.sb-name { flex: 1; font-family: 'Fredoka', sans-serif; font-size: 15px; font-weight: 700; }
-.sb-you .sb-name { color: #0b69c7; }
-.sb-opp .sb-name { color: #dc2626; }
-.sb-score { font-family: 'Fredoka', sans-serif; font-size: 22px; font-weight: 700; color: #5c3310; min-width: 26px; text-align: right; }
-.sb-sub { margin-top: 5px; padding-top: 4px; border-top: 2px dashed #dfcaa0; font-size: 10.5px; font-weight: 900; color: #47a300; }
+.sb-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 3px; }
+.sb-badge { font-family: 'Fredoka', sans-serif; font-size: 9px; font-weight: 700; background: linear-gradient(180deg, #ff7070, #dc2626); color: #fff; padding: 1.5px 6px; border-radius: 7px; border: 1.5px solid #7f1d1d; }
+.sb-rules { font-size: 9px; font-weight: 900; color: #fef08a; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8); }
+.sb-row { display: flex; align-items: center; gap: 6px; padding: 1px 0; }
+.sb-serve-dot { width: 8px; height: 8px; border-radius: 50%; background: transparent; flex-shrink: 0; }
+.sb-serve-dot.active { background: #ffd23f; border: 2px solid #78350f; }
+.sb-name { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-family: 'Fredoka', sans-serif; font-size: 13px; font-weight: 700; text-shadow: 0 1.5px 2px rgba(0, 0, 0, 0.85); }
+.sb-you .sb-name { color: #93c5fd; }
+.sb-opp .sb-name { color: #fca5a5; }
+.sb-score { font-family: 'Fredoka', sans-serif; font-size: 19px; font-weight: 700; color: #ffffff; text-shadow: 0 2px 2px rgba(0, 0, 0, 0.85); min-width: 22px; text-align: right; flex-shrink: 0; }
+.sb-sub { margin-top: 3px; padding-top: 2px; border-top: 1.5px dashed rgba(255, 240, 200, 0.45); font-size: 9px; font-weight: 900; color: #bef264; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 .rally-pill { align-self: flex-start; background: linear-gradient(180deg, #fffaf0, #ffe8a3); border: 3px solid #f59e0b; border-radius: 999px; padding: 3px 12px; font-size: 11px; font-weight: 900; color: var(--brown); box-shadow: 0 3px 0 #b45309; }
 .rally-pill span { color: #dc2626; font-family: 'Fredoka', sans-serif; font-size: 15px; margin-left: 4px; }
@@ -2034,10 +2219,10 @@ kbd { display: inline-block; padding: 1px 6px; font-family: 'Fredoka', sans-seri
 
   .hud-top-left { top: 10px; left: 10px; }
   .hud-top-right { top: 10px; right: 10px; gap: 5px; flex-wrap: wrap; justify-content: flex-end; max-width: 195px; }
-  .scoreboard { width: 152px; padding: 6px 9px; border-width: 3px; }
-  .sb-name { font-size: 12.5px; }
-  .sb-score { font-size: 18px; }
-  .sb-sub { font-size: 9.5px; }
+  .scoreboard { width: 178px; min-height: 120px; padding: 26px 14px 10px; border: none; }
+  .sb-name { font-size: 11.5px; }
+  .sb-score { font-size: 16px; }
+  .sb-sub { font-size: 8.5px; }
   #cam-label { display: none; }
   .icon-btn { padding: 5px 8px; font-size: 12px; border-radius: 10px; }
   .speed-pill { padding: 4px 8px; font-size: 12px; border-radius: 10px; }

@@ -16,6 +16,7 @@ import { ScoreManager } from '../gameplay/scoring/ScoreManager.js';
 import { PlayerController } from '../gameplay/player/PlayerController.js';
 import { OpponentAI } from '../ai/OpponentAI.js';
 import { VFXManager } from '../world/VFXManager.js';
+import { SpriteEffects } from '../world/effects.js';
 
 export class Game {
   constructor(sceneManager, sound, hud) {
@@ -61,6 +62,8 @@ export class Game {
     this.playerCtrl = new PlayerController(sceneManager.scene);
     this.ai = new OpponentAI();
     this.vfx = new VFXManager(sceneManager.scene);
+    this.effects = new SpriteEffects(sceneManager.scene);
+    this.trailSpawnTimer = 0;
 
     // Entities
     this.players = [];
@@ -160,6 +163,7 @@ export class Game {
     this.score.reset(this.mode, this.ruleMode);
     this.playerCtrl.resetForMatch();
     this.vfx.reset();
+    this.effects.reset();
     this.setupRoster(false);
     this.ball.setVisible(true);
 
@@ -257,6 +261,7 @@ export class Game {
     const kmh = this.ball.launchTo(targetX, targetZ, 0.96, 0xffd23f, 0.08, 0, -0.8);
     this.hud.showSpeed(kmh);
     this.vfx.emitPaddleImpact(this.ball.pos, 'normal', false);
+    this.effects.emitHitImpact(this.ball.pos, 'normal');
     server.visual.triggerSwing('serve');
     this.sound.playPaddleShot('serve', false);
 
@@ -398,8 +403,10 @@ export class Game {
 
     this.hud.showSpeed(kmh);
     this.vfx.emitPaddleImpact(b.pos, shotType === 'ulti' ? 'ulti' : finalType, isPerfect);
+    this.effects.emitHitImpact(b.pos, shotType === 'ulti' ? 'ulti' : finalType);
     if (finalType === 'smash' || shotType === 'ulti') {
       this.vfx.emitFootDust(human.pos.x, human.pos.z, 0xffd23f);
+      this.effects.emitDustPuff(human.pos.x, human.pos.z);
     }
     if (b.bouncesOnSide === 0 && human.pos.z < 3.4) {
       this.score.handsCount++;
@@ -429,6 +436,7 @@ export class Game {
     const kmh = b.launchTo(tx, tz, flightTime, trailColor, 0.08, 0, spinY);
     this.hud.showSpeed(kmh);
     this.vfx.emitPaddleImpact(b.pos, shot, shot === 'smash');
+    this.effects.emitHitImpact(b.pos, shot);
 
     if (b.bouncesOnSide === 0 && Math.abs(actor.pos.z) < 3.4) {
       this.score.handsCount++;
@@ -479,14 +487,16 @@ export class Game {
       }
     }
     if (res.wonByYou) this.sceneManager.triggerCrowdCheer(1.3);
+    this.effects.triggerPointFlash(res.wonByYou);
 
-    // Trigger brief win/lose character reactions & tasteful fiesta celebration burst!
+    // Trigger brief win/lose character reactions & fiesta celebration burst!
     this.players.forEach((p) => {
       if (p.visual.triggerReaction) {
         p.visual.triggerReaction(p.team === winnerTeam ? 'win' : 'lose');
       }
       if (p.team === winnerTeam && !res.matchOver) {
         this.vfx.emitCelebration(p.pos.x, p.pos.y, p.pos.z, false);
+        this.effects.emitWinConfetti(p.pos.x, p.pos.y, p.pos.z, false);
       }
     });
 
@@ -498,7 +508,10 @@ export class Game {
       this.sceneManager.triggerCrowdCheer(3.0);
       if (res.youWonMatch) {
         const hero = this.getHuman();
-        if (hero) this.vfx.emitCelebration(hero.pos.x, hero.pos.y, hero.pos.z, true);
+        if (hero) {
+          this.vfx.emitCelebration(hero.pos.x, hero.pos.y, hero.pos.z, true);
+          this.effects.emitWinConfetti(hero.pos.x, hero.pos.y, hero.pos.z, true);
+        }
       }
       const rewardSummary = this.onMatchComplete
         ? this.onMatchComplete({
@@ -692,7 +705,10 @@ export class Game {
     if (this.state !== GAME_STATE.PLAYING) return;
     if (this.playerCtrl.tryDash(this.courtFlipped, this.sound)) {
       const human = this.getHuman();
-      if (human) this.vfx.emitFootDust(human.pos.x, human.pos.z);
+      if (human) {
+        this.vfx.emitFootDust(human.pos.x, human.pos.z);
+        this.effects.emitDustPuff(human.pos.x, human.pos.z);
+      }
     }
   }
 
@@ -724,6 +740,7 @@ export class Game {
     this.sound.setAmbienceState(false, this.sceneManager.getTimeOfDay(), false);
     this.playerCtrl.resetForPoint();
     this.vfx.reset();
+    this.effects.reset();
     this.setupRoster(true);
   }
 
@@ -732,6 +749,14 @@ export class Game {
     this.elapsed += clampedDt;
     this.sceneManager.updateEnvironment(clampedDt, this.elapsed);
     this.vfx.update(clampedDt);
+    this.effects.update(clampedDt);
+    if (this.ball.active) {
+      this.trailSpawnTimer -= clampedDt;
+      if (this.trailSpawnTimer <= 0) {
+        this.effects.emitBallTrail(this.ball.pos, this.ball.vel);
+        this.trailSpawnTimer = 0.06;
+      }
+    }
 
     if (this.state === GAME_STATE.PAUSED) {
       this.sceneManager.render();

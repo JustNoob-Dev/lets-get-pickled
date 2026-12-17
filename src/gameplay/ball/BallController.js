@@ -7,21 +7,36 @@ export class BallController {
     this.scene = scene;
     this.group = new THREE.Group();
 
-    this.mesh = new THREE.Mesh(
-      new THREE.SphereGeometry(COURT.BALL_RADIUS, 16, 14),
-      new THREE.MeshToonMaterial({ color: 0xeaff00 })
-    );
-    this.mesh.castShadow = true;
+    const loader = new THREE.TextureLoader();
+    this.ballFrames = [1, 2, 3, 4].map((n) => {
+      const t = loader.load(`./assets/props/ball_${n}.png`);
+      t.colorSpace = THREE.SRGBColorSpace;
+      t.generateMipmaps = false;
+      t.minFilter = THREE.LinearFilter;
+      t.magFilter = THREE.LinearFilter;
+      return t;
+    });
+    this.ballMat = new THREE.SpriteMaterial({
+      map: this.ballFrames[0],
+      transparent: true,
+      alphaTest: 0.25,
+      depthWrite: true,
+    });
+    this.mesh = new THREE.Sprite(this.ballMat);
+    this.ballBaseScale = COURT.BALL_RADIUS * 3.1;
+    this.mesh.scale.set(this.ballBaseScale, this.ballBaseScale, 1);
     this.group.add(this.mesh);
     scene.add(this.group);
 
     this.shadow = new THREE.Mesh(
-      new THREE.CircleGeometry(COURT.BALL_RADIUS * 1.35, 16),
-      new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.35, depthWrite: false })
+      new THREE.CircleGeometry(COURT.BALL_RADIUS * 1.65, 18),
+      new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.36, depthWrite: false })
     );
     this.shadow.rotation.x = -Math.PI / 2;
+    this.shadow.scale.set(1.2, 0.72, 1);
     this.shadow.position.y = 0.025;
     scene.add(this.shadow);
+    this.spinPhase = 0;
 
     this.trail = [];
     for (let i = 0; i < 12; i++) {
@@ -95,21 +110,22 @@ export class BallController {
   syncVisuals(dt = 0) {
     this.group.position.copy(this.pos);
     this.shadow.position.set(this.pos.x, 0.025, this.pos.z);
-    const sScale = Math.max(0.45, 1 - this.pos.y * 0.1);
-    this.shadow.scale.set(sScale, sScale, 1);
+    const sScale = Math.max(0.42, 1 - this.pos.y * 0.11);
+    this.shadow.scale.set(sScale * 1.2, sScale * 0.72, 1);
 
-    // Subtle visual spin & bounce squash-and-stretch
+    // Animate spinning perforated pickleball frames & bounce squash
     if (this.active && dt > 0) {
-      this.mesh.rotation.x += (this.vel.z * 0.8 - this.spinY * 2.0) * dt;
-      this.mesh.rotation.z -= (this.vel.x * 0.8 + this.spinX * 1.5) * dt;
+      const spinRate = 8 + this.vel.length() * 1.1;
+      this.spinPhase = (this.spinPhase + dt * spinRate) % this.ballFrames.length;
+      this.ballMat.map = this.ballFrames[Math.floor(this.spinPhase)];
     }
 
     if (this.squashTimer > 0) {
       this.squashTimer = Math.max(0, this.squashTimer - dt);
       const sq = Math.sin((this.squashTimer / 0.1) * Math.PI);
-      this.mesh.scale.set(1 + sq * 0.24, 1 - sq * 0.3, 1 + sq * 0.24);
+      this.mesh.scale.set(this.ballBaseScale * (1 + sq * 0.24), this.ballBaseScale * (1 - sq * 0.28), 1);
     } else {
-      this.mesh.scale.set(1, 1, 1);
+      this.mesh.scale.set(this.ballBaseScale, this.ballBaseScale, 1);
     }
 
     // Velocity-responsive ball trail (subtle on slow dinks, crisp on drives, vibrant on smashes!)
