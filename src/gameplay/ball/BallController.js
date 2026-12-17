@@ -39,7 +39,6 @@ export class BallController {
       this.trail.push(dot);
     }
 
-    this.bounceRipples = [];
     this.trailHistory = [];
     this.pos = new THREE.Vector3(0, 1.2, 5.5);
     this.prevPos = new THREE.Vector3(0, 1.2, 5.5);
@@ -93,35 +92,6 @@ export class BallController {
     this.squashTimer = 0.1;
   }
 
-  spawnBounceRipple(x, z, color = 0xeaff00) {
-    const mesh = new THREE.Mesh(
-      new THREE.RingGeometry(0.1, 0.18, 20),
-      new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.8, side: THREE.DoubleSide, depthWrite: false })
-    );
-    mesh.rotation.x = -Math.PI / 2;
-    mesh.position.set(x, 0.03, z);
-    this.scene.add(mesh);
-    this.bounceRipples.push({ mesh, age: 0, maxAge: 0.42 });
-  }
-
-  updateRipples(dt) {
-    for (let i = this.bounceRipples.length - 1; i >= 0; i--) {
-      const r = this.bounceRipples[i];
-      r.age += dt;
-      const t = r.age / r.maxAge;
-      if (t >= 1) {
-        this.scene.remove(r.mesh);
-        r.mesh.geometry.dispose();
-        r.mesh.material.dispose();
-        this.bounceRipples.splice(i, 1);
-      } else {
-        const s = 1 + t * 3.2;
-        r.mesh.scale.set(s, s, 1);
-        r.mesh.material.opacity = (1 - t) * 0.75;
-      }
-    }
-  }
-
   syncVisuals(dt = 0) {
     this.group.position.copy(this.pos);
     this.shadow.position.set(this.pos.x, 0.025, this.pos.z);
@@ -142,14 +112,25 @@ export class BallController {
       this.mesh.scale.set(1, 1, 1);
     }
 
+    // Velocity-responsive ball trail (subtle on slow dinks, crisp on drives, vibrant on smashes!)
     if (this.active) {
       this.trailHistory.unshift(this.pos.clone());
       if (this.trailHistory.length > this.trail.length) this.trailHistory.pop();
+
+      const speedMps = this.vel.length();
+      // Dinks (~7-9 m/s) -> 2 faint dots; Normal (~11-13 m/s) -> 7 dots; Power/Smash (>15 m/s) -> 12 dots
+      const speedNorm = THREE.MathUtils.clamp((speedMps - 7.0) / 9.5, 0, 1);
+      const activeDots = speedMps < 6.5 ? 0 : Math.max(2, Math.round(speedNorm * this.trail.length));
+      const baseAlpha = 0.18 + speedNorm * 0.45;
+
       for (let i = 0; i < this.trail.length; i++) {
         const p = this.trailHistory[i];
-        if (p) {
+        if (p && i < activeDots) {
           this.trail[i].visible = true;
           this.trail[i].position.copy(p);
+          this.trail[i].material.opacity = (1 - i / activeDots) * baseAlpha;
+        } else {
+          this.trail[i].visible = false;
         }
       }
     }

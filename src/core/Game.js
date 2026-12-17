@@ -8,6 +8,7 @@ import { PickleballRules } from '../gameplay/rules/PickleballRules.js';
 import { ScoreManager } from '../gameplay/scoring/ScoreManager.js';
 import { PlayerController } from '../gameplay/player/PlayerController.js';
 import { OpponentAI } from '../ai/OpponentAI.js';
+import { VFXManager } from '../world/VFXManager.js';
 
 export class Game {
   constructor(sceneManager, sound, hud) {
@@ -42,6 +43,7 @@ export class Game {
     this.ball = new BallController(sceneManager.scene);
     this.playerCtrl = new PlayerController(sceneManager.scene);
     this.ai = new OpponentAI();
+    this.vfx = new VFXManager(sceneManager.scene);
 
     // Entities
     this.players = [];
@@ -122,6 +124,7 @@ export class Game {
     this.sound.init();
     this.score.reset(this.mode, this.ruleMode);
     this.playerCtrl.resetForMatch();
+    this.vfx.reset();
     this.setupRoster(false);
     this.ball.setVisible(true);
 
@@ -217,6 +220,7 @@ export class Game {
 
     const kmh = this.ball.launchTo(targetX, targetZ, 0.96, 0xffd23f, 0.08, 0, -0.8);
     this.hud.showSpeed(kmh);
+    this.vfx.emitPaddleImpact(this.ball.pos, 'normal', false);
     server.visual.triggerSwing('serve');
     this.sound.playPaddleHit(0.65, false);
 
@@ -348,6 +352,10 @@ export class Game {
     }
 
     this.hud.showSpeed(kmh);
+    this.vfx.emitPaddleImpact(b.pos, shotType === 'ulti' ? 'ulti' : finalType, isPerfect);
+    if (finalType === 'smash' || shotType === 'ulti') {
+      this.vfx.emitFootDust(human.pos.x, human.pos.z, 0xffd23f);
+    }
     if (b.bouncesOnSide === 0 && human.pos.z < 3.4) {
       this.score.handsCount++;
       if (this.score.handsCount === 3) this.hud.showCallout(pickRandom(CALLOUTS.hands), 'gold');
@@ -373,6 +381,7 @@ export class Game {
     const { shot, tx, tz, flightTime, trailColor, spinY } = this.ai.computeShot(actor, b, this.difficulty, this.players);
     const kmh = b.launchTo(tx, tz, flightTime, trailColor, 0.08, 0, spinY);
     this.hud.showSpeed(kmh);
+    this.vfx.emitPaddleImpact(b.pos, shot, shot === 'smash');
 
     if (b.bouncesOnSide === 0 && Math.abs(actor.pos.z) < 3.4) {
       this.score.handsCount++;
@@ -413,10 +422,13 @@ export class Game {
     this.sound.playPoint(res.wonByYou);
     if (res.wonByYou) this.sceneManager.triggerCrowdCheer(1.3);
 
-    // Trigger brief win/lose character reactions for all players on court!
+    // Trigger brief win/lose character reactions & tasteful fiesta celebration burst!
     this.players.forEach((p) => {
       if (p.visual.triggerReaction) {
         p.visual.triggerReaction(p.team === winnerTeam ? 'win' : 'lose');
+      }
+      if (p.team === winnerTeam && !res.matchOver) {
+        this.vfx.emitCelebration(p.pos.x, p.pos.y, p.pos.z, false);
       }
     });
 
@@ -426,6 +438,10 @@ export class Game {
       this.pointPauseTimer = 0;
       this.state = GAME_STATE.GAMEOVER;
       this.sceneManager.triggerCrowdCheer(3.0);
+      if (res.youWonMatch) {
+        const hero = this.getHuman();
+        if (hero) this.vfx.emitCelebration(hero.pos.x, hero.pos.y, hero.pos.z, true);
+      }
       this.hud.showGameOver({
         won: res.youWonMatch,
         youScore: this.score.scores.you,
@@ -456,6 +472,7 @@ export class Game {
     const netCheck = BallPhysics.evaluateNetCrossing(b.prevPos, b.pos);
     if (netCheck.status === 'fault') {
       this.sound.playNetHit();
+      this.vfx.emitNetContact(netCheck.crossX, netCheck.crossY, false);
       b.vel.z *= -0.25;
       b.vel.y = Math.min(b.vel.y, 0.5);
       const winner = b.lastHitterTeam === 'you' ? 'opp' : 'you';
@@ -464,6 +481,7 @@ export class Game {
     } else if (netCheck.status === 'cord') {
       // Ball grazes the top white tape: pops up gently and slows down (dribble over!)
       this.sound.playNetHit();
+      this.vfx.emitNetContact(netCheck.crossX, netCheck.netHeight + 0.04, true);
       b.pos.y = Math.max(b.pos.y, netCheck.netHeight + 0.08);
       b.vel.z *= 0.58;
       b.vel.x *= 0.72;
@@ -477,16 +495,18 @@ export class Game {
       const bounceIntensity = BallPhysics.applyFloorBounce(b);
       this.sound.playBounce(bounceIntensity);
       b.triggerBounceSquash();
-      b.spawnBounceRipple(b.pos.x, b.pos.z, 0xeaff00);
 
       b.bouncesOnSide++;
       if (b.bouncesOnSide === 1) {
-        if (PickleballRules.isFirstBounceOut(b)) {
+        const isOut = PickleballRules.isFirstBounceOut(b);
+        this.vfx.emitCourtBounce(b.pos.x, b.pos.z, bounceIntensity, isOut);
+        if (isOut) {
           const winner = b.lastHitterTeam === 'you' ? 'opp' : 'you';
           this._awardPoint(winner, pickRandom(CALLOUTS.out), winner === 'you' ? 'lime' : 'coral');
           return;
         }
       } else if (b.bouncesOnSide >= 2) {
+        this.vfx.emitCourtBounce(b.pos.x, b.pos.z, bounceIntensity, false);
         const winner = b.lastHitterTeam || 'you';
         this._awardPoint(
           winner,
@@ -598,7 +618,10 @@ export class Game {
 
   triggerDash() {
     if (this.state !== GAME_STATE.PLAYING) return;
-    this.playerCtrl.tryDash(this.courtFlipped, this.sound);
+    if (this.playerCtrl.tryDash(this.courtFlipped, this.sound)) {
+      const human = this.getHuman();
+      if (human) this.vfx.emitFootDust(human.pos.x, human.pos.z);
+    }
   }
 
   cycleCamera() {
@@ -625,6 +648,7 @@ export class Game {
   returnToMenu() {
     this.state = GAME_STATE.MENU;
     this.playerCtrl.resetForPoint();
+    this.vfx.reset();
     this.setupRoster(true);
   }
 
@@ -632,7 +656,7 @@ export class Game {
   update(clampedDt) {
     this.elapsed += clampedDt;
     this.sceneManager.updateEnvironment(clampedDt, this.elapsed);
-    this.ball.updateRipples(clampedDt);
+    this.vfx.update(clampedDt);
 
     if (this.state === GAME_STATE.PAUSED) {
       this.sceneManager.render();
