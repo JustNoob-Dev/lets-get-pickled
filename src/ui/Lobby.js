@@ -1,19 +1,21 @@
-import { CHIBI_ROSTER, COURTS, PADDLE_SHOP } from '../constants.js';
+import { CHIBI_ROSTER, COURTS } from '../constants.js';
 import { ProgressionManager } from '../systems/ProgressionManager.js';
+import { getUnlockItemsByCategory } from '../systems/UnlockCatalog.js';
 import {
   CHARACTER_BASES,
   OUTFITS,
   HAIRSTYLES,
   ACCESSORIES,
   DEFAULT_CUSTOMIZATION,
-  randomizeCustomization,
 } from '../characters/CustomizationCatalog.js';
 import { PADDLE_TYPES, PADDLE_SKINS } from '../equipment/PaddleCatalog.js';
 
 export class Lobby {
-  constructor({ game, profile, sound, sceneManager, menuManager, getCourtId, onCourtChange }) {
+  constructor({ game, profile, rewardManager, unlockManager, sound, sceneManager, menuManager, getCourtId, onCourtChange }) {
     this.game = game;
     this.profile = profile;
+    this.rewardManager = rewardManager;
+    this.unlockManager = unlockManager;
     this.sound = sound;
     this.sceneManager = sceneManager;
     this.menuManager = menuManager;
@@ -31,10 +33,14 @@ export class Lobby {
     this.heroPlateName = document.getElementById('hero-plate-name');
     this.heroPlateRole = document.getElementById('hero-plate-role');
     this.claimBadge = document.getElementById('claim-badge');
+    this.lobbyToast = document.getElementById('lobby-toast');
+    this.toastTimer = null;
 
     this.statWinrate = document.getElementById('stat-winrate');
     this.statTrophies = document.getElementById('stat-trophies');
     this.statRank = document.getElementById('stat-rank');
+    this.statRecord = document.getElementById('stat-record');
+    this.statAwards = document.getElementById('stat-awards');
     this.valPower = document.getElementById('val-power');
     this.valSpeed = document.getElementById('val-speed');
     this.valSpin = document.getElementById('val-spin');
@@ -47,6 +53,10 @@ export class Lobby {
     this.rosterGrid = document.getElementById('roster-grid');
     this.shopGrid = document.getElementById('shop-grid');
     this.shopCoins = document.getElementById('shop-coins');
+    this.shopLevel = document.getElementById('shop-level');
+    this.shopCategory = 'paddleSkins';
+    this.progSummaryCard = document.getElementById('prog-summary-card');
+    this.achievementsList = document.getElementById('achievements-list');
     this.playerNameInput = document.getElementById('player-name-input');
 
     // Phase 4.1 Customizer & Phase 4.2 Equipment draft state (saved on Confirm!)
@@ -76,7 +86,16 @@ export class Lobby {
     this.renderEquipment();
     this.renderRoster();
     this.renderShop();
+    this.renderAchievements();
     this.refresh();
+  }
+
+  showToast(message) {
+    if (!this.lobbyToast) return;
+    this.lobbyToast.textContent = message;
+    this.lobbyToast.classList.remove('hidden');
+    clearTimeout(this.toastTimer);
+    this.toastTimer = setTimeout(() => this.lobbyToast.classList.add('hidden'), 2600);
   }
 
   setVisible(vis) {
@@ -90,13 +109,16 @@ export class Lobby {
   refresh() {
     const char = this.getSelectedChar();
     const d = this.profile.data;
+    const li = ProgressionManager.getLevelInfo(d.xp);
+    const achList = this.rewardManager.getAchievementList();
+    const completedCount = achList.filter((a) => a.completed).length;
     const displayName = (this.game.customPlayerName || char.name).toUpperCase();
 
     this.lobbyAvatar.textContent = char.emoji;
     this.lobbyAvatar.style.background = char.avatarBg;
     this.lobbyPlayerName.textContent = displayName;
-    this.lobbyLevel.textContent = `Lvl ${ProgressionManager.getLevel(d.xp)}`;
-    this.lobbyXpFill.style.width = `${ProgressionManager.getXpPercent(d.xp)}%`;
+    this.lobbyLevel.textContent = `Lvl ${li.level}`;
+    this.lobbyXpFill.style.width = `${li.progressPercent}%`;
     this.lobbyCoins.textContent = d.coins;
     this.lobbyTrophies.textContent = d.trophies;
 
@@ -106,6 +128,8 @@ export class Lobby {
     this.statWinrate.textContent = ProgressionManager.getWinRate(d.wins, d.losses);
     this.statTrophies.textContent = d.trophies;
     this.statRank.textContent = ProgressionManager.getRankTitle(d.trophies);
+    if (this.statRecord) this.statRecord.textContent = `${d.wins}W - ${d.losses}L`;
+    if (this.statAwards) this.statAwards.textContent = `${completedCount} / ${achList.length}`;
 
     this.valPower.textContent = char.stats.power;
     this.valSpeed.textContent = char.stats.speed;
@@ -132,7 +156,6 @@ export class Lobby {
   renderCustomizer() {
     if (!this.custBaseGroup) return;
 
-    // Male / Female Base Buttons
     this.custBaseGroup.innerHTML = '';
     CHARACTER_BASES.forEach((b) => {
       const btn = document.createElement('button');
@@ -146,20 +169,25 @@ export class Lobby {
       this.custBaseGroup.appendChild(btn);
     });
 
-    // Outfit & Hair Labels
     const outfitDef = OUTFITS.find((o) => o.id === this.draftCustom.outfit) || OUTFITS[0];
     const hairDef = HAIRSTYLES.find((h) => h.id === this.draftCustom.hairstyle) || HAIRSTYLES[0];
     this.custOutfitLabel.textContent = outfitDef.label;
     this.custHairLabel.textContent = hairDef.label;
 
-    // Independent Accessory Toggles
     this.custAccGroup.innerHTML = '';
     ACCESSORIES.forEach((acc) => {
-      const active = this.draftCustom.accessories.includes(acc.id);
+      const owned = this.unlockManager.isOwned('accessories', acc.id);
+      const active = owned && this.draftCustom.accessories.includes(acc.id);
       const btn = document.createElement('button');
-      btn.className = `cust-acc-btn ${active ? 'active' : ''}`;
-      btn.textContent = `${acc.icon} ${acc.label}`;
+      btn.className = `cust-acc-btn ${active ? 'active' : ''} ${owned ? '' : 'locked-item'}`;
+      btn.textContent = owned ? `${acc.icon} ${acc.label}` : `🔒 ${acc.label}`;
+      btn.title = owned ? `Toggle ${acc.label}` : 'Unlock in Cosmetic Shop';
       btn.addEventListener('click', () => {
+        if (!owned) {
+          this.sound.playNetHit(false);
+          this.showToast(`Unlock ${acc.label} in the Cosmetic Shop!`);
+          return;
+        }
         if (active) {
           this.draftCustom.accessories = this.draftCustom.accessories.filter((id) => id !== acc.id);
         } else {
@@ -181,6 +209,7 @@ export class Lobby {
   renderEquipment() {
     if (!this.equipTypeGrid || !this.equipSkinGrid) return;
 
+    // All 4 Paddle Types are ALWAYS unlocked from Level 1 (zero pay-to-win!)
     this.equipTypeGrid.innerHTML = '';
     PADDLE_TYPES.forEach((type) => {
       const active = this.draftEquipment.paddleType === type.id;
@@ -206,15 +235,21 @@ export class Lobby {
 
     this.equipSkinGrid.innerHTML = '';
     PADDLE_SKINS.forEach((skin) => {
-      const active = this.draftEquipment.paddleSkin === skin.id;
+      const owned = this.unlockManager.isOwned('paddleSkins', skin.id);
+      const active = owned && this.draftEquipment.paddleSkin === skin.id;
       const btn = document.createElement('button');
-      btn.className = `equip-skin-btn ${active ? 'active' : ''}`;
+      btn.className = `equip-skin-btn ${active ? 'active' : ''} ${owned ? '' : 'locked-item'}`;
       btn.dataset.paddleSkin = skin.id;
       btn.innerHTML = `
         <span class="equip-skin-swatch" style="background:${skin.swatch}"></span>
-        <span>${skin.label}</span>
+        <span>${owned ? skin.label : `🔒 ${skin.label}`}</span>
       `;
       btn.addEventListener('click', () => {
+        if (!owned) {
+          this.sound.playNetHit(false);
+          this.showToast(`Unlock ${skin.label} Paddle Skin in the Cosmetic Shop!`);
+          return;
+        }
         this.draftEquipment.paddleSkin = skin.id;
         this._applyPreviewEquipment();
         this.sound.playUIClick();
@@ -249,41 +284,159 @@ export class Lobby {
     });
   }
 
+  _isItemEquipped(category, itemId) {
+    if (category === 'paddleSkins') {
+      return this.profile.getEquipment().paddleSkin === itemId;
+    }
+    const cust = this.profile.getCharacterCustomization();
+    if (category === 'outfits') return cust.outfit === itemId;
+    if (category === 'hairstyles') return cust.hairstyle === itemId;
+    if (category === 'accessories') return cust.accessories.includes(itemId);
+    return false;
+  }
+
+  _equipOwnedItem(category, itemId) {
+    if (!this.unlockManager.isOwned(category, itemId)) return;
+    if (category === 'paddleSkins') {
+      this.profile.setPaddleSkin(itemId);
+      this.draftEquipment = this.profile.getEquipment();
+      this.game.equipment = this.profile.getEquipment();
+    } else {
+      const cust = this.profile.getCharacterCustomization();
+      if (category === 'outfits') cust.outfit = itemId;
+      else if (category === 'hairstyles') cust.hairstyle = itemId;
+      else if (category === 'accessories' && !cust.accessories.includes(itemId)) {
+        cust.accessories = [...cust.accessories, itemId];
+      }
+      this.profile.setCharacterCustomization(cust, true);
+      this.draftCustom = this.profile.getCharacterCustomization();
+      this.draftUseCustom = true;
+      this.game.customAppearance = this.profile.getCharacterCustomization();
+    }
+    this.game.setupRoster(true);
+    this.renderCustomizer();
+    this.renderEquipment();
+    this.renderShop();
+    this.refresh();
+  }
+
   renderShop() {
+    const li = ProgressionManager.getLevelInfo(this.profile.data.xp);
     this.shopCoins.textContent = this.profile.data.coins;
+    if (this.shopLevel) this.shopLevel.textContent = `Lvl ${li.level}`;
+
+    document.querySelectorAll('#shop-cat-tabs .shop-cat-tab').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.cat === this.shopCategory);
+    });
+
     this.shopGrid.innerHTML = '';
-    PADDLE_SHOP.forEach((item) => {
-      const owned = this.profile.ownsPaddle(item.id);
-      const equipped = this.profile.data.equippedPaddle === item.id;
+    const items = getUnlockItemsByCategory(this.shopCategory);
+    items.forEach((item) => {
+      const status = this.unlockManager.getItemStatus(item.category, item.id);
+      const equipped = status.owned && this._isItemEquipped(item.category, item.id);
+
+      let pillClass = '';
+      let pillText = `🪙 ${status.price}`;
+      if (equipped) {
+        pillClass = 'equipped';
+        pillText = 'EQUIPPED';
+      } else if (status.owned) {
+        pillClass = 'owned';
+        pillText = 'EQUIP';
+      } else if (!status.meetsRequirement) {
+        pillClass = 'locked';
+        pillText = '🔒 LOCKED';
+      } else if (!status.canAfford) {
+        pillClass = 'locked';
+        pillText = `🪙 ${status.price}`;
+      }
+
+      const subText = status.owned ? item.desc : status.requirementText;
       const card = document.createElement('button');
-      card.className = `roster-card ${equipped ? 'selected' : ''}`;
-      const pillClass = equipped ? 'equipped' : owned ? 'owned' : '';
-      const pillText = equipped ? 'EQUIPPED' : owned ? 'EQUIP' : `🪙 ${item.price}`;
+      card.className = `roster-card ${equipped ? 'selected' : ''} ${!status.owned && !status.canUnlock ? 'shop-card-locked' : ''}`;
       card.innerHTML = `
-        <div class="roster-avatar" style="background:${item.previewBg}">${item.emoji}</div>
+        <div class="roster-avatar" style="background:${item.previewBg}">${item.icon}</div>
         <div class="roster-info">
           <div class="roster-name">${item.name}</div>
-          <div class="roster-role">${item.desc}</div>
+          <div class="roster-role">${subText}</div>
         </div>
         <span class="shop-price-pill ${pillClass}">${pillText}</span>
       `;
       card.addEventListener('click', () => {
-        const result = this.profile.buyAndEquipPaddle(item);
-        if (result === 'insufficient') {
-          this.sound.playNetHit();
+        if (status.owned) {
+          this._equipOwnedItem(item.category, item.id);
+          this.sound.playPaddleHit(0.6, true);
           return;
         }
-        this.game.selectedPaddleId = item.id;
-        this.game.equipment = this.profile.getEquipment();
-        this.draftEquipment = this.profile.getEquipment();
-        this.game.setupRoster(true);
-        this.renderEquipment();
-        this.renderShop();
-        this.refresh();
-        if (result === 'purchased') this.sound.playPurchase();
-        else this.sound.playPaddleHit(0.6, true);
+        const res = this.unlockManager.purchase(item.category, item.id);
+        if (!res.ok) {
+          this.sound.playNetHit(false);
+          if (res.reason === 'requirement_not_met') {
+            this.showToast(`Locked: ${res.requirementText}`);
+          } else if (res.reason === 'insufficient_coins') {
+            this.showToast(`Need ${res.price} 🪙 (you have ${res.coins} 🪙)`);
+          }
+          return;
+        }
+        this._equipOwnedItem(item.category, item.id);
+        this.sound.playPurchase();
+        this.showToast(`Unlocked & equipped ${item.name}!`);
       });
       this.shopGrid.appendChild(card);
+    });
+  }
+
+  renderAchievements() {
+    if (!this.progSummaryCard || !this.achievementsList) return;
+    const d = this.profile.data;
+    const li = ProgressionManager.getLevelInfo(d.xp);
+    const achList = this.rewardManager.getAchievementList();
+    const completedCount = achList.filter((a) => a.completed).length;
+    const displayName = (this.game.customPlayerName || this.getSelectedChar().name).toUpperCase();
+
+    this.progSummaryCard.innerHTML = `
+      <div class="prog-head-row">
+        <div>
+          <div class="prog-name">${displayName}</div>
+          <div class="prog-sub">Level ${li.level} · ${ProgressionManager.getRankTitle(d.trophies)}</div>
+        </div>
+        <div class="prog-balances">
+          <span>🪙 ${d.coins}</span>
+          <span>🏆 ${d.trophies}</span>
+        </div>
+      </div>
+      <div class="go-xp-row">
+        <span class="go-xp-lvl">Lvl ${li.level}</span>
+        <div class="go-xp-track"><div class="go-xp-fill" style="width:${li.progressPercent}%"></div></div>
+        <span class="go-xp-num">${li.xpInLevel}/${li.xpForNextLevel} XP</span>
+      </div>
+      <div class="prog-metrics-row">
+        <span>Total XP: <strong>${li.totalXp}</strong></span>
+        <span>Record: <strong>${d.wins}W - ${d.losses}L</strong></span>
+        <span>Streak: <strong>${d.matchStats.winStreak}</strong></span>
+        <span>Awards: <strong>${completedCount}/${achList.length}</strong></span>
+      </div>
+    `;
+
+    this.achievementsList.innerHTML = '';
+    achList.forEach((ach) => {
+      const pct = Math.min(100, Math.round((ach.current / ach.target) * 100));
+      const row = document.createElement('div');
+      row.className = `ach-card ${ach.completed ? 'completed' : ''}`;
+      row.innerHTML = `
+        <div class="ach-top">
+          <div class="ach-title">${ach.completed ? '✅' : '🏅'} ${ach.name}</div>
+          <span class="ach-reward-pill ${ach.completed ? 'done' : ''}">
+            ${ach.completed ? 'COMPLETED' : `+${ach.reward.xp} XP · +${ach.reward.coins} 🪙`}
+          </span>
+        </div>
+        <div class="ach-desc">${ach.description}</div>
+        <div class="ach-prog-row">
+          <div class="ach-prog-track"><div class="ach-prog-fill" style="width:${pct}%"></div></div>
+          <span class="ach-prog-txt">${ach.current} / ${ach.target}</span>
+        </div>
+      `;
+      this.achievementsList.appendChild(row);
     });
   }
 
@@ -316,6 +469,7 @@ export class Lobby {
       this.menuManager.open('locker');
     };
     const openShop = () => { this.renderShop(); this.menuManager.open('shop'); };
+    const openAchievements = () => { this.renderAchievements(); this.menuManager.open('achievements'); };
     const openCourts = () => this.menuManager.open('courts');
     const openSettings = () => this.menuManager.open('settings');
     const openHow = () => this.menuManager.open('how');
@@ -335,22 +489,33 @@ export class Lobby {
     this.tabEquipment.addEventListener('click', () => setLockerTab('equipment'));
     this.tabRoster.addEventListener('click', () => setLockerTab('roster'));
 
-    // Outfit & Hair Prev/Next Cycle Controls
-    const cycleList = (list, key, delta) => {
-      const idx = list.findIndex((item) => item.id === this.draftCustom[key]);
-      const next = (idx + delta + list.length) % list.length;
-      this.draftCustom[key] = list[next].id;
+    // Outfit & Hair Prev/Next Cycle Controls (cycles owned cosmetics cleanly!)
+    const cycleOwnedList = (list, category, key, delta) => {
+      const ownedList = list.filter((item) => this.unlockManager.isOwned(category, item.id));
+      const pool = ownedList.length > 0 ? ownedList : [list[0]];
+      const idx = Math.max(0, pool.findIndex((item) => item.id === this.draftCustom[key]));
+      const next = (idx + delta + pool.length) % pool.length;
+      this.draftCustom[key] = pool[next].id;
       this._applyPreviewCustom(true);
       this.sound.playUIClick();
     };
-    document.getElementById('btn-outfit-prev').addEventListener('click', () => cycleList(OUTFITS, 'outfit', -1));
-    document.getElementById('btn-outfit-next').addEventListener('click', () => cycleList(OUTFITS, 'outfit', 1));
-    document.getElementById('btn-hair-prev').addEventListener('click', () => cycleList(HAIRSTYLES, 'hairstyle', -1));
-    document.getElementById('btn-hair-next').addEventListener('click', () => cycleList(HAIRSTYLES, 'hairstyle', 1));
+    document.getElementById('btn-outfit-prev').addEventListener('click', () => cycleOwnedList(OUTFITS, 'outfits', 'outfit', -1));
+    document.getElementById('btn-outfit-next').addEventListener('click', () => cycleOwnedList(OUTFITS, 'outfits', 'outfit', 1));
+    document.getElementById('btn-hair-prev').addEventListener('click', () => cycleOwnedList(HAIRSTYLES, 'hairstyles', 'hairstyle', -1));
+    document.getElementById('btn-hair-next').addEventListener('click', () => cycleOwnedList(HAIRSTYLES, 'hairstyles', 'hairstyle', 1));
 
-    // Randomize & Reset Appearance
+    // Randomize (owned items only) & Reset Appearance
     document.getElementById('btn-cust-random').addEventListener('click', () => {
-      this.draftCustom = randomizeCustomization();
+      const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+      const ownedOutfits = OUTFITS.filter((o) => this.unlockManager.isOwned('outfits', o.id));
+      const ownedHairs = HAIRSTYLES.filter((h) => this.unlockManager.isOwned('hairstyles', h.id));
+      const ownedAccs = ACCESSORIES.filter((a) => this.unlockManager.isOwned('accessories', a.id));
+      this.draftCustom = {
+        base: pick(CHARACTER_BASES).id,
+        outfit: (pick(ownedOutfits) || OUTFITS[0]).id,
+        hairstyle: (pick(ownedHairs) || HAIRSTYLES[0]).id,
+        accessories: ownedAccs.filter(() => Math.random() < 0.5).map((a) => a.id),
+      };
       this._applyPreviewCustom(true);
       this.sound.playPaddleHit(0.55, false);
     });
@@ -376,6 +541,17 @@ export class Lobby {
     document.getElementById('btn-open-shop').addEventListener('click', openShop);
     document.getElementById('nav-shop').addEventListener('click', openShop);
     document.getElementById('btn-shop-close').addEventListener('click', closeAll);
+    document.querySelectorAll('#shop-cat-tabs .shop-cat-tab').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        this.shopCategory = btn.dataset.cat;
+        this.renderShop();
+        this.sound.playUIClick();
+      });
+    });
+
+    document.getElementById('btn-open-achievements').addEventListener('click', openAchievements);
+    document.getElementById('nav-achievements').addEventListener('click', openAchievements);
+    document.getElementById('btn-achievements-close').addEventListener('click', closeAll);
 
     document.getElementById('btn-top-court').addEventListener('click', openCourts);
     document.getElementById('nav-courts').addEventListener('click', openCourts);
@@ -388,12 +564,19 @@ export class Lobby {
     document.getElementById('btn-how-close').addEventListener('click', closeAll);
     document.getElementById('nav-home').addEventListener('click', closeAll);
 
+    // Daily Bonus via RewardManager (strictly 1 claim per local calendar day!)
     document.getElementById('nav-reward').addEventListener('click', () => {
-      if (this.profile.claimDaily()) {
+      const res = this.rewardManager.claimDailyReward();
+      if (res.claimed) {
         this.refresh();
+        this.renderShop();
+        this.renderAchievements();
         this.sound.playPoint(true);
+        const lvlMsg = res.levelUps > 0 ? ` · LEVEL ${res.levelInfo.level}!` : '';
+        this.showToast(`🎁 Daily Bonus: +${res.coinsEarned} 🪙, +${res.xpEarned} XP, +${res.trophiesEarned} 🏆${lvlMsg}`);
       } else {
         this.sound.playBounce(0.5);
+        this.showToast('Daily Bonus already claimed today — come back tomorrow!');
       }
     });
 

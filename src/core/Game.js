@@ -43,6 +43,13 @@ export class Game {
     this.shakeTimer = 0;
     this.shakeAmp = 0;
 
+    // Phase 4.3: Per-match confirmed gameplay telemetry & completion hook
+    this.currentMatchId = null;
+    this.matchPowerShots = 0;
+    this.matchNetCordWins = 0;
+    this.netCordInPoint = false;
+    this.onMatchComplete = null;
+
     // Camera
     this.camModeIdx = 0;
     this.courtFlipped = false;
@@ -148,6 +155,10 @@ export class Game {
   startMatch() {
     this.sound.init();
     this.sound.setAmbienceState(true, this.sceneManager.getTimeOfDay(), false);
+    this.currentMatchId = `match_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+    this.matchPowerShots = 0;
+    this.matchNetCordWins = 0;
+    this.netCordInPoint = false;
     this.score.reset(this.mode, this.ruleMode);
     this.playerCtrl.resetForMatch();
     this.vfx.reset();
@@ -212,6 +223,7 @@ export class Game {
 
     this.score.rallyCount = 0;
     this.score.handsCount = 0;
+    this.netCordInPoint = false;
     this.aiServeTimer = 0.85;
     this.playerCtrl.resetForPoint();
     this.hud.setTimingVisible(false);
@@ -382,6 +394,10 @@ export class Game {
       kmh = b.launchTo(targetX, tz, flightTime / powerMult, trailColor, 0.08, spinX, spinY);
     }
 
+    if (shotType === 'ulti' || finalType === 'power' || finalType === 'smash') {
+      this.matchPowerShots += 1;
+    }
+
     this.hud.showSpeed(kmh);
     this.vfx.emitPaddleImpact(b.pos, shotType === 'ulti' ? 'ulti' : finalType, isPerfect);
     if (finalType === 'smash' || shotType === 'ulti') {
@@ -450,6 +466,10 @@ export class Game {
     this.hud.setTimingVisible(false);
 
     const res = this.score.awardRally(winnerTeam, reasonText);
+    if (this.netCordInPoint && winnerTeam === 'you') {
+      this.matchNetCordWins += 1;
+    }
+    this.netCordInPoint = false;
     const label = res.reason || (res.wonByYou ? pickRandom(CALLOUTS.pointYou) : pickRandom(CALLOUTS.pointOpp));
     this.hud.showCallout(label, colorClass);
     if (res.matchOver) {
@@ -482,6 +502,17 @@ export class Game {
         const hero = this.getHuman();
         if (hero) this.vfx.emitCelebration(hero.pos.x, hero.pos.y, hero.pos.z, true);
       }
+      const rewardSummary = this.onMatchComplete
+        ? this.onMatchComplete({
+            matchId: this.currentMatchId,
+            won: res.youWonMatch,
+            maxRally: this.score.maxRally,
+            perfectHits: this.score.perfectHits,
+            smashes: this.score.smashes,
+            powerShots: this.matchPowerShots,
+            netCordWins: this.matchNetCordWins,
+          })
+        : null;
       this.hud.showGameOver({
         won: res.youWonMatch,
         youScore: this.score.scores.you,
@@ -489,6 +520,7 @@ export class Game {
         maxRally: this.score.maxRally,
         perfectHits: this.score.perfectHits,
         smashes: this.score.smashes,
+        rewardSummary,
       });
     }
   }
@@ -520,6 +552,7 @@ export class Game {
       return;
     } else if (netCheck.status === 'cord') {
       // Ball grazes the top white tape: pops up gently and slows down (dribble over!)
+      this.netCordInPoint = true;
       this.sound.playNetHit(true);
       this.vfx.emitNetContact(netCheck.crossX, netCheck.netHeight + 0.04, true);
       b.pos.y = Math.max(b.pos.y, netCheck.netHeight + 0.08);

@@ -2,6 +2,8 @@ import { TOURNAMENT_ROUNDS } from './constants.js';
 import { SceneManager } from './world/SceneManager.js';
 import { SoundEngine } from './audio/SoundEngine.js';
 import { ProfileManager } from './systems/ProfileManager.js';
+import { RewardManager } from './systems/RewardManager.js';
+import { UnlockManager } from './systems/UnlockManager.js';
 import { Game } from './core/Game.js';
 import { GameLoop } from './core/GameLoop.js';
 import { InputManager } from './gameplay/player/InputManager.js';
@@ -20,19 +22,19 @@ let tournamentRoundIdx = -1;
 const sceneManager = new SceneManager(canvas);
 const sound = new SoundEngine();
 const profile = new ProfileManager();
+const rewardManager = new RewardManager(profile);
+const unlockManager = new UnlockManager(profile);
 const menuManager = new MenuManager(sound, sceneManager);
 
 let game = null;
 let lobby = null;
 
 const hud = new GameHUD({
-  profile,
   getContext: () => ({
     tournamentRoundIdx,
     selectedCourtId,
     displayName: game?.customPlayerName || game?.getHuman()?.profile.name || 'IKAW',
   }),
-  onMatchRecorded: () => lobby?.refresh(),
 });
 
 game = new Game(sceneManager, sound, hud);
@@ -40,11 +42,24 @@ game.selectedPaddleId = profile.data.equippedPaddle || 'default';
 game.equipment = profile.getEquipment();
 game.customPlayerName = profile.customName;
 game.customAppearance = profile.data.useCustomAppearance ? profile.getCharacterCustomization() : null;
+game.onMatchComplete = (payload) => {
+  const tourneyStage = tournamentRoundIdx >= 0 ? TOURNAMENT_ROUNDS[tournamentRoundIdx] : null;
+  const summary = rewardManager.processMatchCompletion({
+    ...payload,
+    tourneyStage,
+    tourneyRoundIdx: tournamentRoundIdx,
+    courtId: selectedCourtId,
+  });
+  lobby?.refresh();
+  return summary;
+};
 game.setupRoster(true);
 
 lobby = new Lobby({
   game,
   profile,
+  rewardManager,
+  unlockManager,
   sound,
   sceneManager,
   menuManager,

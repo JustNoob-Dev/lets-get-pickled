@@ -6,6 +6,7 @@ export class MenuManager {
     this.modals = {
       locker: document.getElementById('locker-overlay'),
       shop: document.getElementById('shop-overlay'),
+      achievements: document.getElementById('achievements-overlay'),
       courts: document.getElementById('courts-overlay'),
       settings: document.getElementById('settings-overlay'),
       how: document.getElementById('how-overlay'),

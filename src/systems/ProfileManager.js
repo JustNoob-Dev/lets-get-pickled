@@ -1,23 +1,32 @@
 import { SaveManager } from './SaveManager.js';
 import { DEFAULT_CUSTOMIZATION, sanitizeCustomization } from '../characters/CustomizationCatalog.js';
 import { DEFAULT_EQUIPMENT, sanitizeEquipment } from '../equipment/PaddleCatalog.js';
+import { STARTER_INVENTORY, getUnlockItem } from './UnlockCatalog.js';
+import { getAchievementDef } from './AchievementCatalog.js';
+import { ProgressionManager } from './ProgressionManager.js';
 
 const PROFILE_KEY = 'brgy_pickleball_profile';
 const NAME_KEY = 'brgy_pickleball_name';
-const SCHEMA_VERSION = 3;
+const SCHEMA_VERSION = 4;
+const MAX_PROCESSED_MATCHES = 50;
+
+function uniqueValid(list, validator) {
+  const arr = Array.isArray(list) ? list : [];
+  return [...new Set(arr.filter((id) => typeof id === 'string' && (!validator || validator(id))))];
+}
 
 export class ProfileManager {
   constructor() {
     const raw = SaveManager.loadJSON(PROFILE_KEY, null);
     this.data = this._migrate(raw);
     this.customName = SaveManager.loadString(NAME_KEY, '');
-    // Persist cleanly if freshly created or migrated from v1
     if (!raw || raw.version !== SCHEMA_VERSION) {
       this.save();
     }
   }
 
-  // Migration-safe loader: preserves all existing stats, coins, paddles & audio settings
+  // Migration-safe loader (v1/v2/v3 -> v4): preserves all existing stats, coins, XP,
+  // character customization, equipment, previously owned cosmetics & audio settings.
   _migrate(raw) {
     const src = raw && typeof raw === 'object' ? raw : {};
     const equippedPaddle = typeof src.equippedPaddle === 'string' ? src.equippedPaddle : 'default';
@@ -25,27 +34,66 @@ export class ProfileManager {
     const ownedPaddles = [...new Set(rawOwned.filter((id) => typeof id === 'string' && id.length > 0))];
     if (!ownedPaddles.includes('default')) ownedPaddles.unshift('default');
 
-    // Phase 4.2: Migration-safe equipment (preserves legacy shop paddle if equipped, defaults to Balanced + Classic)
+    const character = sanitizeCustomization(src.character);
+    const useCustomAppearance = Boolean(src.useCustomAppearance);
+
     const rawEquip = src.equipment && typeof src.equipment === 'object'
       ? src.equipment
       : { paddleType: DEFAULT_EQUIPMENT.paddleType, paddleSkin: equippedPaddle === 'default' ? 'classic' : equippedPaddle };
     const equipment = sanitizeEquipment(rawEquip);
 
+    // Phase 4.3: Build migration-safe cosmetic inventory (never removes previously owned or equipped items!)
+    const rawInv = src.inventory && typeof src.inventory === 'object' ? src.inventory : {};
+    const legacySkins = ownedPaddles.map((id) => (id === 'default' ? 'classic' : id));
+    const paddleSkins = uniqueValid(
+      [...STARTER_INVENTORY.paddleSkins, ...legacySkins, equipment.paddleSkin, ...(rawInv.paddleSkins || [])],
+      (id) => Boolean(getUnlockItem('paddleSkins', id))
+    );
+    const outfits = uniqueValid(
+      [...STARTER_INVENTORY.outfits, character.outfit, ...(rawInv.outfits || [])],
+      (id) => Boolean(getUnlockItem('outfits', id))
+    );
+    const hairstyles = uniqueValid(
+      [...STARTER_INVENTORY.hairstyles, character.hairstyle, ...(rawInv.hairstyles || [])],
+      (id) => Boolean(getUnlockItem('hairstyles', id))
+    );
+    const accessories = uniqueValid(
+      [...STARTER_INVENTORY.accessories, ...character.accessories, ...(rawInv.accessories || [])],
+      (id) => Boolean(getUnlockItem('accessories', id))
+    );
+
+    const rawStats = src.matchStats && typeof src.matchStats === 'object' ? src.matchStats : {};
+    const matchStats = {
+      winStreak: Number.isFinite(rawStats.winStreak) && rawStats.winStreak >= 0 ? Math.floor(rawStats.winStreak) : 0,
+      bestWinStreak: Number.isFinite(rawStats.bestWinStreak) && rawStats.bestWinStreak >= 0 ? Math.floor(rawStats.bestWinStreak) : 0,
+      bestRally: Number.isFinite(rawStats.bestRally) && rawStats.bestRally >= 0 ? Math.floor(rawStats.bestRally) : 0,
+      totalPowerShots: Number.isFinite(rawStats.totalPowerShots) && rawStats.totalPowerShots >= 0 ? Math.floor(rawStats.totalPowerShots) : 0,
+      netCordWins: Number.isFinite(rawStats.netCordWins) && rawStats.netCordWins >= 0 ? Math.floor(rawStats.netCordWins) : 0,
+    };
+
+    const rawAch = src.achievements && typeof src.achievements === 'object' ? src.achievements : {};
+    const completedAch = uniqueValid(rawAch.completed, (id) => Boolean(getAchievementDef(id)));
+    const claimedAch = uniqueValid(rawAch.claimed, (id) => Boolean(getAchievementDef(id)));
+
+    const processedMatchIds = uniqueValid(src.processedMatchIds).slice(-MAX_PROCESSED_MATCHES);
+
     return {
       version: SCHEMA_VERSION,
-      wins: Number.isFinite(src.wins) ? src.wins : 0,
-      losses: Number.isFinite(src.losses) ? src.losses : 0,
-      trophies: Number.isFinite(src.trophies) ? src.trophies : 0,
-      coins: Number.isFinite(src.coins) ? src.coins : 250,
-      xp: Number.isFinite(src.xp) ? src.xp : 35,
+      wins: Number.isFinite(src.wins) && src.wins >= 0 ? Math.floor(src.wins) : 0,
+      losses: Number.isFinite(src.losses) && src.losses >= 0 ? Math.floor(src.losses) : 0,
+      trophies: Number.isFinite(src.trophies) && src.trophies >= 0 ? Math.floor(src.trophies) : 0,
+      coins: Number.isFinite(src.coins) && src.coins >= 0 ? Math.floor(src.coins) : 250,
+      xp: Number.isFinite(src.xp) && src.xp >= 0 ? Math.floor(src.xp) : 35,
       lastClaimDate: typeof src.lastClaimDate === 'string' ? src.lastClaimDate : '',
       ownedPaddles,
       equippedPaddle,
-      // Phase 4.1: Modular Character Appearance (independent of gameplay stats!)
-      character: sanitizeCustomization(src.character),
-      useCustomAppearance: Boolean(src.useCustomAppearance),
-      // Phase 4.2: Paddle Equipment (Type = gameplay trade-offs, Skin = cosmetics only)
+      character,
+      useCustomAppearance,
       equipment,
+      inventory: { paddleSkins, outfits, hairstyles, accessories },
+      matchStats,
+      achievements: { completed: completedAch, claimed: claimedAch },
+      processedMatchIds,
     };
   }
 
@@ -97,32 +145,45 @@ export class ProfileManager {
     return this.getEquipment();
   }
 
-  recordMatch(won, rewards) {
-    if (won) this.data.wins++;
-    else this.data.losses++;
-    this.data.coins += rewards.coins;
-    this.data.trophies += rewards.trophies;
-    this.data.xp += rewards.xp;
-    this.save();
+  hasProcessedMatch(matchId) {
+    return Boolean(matchId) && this.data.processedMatchIds.includes(matchId);
   }
 
-  canClaimDaily() {
-    const today = new Date().toISOString().slice(0, 10);
+  markMatchProcessed(matchId) {
+    if (!matchId || this.data.processedMatchIds.includes(matchId)) return;
+    this.data.processedMatchIds.push(matchId);
+    if (this.data.processedMatchIds.length > MAX_PROCESSED_MATCHES) {
+      this.data.processedMatchIds = this.data.processedMatchIds.slice(-MAX_PROCESSED_MATCHES);
+    }
+  }
+
+  ownsCosmetic(category, itemId) {
+    const normalized = category === 'paddleSkins' && itemId === 'default' ? 'classic' : itemId;
+    const list = this.data.inventory?.[category];
+    return Array.isArray(list) && list.includes(normalized);
+  }
+
+  addCosmetic(category, itemId) {
+    const normalized = category === 'paddleSkins' && itemId === 'default' ? 'classic' : itemId;
+    if (!this.data.inventory[category]) this.data.inventory[category] = [];
+    if (!this.data.inventory[category].includes(normalized)) {
+      this.data.inventory[category].push(normalized);
+    }
+    // Mirror legacy paddle skins into ownedPaddles for backward compatibility
+    if (category === 'paddleSkins' && !this.data.ownedPaddles.includes(normalized)) {
+      this.data.ownedPaddles.push(normalized);
+    }
+  }
+
+  canClaimDaily(date = new Date()) {
+    const today = ProgressionManager.getLocalDateKey(date);
     return this.data.lastClaimDate !== today;
   }
 
-  claimDaily() {
-    if (!this.canClaimDaily()) return false;
-    this.data.lastClaimDate = new Date().toISOString().slice(0, 10);
-    this.data.coins += 100;
-    this.data.trophies += 15;
-    this.data.xp += 25;
-    this.save();
-    return true;
-  }
-
+  // Legacy helpers preserved for compatibility (delegate skin equip safely)
   ownsPaddle(paddleId) {
-    return this.data.ownedPaddles.includes(paddleId);
+    const skinId = paddleId === 'default' ? 'classic' : paddleId;
+    return this.ownsCosmetic('paddleSkins', skinId) || this.data.ownedPaddles.includes(paddleId);
   }
 
   equipPaddle(paddleId) {
@@ -134,22 +195,5 @@ export class ProfileManager {
     });
     this.save();
     return true;
-  }
-
-  buyAndEquipPaddle(paddle) {
-    if (this.ownsPaddle(paddle.id)) {
-      this.equipPaddle(paddle.id);
-      return 'equipped';
-    }
-    if (this.data.coins < paddle.price) return 'insufficient';
-    this.data.coins -= paddle.price;
-    this.data.ownedPaddles.push(paddle.id);
-    this.data.equippedPaddle = paddle.id;
-    this.data.equipment = sanitizeEquipment({
-      ...this.data.equipment,
-      paddleSkin: paddle.id === 'default' ? 'classic' : paddle.id,
-    });
-    this.save();
-    return 'purchased';
   }
 }

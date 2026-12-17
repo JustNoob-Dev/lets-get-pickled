@@ -1,11 +1,8 @@
 import { COURTS, TOURNAMENT_ROUNDS } from '../constants.js';
-import { ProgressionManager } from '../systems/ProgressionManager.js';
 
 export class GameHUD {
-  constructor({ profile, getContext, onMatchRecorded }) {
-    this.profile = profile;
+  constructor({ getContext }) {
     this.getContext = getContext;
-    this.onMatchRecorded = onMatchRecorded;
     this.speedHideTimer = null;
 
     this.hudEl = document.getElementById('hud');
@@ -91,13 +88,21 @@ export class GameHUD {
   setKitchenWarning(active) { this.kitchenWarning.classList.toggle('visible', active); }
   setPaused(isPaused) { this.pauseOverlay.classList.toggle('hidden', !isPaused); }
 
-  showGameOver({ won, youScore, oppScore, maxRally, perfectHits, smashes }) {
+  // Strictly read-only display of match results and pre-calculated rewardSummary from RewardManager
+  showGameOver({ won, youScore, oppScore, maxRally, perfectHits, smashes, rewardSummary }) {
     const { tournamentRoundIdx, selectedCourtId, displayName } = this.getContext();
     const tourneyStage = tournamentRoundIdx >= 0 ? TOURNAMENT_ROUNDS[tournamentRoundIdx] : null;
-    const rewards = ProgressionManager.calculateMatchRewards({ won, tourneyStage, courtId: selectedCourtId });
-
-    this.profile.recordMatch(won, rewards);
-    if (this.onMatchRecorded) this.onMatchRecorded();
+    const rewards = rewardSummary || {
+      xpEarned: 0,
+      coinsEarned: 0,
+      trophiesEarned: 0,
+      levelAfter: 1,
+      levelUps: 0,
+      levelUpCoins: 0,
+      rallyBonusEarned: false,
+      unlockedAchievements: [],
+      levelInfo: { level: 1, xpInLevel: 0, xpForNextLevel: 100, progressPercent: 0 },
+    };
 
     const rematchBtn = document.getElementById('btn-rematch');
     const isNextTourney = won && tourneyStage && tournamentRoundIdx < TOURNAMENT_ROUNDS.length - 1;
@@ -113,10 +118,10 @@ export class GameHUD {
       : 'GOOD GAME!';
     document.getElementById('go-score').textContent = `${youScore} — ${oppScore}`;
     document.getElementById('go-subtitle').textContent = isNextTourney
-      ? `Advancing to ${TOURNAMENT_ROUNDS[tournamentRoundIdx + 1].title}! (+${rewards.coins} 🪙, +${rewards.trophies} 🏆)`
+      ? `Advancing to ${TOURNAMENT_ROUNDS[tournamentRoundIdx + 1].title}!`
       : won
-      ? `${COURTS[selectedCourtId].victorySub} (+${rewards.coins} 🪙, +${rewards.trophies} 🏆)`
-      : `Keep practicing your dinks & smashes! (+${rewards.coins} 🪙)`;
+      ? COURTS[selectedCourtId].victorySub
+      : 'Keep practicing your dinks & smashes!';
 
     rematchBtn.textContent = isNextTourney
       ? `NEXT: ${TOURNAMENT_ROUNDS[tournamentRoundIdx + 1].title} ➡️`
@@ -127,6 +132,37 @@ export class GameHUD {
       <div class="go-stat-box"><div class="go-stat-val">${perfectHits}</div><div class="go-stat-lbl">PERFECT HITS</div></div>
       <div class="go-stat-box"><div class="go-stat-val">${smashes}</div><div class="go-stat-lbl">SMASHES</div></div>
     `;
+
+    const rewardsEl = document.getElementById('go-rewards');
+    if (rewardsEl) {
+      const li = rewards.levelInfo;
+      const lvlBadge = rewards.levelUps > 0
+        ? `<div class="go-levelup-banner">🎉 LEVEL UP! Level ${rewards.levelAfter} (+${rewards.levelUpCoins} 🪙)</div>`
+        : '';
+      const rallyNote = rewards.rallyBonusEarned
+        ? `<span class="go-reward-pill pill-sky">🔥 Rally Bonus</span>`
+        : '';
+      const achHtml = rewards.unlockedAchievements && rewards.unlockedAchievements.length > 0
+        ? `<div class="go-ach-list">${rewards.unlockedAchievements.map((a) => `<div class="go-ach-item">🏅 <strong>${a.name}</strong> (+${a.reward.xp} XP, +${a.reward.coins} 🪙)</div>`).join('')}</div>`
+        : '';
+
+      rewardsEl.innerHTML = `
+        ${lvlBadge}
+        <div class="go-reward-pills">
+          <span class="go-reward-pill pill-xp">⭐ +${rewards.xpEarned} XP</span>
+          <span class="go-reward-pill pill-coin">🪙 +${rewards.coinsEarned}</span>
+          ${rewards.trophiesEarned > 0 ? `<span class="go-reward-pill pill-trophy">🏆 +${rewards.trophiesEarned}</span>` : ''}
+          ${rallyNote}
+        </div>
+        <div class="go-xp-row">
+          <span class="go-xp-lvl">Lvl ${li.level}</span>
+          <div class="go-xp-track"><div class="go-xp-fill" style="width:${li.progressPercent}%"></div></div>
+          <span class="go-xp-num">${li.xpInLevel}/${li.xpForNextLevel} XP</span>
+        </div>
+        ${achHtml}
+      `;
+    }
+
     this.gameoverOverlay.classList.remove('hidden');
   }
 }

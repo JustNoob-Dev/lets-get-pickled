@@ -170,6 +170,14 @@
               <span>🎖️ Rank:</span>
               <strong id="stat-rank" class="rank-gold">Rookie</strong>
             </div>
+            <div class="stat-meta-row">
+              <span>📊 Record:</span>
+              <strong id="stat-record">0W - 0L</strong>
+            </div>
+            <div class="stat-meta-row">
+              <span>🏅 Awards:</span>
+              <strong id="stat-awards">0 / 12</strong>
+            </div>
           </div>
 
           <div class="stats-bars">
@@ -224,8 +232,13 @@
           </button>
 
           <button class="action-btn-blue" id="btn-open-shop">
-            <span class="ab-icon">🏓</span>
-            <span>PADDLE SHOP</span>
+            <span class="ab-icon">🛍️</span>
+            <span>COSMETIC SHOP</span>
+          </button>
+
+          <button class="action-btn-blue" id="btn-open-achievements">
+            <span class="ab-icon">🏅</span>
+            <span>ACHIEVEMENTS</span>
           </button>
 
           <button class="action-btn-blue" id="btn-how">
@@ -246,8 +259,12 @@
           <span>LOCKER ROOM</span>
         </button>
         <button class="nav-tab" id="nav-shop">
-          <span class="nav-ic">🏓</span>
-          <span>PADDLE SHOP</span>
+          <span class="nav-ic">🛍️</span>
+          <span>SHOP</span>
+        </button>
+        <button class="nav-tab" id="nav-achievements">
+          <span class="nav-ic">🏅</span>
+          <span>AWARDS</span>
         </button>
         <button class="nav-tab" id="nav-courts">
           <span class="nav-ic">🏟️</span>
@@ -259,6 +276,7 @@
           <span class="claim-badge" id="claim-badge">CLAIM</span>
         </button>
       </nav>
+      <div id="lobby-toast" class="lobby-toast hidden"></div>
     </div>
 
     <!-- LOCKER ROOM MODAL (CHARACTER CUSTOMIZER + 8 FIERCE CHIBIS + CUSTOM NAME!) -->
@@ -335,13 +353,31 @@
       </div>
     </div>
 
-    <!-- PADDLE SHOP MODAL -->
+    <!-- COSMETIC UNLOCK SHOP MODAL -->
     <div id="shop-overlay" class="overlay modal-overlay hidden">
       <div class="modal-card modal-wide">
-        <div class="card-ribbon">PADDLE SHOP</div>
-        <div class="shop-balance">🪙 YOUR COINS: <strong id="shop-coins">250</strong></div>
-        <div class="roster-grid-8" id="shop-grid"></div>
+        <div class="card-ribbon">COSMETIC SHOP</div>
+        <div class="shop-balance">
+          🪙 COINS: <strong id="shop-coins">250</strong> · ⭐ <strong id="shop-level">Lvl 1</strong>
+        </div>
+        <div class="shop-cat-tabs" id="shop-cat-tabs">
+          <button class="shop-cat-tab active" data-cat="paddleSkins">🏓 Skins</button>
+          <button class="shop-cat-tab" data-cat="outfits">👕 Outfits</button>
+          <button class="shop-cat-tab" data-cat="hairstyles">💇 Hair</button>
+          <button class="shop-cat-tab" data-cat="accessories">🧢 Acc</button>
+        </div>
+        <div class="roster-grid-8 shop-scroll" id="shop-grid"></div>
         <button id="btn-shop-close" class="btn-primary">DONE!</button>
+      </div>
+    </div>
+
+    <!-- PROGRESSION & ACHIEVEMENTS MODAL -->
+    <div id="achievements-overlay" class="overlay modal-overlay hidden">
+      <div class="modal-card modal-wide">
+        <div class="card-ribbon">PROGRESSION & AWARDS</div>
+        <div class="prog-summary-card" id="prog-summary-card"></div>
+        <div class="achievements-list" id="achievements-list"></div>
+        <button id="btn-achievements-close" class="btn-primary">CLOSE</button>
       </div>
     </div>
 
@@ -467,6 +503,7 @@
         <p class="go-score" id="go-score">7 — 4</p>
         <p class="modal-sub" id="go-subtitle">Champion of Brgy. Molino II Covered Court!</p>
         <div class="go-stats" id="go-stats"></div>
+        <div class="go-rewards" id="go-rewards"></div>
         <div class="modal-stack">
           <button id="btn-rematch" class="btn-primary">REMATCH</button>
           <button id="btn-go-menu" class="btn-gloss btn-orange">BACK TO LOBBY</button>
