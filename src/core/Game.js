@@ -17,6 +17,7 @@ import { PlayerController } from '../gameplay/player/PlayerController.js';
 import { OpponentAI } from '../ai/OpponentAI.js';
 import { VFXManager } from '../world/VFXManager.js';
 import { SpriteEffects } from '../world/effects.js';
+import { AuraManager } from '../world/AuraManager.js';
 
 export class Game {
   constructor(sceneManager, sound, hud) {
@@ -32,6 +33,7 @@ export class Game {
     this.selectedOppId = 'jobert';  // Selectable CPU Opponent!
     this.selectedPaddleId = 'default';
     this.equipment = { ...DEFAULT_EQUIPMENT }; // Phase 4.2: independent paddle type + cosmetic skin
+    this.equippedAuraId = null; // Phase 4.5: action-only cosmetic full-body aura
     this.customAppearance = null; // null = use Roster preset; object = modular custom look!
     this.customPlayerName = '';
 
@@ -63,6 +65,7 @@ export class Game {
     this.ai = new OpponentAI();
     this.vfx = new VFXManager(sceneManager.scene);
     this.effects = new SpriteEffects(sceneManager.scene);
+    this.auraManager = new AuraManager(sceneManager.scene, this.vfx);
     this.trailSpawnTimer = 0;
 
     // Entities
@@ -81,6 +84,7 @@ export class Game {
   }
 
   setupRoster(isMenuPreview = false) {
+    if (this.auraManager) this.auraManager.disposeAll();
     this.players.forEach((p) => {
       this.sceneManager.scene.remove(p.visual.root);
       disposeSprite(p.visual.root);
@@ -128,6 +132,11 @@ export class Game {
       this.players.push(makeActor(oppChosen, 'opp', 'opp1', 0));
     }
 
+    const humanActor = this.getHuman();
+    if (humanActor && this.auraManager) {
+      this.auraManager.setEquippedAura(humanActor, this.equippedAuraId);
+    }
+
     this._positionForServe();
     if (isMenuPreview) {
       this.sceneManager.setPedestalVisible(true);
@@ -153,8 +162,18 @@ export class Game {
     }
   }
 
+  setPreviewAura(auraId) {
+    const human = this.getHuman();
+    if (human && this.auraManager) this.auraManager.setPreviewAura(human, auraId);
+  }
+
+  clearPreviewAura() {
+    if (this.auraManager) this.auraManager.clearAllPreviews();
+  }
+
   startMatch() {
     this.sound.init();
+    this.clearPreviewAura();
     this.sound.setAmbienceState(true, this.sceneManager.getTimeOfDay(), false);
     this.currentMatchId = `match_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
     this.matchPowerShots = 0;
@@ -404,6 +423,10 @@ export class Game {
     this.hud.showSpeed(kmh);
     this.vfx.emitPaddleImpact(b.pos, shotType === 'ulti' ? 'ulti' : finalType, isPerfect);
     this.effects.emitHitImpact(b.pos, shotType === 'ulti' ? 'ulti' : finalType);
+    if (this.auraManager) {
+      const auraAction = shotType === 'ulti' ? 'ulti' : isPerfect ? 'perfect' : finalType;
+      this.auraManager.activateAura(human, auraAction);
+    }
     if (finalType === 'smash' || shotType === 'ulti') {
       this.vfx.emitFootDust(human.pos.x, human.pos.z, 0xffd23f);
       this.effects.emitDustPuff(human.pos.x, human.pos.z);
@@ -486,7 +509,11 @@ export class Game {
         this.sound.playCrowdCheer(this.score.rallyCount >= 6 ? 0.85 : 0.55);
       }
     }
-    if (res.wonByYou) this.sceneManager.triggerCrowdCheer(1.3);
+    if (res.wonByYou) {
+      this.sceneManager.triggerCrowdCheer(1.3);
+      const hero = this.getHuman();
+      if (hero && this.auraManager) this.auraManager.activateAura(hero, 'victory');
+    }
     this.effects.triggerPointFlash(res.wonByYou);
 
     // Trigger brief win/lose character reactions & fiesta celebration burst!
@@ -708,6 +735,7 @@ export class Game {
       if (human) {
         this.vfx.emitFootDust(human.pos.x, human.pos.z);
         this.effects.emitDustPuff(human.pos.x, human.pos.z);
+        if (this.auraManager) this.auraManager.activateAura(human, 'dash');
       }
     }
   }
@@ -750,6 +778,7 @@ export class Game {
     this.sceneManager.updateEnvironment(clampedDt, this.elapsed);
     this.vfx.update(clampedDt);
     this.effects.update(clampedDt);
+    if (this.auraManager) this.auraManager.update(clampedDt, this.elapsed);
     if (this.ball.active) {
       this.trailSpawnTimer -= clampedDt;
       if (this.trailSpawnTimer <= 0) {

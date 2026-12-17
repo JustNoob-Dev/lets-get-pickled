@@ -2,6 +2,7 @@ import { SaveManager } from './SaveManager.js';
 import { DEFAULT_CUSTOMIZATION, sanitizeCustomization } from '../characters/CustomizationCatalog.js';
 import { DEFAULT_EQUIPMENT, sanitizeEquipment } from '../equipment/PaddleCatalog.js';
 import { STARTER_INVENTORY, getUnlockItem } from './UnlockCatalog.js';
+import { STARTER_AURAS, sanitizeAuraId } from '../equipment/AuraCatalog.js';
 import { getAchievementDef } from './AchievementCatalog.js';
 import { ProgressionManager } from './ProgressionManager.js';
 
@@ -61,6 +62,12 @@ export class ProfileManager {
       [...STARTER_INVENTORY.accessories, ...character.accessories, ...(rawInv.accessories || [])],
       (id) => Boolean(getUnlockItem('accessories', id))
     );
+    // Phase 4.5: Backward-compatible cosmetic Auras (ownedAuras + equippedAura)
+    const equippedAura = sanitizeAuraId(src.equippedAura);
+    const ownedAuras = uniqueValid(
+      [...STARTER_AURAS, ...(Array.isArray(src.ownedAuras) ? src.ownedAuras : []), ...(rawInv.auras || []), ...(equippedAura ? [equippedAura] : [])],
+      (id) => Boolean(sanitizeAuraId(id))
+    );
 
     const rawStats = src.matchStats && typeof src.matchStats === 'object' ? src.matchStats : {};
     const matchStats = {
@@ -101,7 +108,9 @@ export class ProfileManager {
       character,
       useCustomAppearance,
       equipment,
-      inventory: { paddleSkins, outfits, hairstyles, accessories },
+      inventory: { paddleSkins, outfits, hairstyles, accessories, auras: ownedAuras },
+      ownedAuras,
+      equippedAura,
       matchStats,
       achievements: { completed: completedAch, claimed: claimedAch },
       processedMatchIds,
@@ -181,10 +190,37 @@ export class ProfileManager {
     if (!this.data.inventory[category].includes(normalized)) {
       this.data.inventory[category].push(normalized);
     }
-    // Mirror legacy paddle skins into ownedPaddles for backward compatibility
+    // Mirror legacy paddle skins into ownedPaddles & auras into ownedAuras
     if (category === 'paddleSkins' && !this.data.ownedPaddles.includes(normalized)) {
       this.data.ownedPaddles.push(normalized);
     }
+    if (category === 'auras' && !this.data.ownedAuras.includes(normalized)) {
+      this.data.ownedAuras.push(normalized);
+    }
+  }
+
+  ownsAura(auraId) {
+    const clean = sanitizeAuraId(auraId);
+    if (!clean) return false;
+    return this.ownsCosmetic('auras', clean) || (Array.isArray(this.data.ownedAuras) && this.data.ownedAuras.includes(clean));
+  }
+
+  getEquippedAura() {
+    const clean = sanitizeAuraId(this.data.equippedAura);
+    return clean && this.ownsAura(clean) ? clean : null;
+  }
+
+  setEquippedAura(auraId) {
+    if (!auraId) {
+      this.data.equippedAura = null;
+      this.save();
+      return null;
+    }
+    const clean = sanitizeAuraId(auraId);
+    if (!clean || !this.ownsAura(clean)) return this.getEquippedAura();
+    this.data.equippedAura = clean;
+    this.save();
+    return clean;
   }
 
   canClaimDaily(date = new Date()) {

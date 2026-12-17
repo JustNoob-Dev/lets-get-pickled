@@ -3,11 +3,13 @@
 // Competitive fairness rule: All 4 Paddle Types are ALWAYS unlocked from Level 1!
 
 import { PADDLE_SKINS } from '../equipment/PaddleCatalog.js';
+import { AURA_CATALOG, STARTER_AURAS } from '../equipment/AuraCatalog.js';
 import { OUTFITS, HAIRSTYLES, ACCESSORIES } from '../characters/CustomizationCatalog.js';
 import { PADDLE_SHOP } from '../constants.js';
 
 export const UNLOCK_CATEGORIES = [
   { id: 'paddleSkins', label: 'Paddle Skins', icon: '🏓' },
+  { id: 'auras', label: 'Auras', icon: '✨' },
   { id: 'outfits', label: 'Outfits', icon: '👕' },
   { id: 'hairstyles', label: 'Hairstyles', icon: '💇' },
   { id: 'accessories', label: 'Accessories', icon: '🧢' },
@@ -15,6 +17,7 @@ export const UNLOCK_CATEGORIES = [
 
 export const STARTER_INVENTORY = {
   paddleSkins: ['classic'],
+  auras: [...STARTER_AURAS],
   outfits: ['classic_barangay'],
   hairstyles: ['short_hair', 'spiky', 'ponytail'],
   accessories: ['headband'],
@@ -121,6 +124,21 @@ function buildCatalog() {
       previewBg: '#' + a.color.toString(16).padStart(6, '0'),
       desc: 'Character accessory',
       ...rule,
+    });
+  });
+
+  AURA_CATALOG.forEach((aura) => {
+    items.push({
+      category: 'auras',
+      id: aura.id,
+      name: aura.name,
+      icon: aura.icon,
+      previewBg: aura.swatch,
+      desc: `${aura.rarity} · ${aura.desc}`,
+      price: aura.price,
+      minLevel: aura.minLevel,
+      orAchievement: aura.orAchievement,
+      starter: aura.starter,
     });
   });
 

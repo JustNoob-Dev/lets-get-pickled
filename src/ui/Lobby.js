@@ -11,6 +11,7 @@ import {
   DEFAULT_CUSTOMIZATION,
 } from '../characters/CustomizationCatalog.js';
 import { PADDLE_TYPES, PADDLE_SKINS } from '../equipment/PaddleCatalog.js';
+import { AURA_CATALOG } from '../equipment/AuraCatalog.js';
 
 export class Lobby {
   constructor({ game, profile, rewardManager, unlockManager, onboarding, sound, sceneManager, menuManager, getCourtId, onCourtChange }) {
@@ -70,12 +71,16 @@ export class Lobby {
     this.draftCustom = this.profile.getCharacterCustomization();
     this.draftUseCustom = this.profile.data.useCustomAppearance;
     this.draftEquipment = this.profile.getEquipment();
+    this.draftAura = this.profile.getEquippedAura();
     this.tabCustomize = document.getElementById('tab-customize');
     this.tabEquipment = document.getElementById('tab-equipment');
+    this.tabAura = document.getElementById('tab-aura');
     this.tabRoster = document.getElementById('tab-roster');
     this.panelCustomize = document.getElementById('panel-customize');
     this.panelEquipment = document.getElementById('panel-equipment');
+    this.panelAura = document.getElementById('panel-aura');
     this.panelRoster = document.getElementById('panel-roster');
+    this.auraGrid = document.getElementById('aura-grid');
     this.custBaseGroup = document.getElementById('cust-base-group');
     this.custOutfitLabel = document.getElementById('cust-outfit-label');
     this.custHairLabel = document.getElementById('cust-hair-label');
@@ -104,6 +109,7 @@ export class Lobby {
     });
     this.renderCustomizer();
     this.renderEquipment();
+    this.renderAuras();
     this.renderRoster();
     this.renderStageSelect();
     this.renderShop();
@@ -319,9 +325,68 @@ export class Lobby {
     });
   }
 
+  renderAuras() {
+    if (!this.auraGrid) return;
+    this.auraGrid.innerHTML = '';
+
+    // None / Unequip card
+    const noneBtn = document.createElement('button');
+    noneBtn.className = `aura-card ${!this.draftAura ? 'active' : ''}`;
+    noneBtn.dataset.auraId = 'none';
+    noneBtn.innerHTML = `
+      <span class="aura-swatch" style="background:linear-gradient(135deg,#475569,#1e293b)">🚫</span>
+      <div class="aura-info">
+        <div class="aura-name">None (Unequip)</div>
+        <div class="aura-meta">No action aura</div>
+      </div>
+      ${!this.draftAura ? '<span class="equip-badge">EQUIPPED</span>' : ''}
+    `;
+    noneBtn.addEventListener('click', () => {
+      this.draftAura = null;
+      this.game.clearPreviewAura();
+      this.renderAuras();
+      this.sound.playUIClick();
+    });
+    this.auraGrid.appendChild(noneBtn);
+
+    AURA_CATALOG.forEach((aura) => {
+      const status = this.unlockManager.getItemStatus('auras', aura.id);
+      const owned = status.owned;
+      const equipped = owned && this.draftAura === aura.id;
+
+      const card = document.createElement('button');
+      card.className = `aura-card ${equipped ? 'active' : ''} ${owned ? '' : 'locked-item'}`;
+      card.dataset.auraId = aura.id;
+      card.innerHTML = `
+        <span class="aura-swatch" style="background:${aura.swatch}">${aura.icon}</span>
+        <div class="aura-info">
+          <div class="aura-name">${owned ? aura.name : `🔒 ${aura.name}`}</div>
+          <div class="aura-meta"><span class="rarity-tag r-${aura.rarity.toLowerCase()}">${aura.rarity}</span> ${owned ? aura.desc : status.requirementText}</div>
+        </div>
+        ${equipped ? '<span class="equip-badge">EQUIPPED</span>' : !owned ? `<span class="shop-price-pill locked">🪙 ${aura.price}</span>` : ''}
+      `;
+      card.addEventListener('click', () => {
+        // Temporary live preview even for locked auras (never alters gameplay!)
+        this.game.setPreviewAura(aura.id);
+        if (!owned) {
+          this.sound.playNetHit(false);
+          this.showToast(`Previewing ${aura.name} — unlock in Shop (${status.requirementText}, ${aura.price} 🪙)`);
+          return;
+        }
+        this.draftAura = aura.id;
+        this.renderAuras();
+        this.sound.playUIClick();
+      });
+      this.auraGrid.appendChild(card);
+    });
+  }
+
   _isItemEquipped(category, itemId) {
     if (category === 'paddleSkins') {
       return this.profile.getEquipment().paddleSkin === itemId;
+    }
+    if (category === 'auras') {
+      return this.profile.getEquippedAura() === itemId;
     }
     const cust = this.profile.getCharacterCustomization();
     if (category === 'outfits') return cust.outfit === itemId;
@@ -336,6 +401,10 @@ export class Lobby {
       this.profile.setPaddleSkin(itemId);
       this.draftEquipment = this.profile.getEquipment();
       this.game.equipment = this.profile.getEquipment();
+    } else if (category === 'auras') {
+      this.profile.setEquippedAura(itemId);
+      this.draftAura = this.profile.getEquippedAura();
+      this.game.equippedAuraId = this.draftAura;
     } else {
       const cust = this.profile.getCharacterCustomization();
       if (category === 'outfits') cust.outfit = itemId;
@@ -351,6 +420,7 @@ export class Lobby {
     this.game.setupRoster(true);
     this.renderCustomizer();
     this.renderEquipment();
+    this.renderAuras();
     this.renderShop();
     this.refresh();
   }
@@ -501,8 +571,10 @@ export class Lobby {
       this.draftCustom = this.profile.getCharacterCustomization();
       this.draftUseCustom = this.profile.data.useCustomAppearance;
       this.draftEquipment = this.profile.getEquipment();
+      this.draftAura = this.profile.getEquippedAura();
       this.renderCustomizer();
       this.renderEquipment();
+      this.renderAuras();
       this.menuManager.open('locker');
     };
     const openShop = () => { this.renderShop(); this.menuManager.open('shop'); };
@@ -510,20 +582,31 @@ export class Lobby {
     const openCourts = () => this.menuManager.open('courts');
     const openSettings = () => this.menuManager.open('settings');
     const openHow = () => this.menuManager.open('how');
-    const closeAll = () => this.menuManager.closeAll();
+    const closeAll = () => {
+      this.game.clearPreviewAura();
+      this.menuManager.closeAll();
+    };
 
-    // Locker Room Tabs (Characters vs Equipment)
+    // Locker Room Tabs (Characters vs Equipment vs Aura)
     const setLockerTab = (mode) => {
       this.tabCustomize?.classList.toggle('active', mode === 'customize');
       this.tabEquipment?.classList.toggle('active', mode === 'equipment');
+      this.tabAura?.classList.toggle('active', mode === 'aura');
       this.tabRoster?.classList.toggle('active', mode === 'roster');
       this.panelCustomize?.classList.toggle('hidden', mode !== 'customize');
       this.panelEquipment?.classList.toggle('hidden', mode !== 'equipment');
+      this.panelAura?.classList.toggle('hidden', mode !== 'aura');
       this.panelRoster?.classList.toggle('hidden', mode !== 'roster');
+      if (mode === 'aura') {
+        this.game.setPreviewAura(this.draftAura);
+      } else {
+        this.game.clearPreviewAura();
+      }
       this.sound.playUIClick();
     };
     this.tabCustomize?.addEventListener('click', () => setLockerTab('customize'));
     this.tabEquipment?.addEventListener('click', () => setLockerTab('equipment'));
+    this.tabAura?.addEventListener('click', () => setLockerTab('aura'));
     this.tabRoster?.addEventListener('click', () => setLockerTab('roster'));
 
     // Outfit & Hair Prev/Next Cycle Controls (optional — preserved safely if customizer exists)
@@ -567,8 +650,10 @@ export class Lobby {
     document.getElementById('btn-locker-close').addEventListener('click', () => {
       this.profile.setCharacterCustomization(this.draftCustom, this.draftUseCustom);
       this.profile.setEquipment(this.draftEquipment);
+      this.profile.setEquippedAura(this.draftAura);
       this.game.customAppearance = this.draftUseCustom ? this.profile.getCharacterCustomization() : null;
       this.game.equipment = this.profile.getEquipment();
+      this.game.equippedAuraId = this.profile.getEquippedAura();
       this.game.setupRoster(true);
       this.refresh();
       closeAll();
