@@ -177,7 +177,8 @@ export class ProfileManager {
 
   canClaimDaily(date = new Date()) {
     const today = ProgressionManager.getLocalDateKey(date);
-    return this.data.lastClaimDate !== today;
+    const last = this.data.lastClaimDate;
+    return !(typeof last === 'string' && last.length === 10 && last >= today);
   }
 
   // Legacy helpers preserved for compatibility (delegate skin equip safely)

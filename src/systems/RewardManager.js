@@ -70,10 +70,11 @@ export class RewardManager {
     tourneyRoundIdx = -1,
     courtId = 'molino2',
   }) {
-    if (!matchId || this.profile.hasProcessedMatch(matchId)) {
+    const cleanMatchId = typeof matchId === 'string' ? matchId.trim() : '';
+    if (!cleanMatchId || this.profile.hasProcessedMatch(cleanMatchId)) {
       return {
         alreadyProcessed: true,
-        matchId,
+        matchId: cleanMatchId,
         xpEarned: 0,
         coinsEarned: 0,
         trophiesEarned: 0,
@@ -92,7 +93,7 @@ export class RewardManager {
     const levelBefore = ProgressionManager.getLevel(d.xp);
 
     // 1. Mark match processed immediately (persisted at end of atomic update)
-    this.profile.markMatchProcessed(matchId);
+    this.profile.markMatchProcessed(cleanMatchId);
 
     // 2. Update confirmed match stats (win streak resets on loss!)
     if (won) {
@@ -166,7 +167,7 @@ export class RewardManager {
 
     return {
       alreadyProcessed: false,
-      matchId,
+      matchId: cleanMatchId,
       xpEarned,
       coinsEarned,
       trophiesEarned,
@@ -180,13 +181,14 @@ export class RewardManager {
     };
   }
 
-  // Local calendar date daily reward (strictly once per local calendar day)
+  // Local calendar date daily reward (strictly once per local calendar day, resistant to clock rollback)
   claimDailyReward(date = new Date()) {
     const todayKey = ProgressionManager.getLocalDateKey(date);
-    if (this.profile.data.lastClaimDate === todayKey) {
+    const last = this.profile.data.lastClaimDate;
+    if (typeof last === 'string' && last.length === 10 && last >= todayKey) {
       return {
         claimed: false,
-        reason: 'already_claimed',
+        reason: last > todayKey ? 'clock_rollback' : 'already_claimed',
         todayKey,
         levelInfo: ProgressionManager.getLevelInfo(this.profile.data.xp),
       };
