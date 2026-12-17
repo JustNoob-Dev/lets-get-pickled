@@ -53,7 +53,6 @@ export class CharacterSelect {
       const badges = [
         isP1 ? '<span class="cs-tag tag-p1">P1</span>' : '',
         isCpu ? '<span class="cs-tag tag-cpu">CPU</span>' : '',
-        char.spriteSheet ? '<span class="cs-tag tag-2d">2.5D</span>' : '',
       ].join('');
 
       tile.innerHTML = `

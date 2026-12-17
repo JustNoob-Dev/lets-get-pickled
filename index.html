@@ -283,50 +283,18 @@
         <div class="card-ribbon">LOCKER ROOM</div>
 
         <div class="locker-tabs">
-          <button id="tab-customize" class="locker-tab active">🎨 CUSTOMIZE</button>
+          <button id="tab-roster" class="locker-tab active">👥 CHARACTERS (15)</button>
           <button id="tab-equipment" class="locker-tab">🏓 EQUIPMENT</button>
-          <button id="tab-roster" class="locker-tab">👥 ROSTER (16)</button>
         </div>
 
         <div class="name-input-row">
           <label for="player-name-input">YOUR NAME</label>
-          <input id="player-name-input" type="text" maxlength="16" placeholder="e.g. Kuya Jobert" autocomplete="off" />
+          <input id="player-name-input" type="text" maxlength="16" placeholder="e.g. Visor Guy" autocomplete="off" />
         </div>
 
-        <!-- PANEL 1: MODULAR CHARACTER CUSTOMIZER -->
-        <div id="panel-customize" class="customize-panel">
-          <div class="cust-row">
-            <span class="cust-lbl">BASE</span>
-            <div class="cust-pills" id="cust-base-group"></div>
-          </div>
-
-          <div class="cust-row">
-            <span class="cust-lbl">OUTFIT</span>
-            <div class="cust-cycle">
-              <button id="btn-outfit-prev" class="cycle-btn">◀</button>
-              <span id="cust-outfit-label" class="cycle-val">Classic Barangay</span>
-              <button id="btn-outfit-next" class="cycle-btn">▶</button>
-            </div>
-          </div>
-
-          <div class="cust-row">
-            <span class="cust-lbl">HAIR</span>
-            <div class="cust-cycle">
-              <button id="btn-hair-prev" class="cycle-btn">◀</button>
-              <span id="cust-hair-label" class="cycle-val">Spiky</span>
-              <button id="btn-hair-next" class="cycle-btn">▶</button>
-            </div>
-          </div>
-
-          <div class="cust-acc-section">
-            <span class="cust-lbl">ACCESSORIES (TOGGLE ANY)</span>
-            <div class="cust-acc-grid" id="cust-acc-group"></div>
-          </div>
-
-          <div class="cust-actions-row">
-            <button id="btn-cust-random" class="btn-gloss btn-blue">🎲 RANDOMIZE</button>
-            <button id="btn-cust-reset" class="btn-gloss btn-orange">↺ RESET</button>
-          </div>
+        <!-- PANEL 1: UNIFIED 15-CHARACTER 2.5D SELECT GRID (P1 & CPU) -->
+        <div id="panel-roster">
+          <div class="roster-grid-8" id="roster-grid"></div>
         </div>
 
         <!-- PANEL 2: PADDLE EQUIPMENT (TYPE PLAYSTYLE + COSMETIC SKIN) -->
@@ -340,11 +308,6 @@
             <span class="cust-lbl">PADDLE SKIN (COSMETIC ONLY)</span>
             <div class="equip-skin-grid" id="equip-skin-grid"></div>
           </div>
-        </div>
-
-        <!-- PANEL 3: 8 BARANGAY LEGEND PRESETS (PLAYSTYLE + STATS) -->
-        <div id="panel-roster" class="hidden">
-          <div class="roster-grid-8" id="roster-grid"></div>
         </div>
 
         <button id="btn-locker-close" class="btn-primary">SAVE & CONFIRM</button>

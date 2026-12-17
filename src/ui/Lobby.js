@@ -489,21 +489,21 @@ export class Lobby {
     const openHow = () => this.menuManager.open('how');
     const closeAll = () => this.menuManager.closeAll();
 
-    // Locker Room Tabs (Customize vs Equipment vs Roster)
+    // Locker Room Tabs (Characters vs Equipment)
     const setLockerTab = (mode) => {
-      this.tabCustomize.classList.toggle('active', mode === 'customize');
-      this.tabEquipment.classList.toggle('active', mode === 'equipment');
-      this.tabRoster.classList.toggle('active', mode === 'roster');
-      this.panelCustomize.classList.toggle('hidden', mode !== 'customize');
-      this.panelEquipment.classList.toggle('hidden', mode !== 'equipment');
-      this.panelRoster.classList.toggle('hidden', mode !== 'roster');
+      this.tabCustomize?.classList.toggle('active', mode === 'customize');
+      this.tabEquipment?.classList.toggle('active', mode === 'equipment');
+      this.tabRoster?.classList.toggle('active', mode === 'roster');
+      this.panelCustomize?.classList.toggle('hidden', mode !== 'customize');
+      this.panelEquipment?.classList.toggle('hidden', mode !== 'equipment');
+      this.panelRoster?.classList.toggle('hidden', mode !== 'roster');
       this.sound.playUIClick();
     };
-    this.tabCustomize.addEventListener('click', () => setLockerTab('customize'));
-    this.tabEquipment.addEventListener('click', () => setLockerTab('equipment'));
-    this.tabRoster.addEventListener('click', () => setLockerTab('roster'));
+    this.tabCustomize?.addEventListener('click', () => setLockerTab('customize'));
+    this.tabEquipment?.addEventListener('click', () => setLockerTab('equipment'));
+    this.tabRoster?.addEventListener('click', () => setLockerTab('roster'));
 
-    // Outfit & Hair Prev/Next Cycle Controls (cycles owned cosmetics cleanly!)
+    // Outfit & Hair Prev/Next Cycle Controls (optional — preserved safely if customizer exists)
     const cycleOwnedList = (list, category, key, delta) => {
       const ownedList = list.filter((item) => this.unlockManager.isOwned(category, item.id));
       const pool = ownedList.length > 0 ? ownedList : [list[0]];
@@ -513,13 +513,13 @@ export class Lobby {
       this._applyPreviewCustom(true);
       this.sound.playUIClick();
     };
-    document.getElementById('btn-outfit-prev').addEventListener('click', () => cycleOwnedList(OUTFITS, 'outfits', 'outfit', -1));
-    document.getElementById('btn-outfit-next').addEventListener('click', () => cycleOwnedList(OUTFITS, 'outfits', 'outfit', 1));
-    document.getElementById('btn-hair-prev').addEventListener('click', () => cycleOwnedList(HAIRSTYLES, 'hairstyles', 'hairstyle', -1));
-    document.getElementById('btn-hair-next').addEventListener('click', () => cycleOwnedList(HAIRSTYLES, 'hairstyles', 'hairstyle', 1));
+    document.getElementById('btn-outfit-prev')?.addEventListener('click', () => cycleOwnedList(OUTFITS, 'outfits', 'outfit', -1));
+    document.getElementById('btn-outfit-next')?.addEventListener('click', () => cycleOwnedList(OUTFITS, 'outfits', 'outfit', 1));
+    document.getElementById('btn-hair-prev')?.addEventListener('click', () => cycleOwnedList(HAIRSTYLES, 'hairstyles', 'hairstyle', -1));
+    document.getElementById('btn-hair-next')?.addEventListener('click', () => cycleOwnedList(HAIRSTYLES, 'hairstyles', 'hairstyle', 1));
 
     // Randomize (owned items only) & Reset Appearance
-    document.getElementById('btn-cust-random').addEventListener('click', () => {
+    document.getElementById('btn-cust-random')?.addEventListener('click', () => {
       const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
       const ownedOutfits = OUTFITS.filter((o) => this.unlockManager.isOwned('outfits', o.id));
       const ownedHairs = HAIRSTYLES.filter((h) => this.unlockManager.isOwned('hairstyles', h.id));
@@ -533,7 +533,7 @@ export class Lobby {
       this._applyPreviewCustom(true);
       this.sound.playPaddleHit(0.55, false);
     });
-    document.getElementById('btn-cust-reset').addEventListener('click', () => {
+    document.getElementById('btn-cust-reset')?.addEventListener('click', () => {
       this.draftCustom = { ...DEFAULT_CUSTOMIZATION, accessories: [...DEFAULT_CUSTOMIZATION.accessories] };
       this._applyPreviewCustom(true);
       this.sound.playUIClick();

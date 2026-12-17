@@ -1,8 +1,7 @@
 import * as THREE from 'three';
 import { COURT, CHIBI_ROSTER, PADDLE_SHOP, CALLOUTS, pickRandom } from '../constants.js';
 import { GAME_STATE, CAMERA_MODES } from './GameState.js';
-import { createChibiCharacter, disposeChibi } from '../characters/ChibiFactory.js';
-import { createSpriteCharacter } from '../characters/SpriteCharacter.js';
+import { createSpriteCharacter, disposeSprite } from '../characters/SpriteCharacter.js';
 import {
   DEFAULT_EQUIPMENT,
   sanitizeEquipment,
@@ -81,7 +80,7 @@ export class Game {
   setupRoster(isMenuPreview = false) {
     this.players.forEach((p) => {
       this.sceneManager.scene.remove(p.visual.root);
-      disposeChibi(p.visual.root);
+      disposeSprite(p.visual.root);
     });
     this.players = [];
 
@@ -96,11 +95,8 @@ export class Game {
       const paddleSkin = getPaddleSkinDef(equipment.paddleSkin, PADDLE_SHOP);
       const paddleMods = getPaddleModifiers(equipment);
 
-      // Use 2.5D animated sprite sheet when available (unless human has custom modular outfit active)
-      const useSpriteSheet = Boolean(profile.spriteSheet) && !(isHuman && this.customAppearance);
-      const visual = useSpriteSheet
-        ? createSpriteCharacter(profile, role)
-        : createChibiCharacter(profile, role, paddleSkin, isHuman ? this.customAppearance : null);
+      // Unified 2.5D illustrated sprite-sheet character renderer for all 15 characters
+      const visual = createSpriteCharacter(profile, role);
       this.sceneManager.scene.add(visual.root);
       return {
         id: `${team}_${role}`,

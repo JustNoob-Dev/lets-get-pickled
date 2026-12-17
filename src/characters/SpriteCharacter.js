@@ -25,6 +25,17 @@ function loadSpriteTexture(url) {
   return base.clone();
 }
 
+export function disposeSprite(root) {
+  if (!root) return;
+  root.traverse((obj) => {
+    if (obj.geometry) obj.geometry.dispose();
+    if (obj.material) {
+      if (obj.material.map) obj.material.map.dispose();
+      obj.material.dispose();
+    }
+  });
+}
+
 export function createSpriteCharacter(profile, teamRole = 'player') {
   const cols = profile.spriteGrid?.cols || 4;
   const rows = profile.spriteGrid?.rows || 3;

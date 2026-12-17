@@ -544,8 +544,8 @@ html, body {
 
 .locker-tabs {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 5px;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px;
   background: #ead4a4;
   border: 2px solid #c9a66b;
   padding: 4px;
