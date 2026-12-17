@@ -42,9 +42,11 @@ export class BallController {
     this.bounceRipples = [];
     this.trailHistory = [];
     this.pos = new THREE.Vector3(0, 1.2, 5.5);
+    this.prevPos = new THREE.Vector3(0, 1.2, 5.5);
     this.vel = new THREE.Vector3(0, 0, 0);
     this.spinX = 0;
     this.spinY = 0;
+    this.squashTimer = 0;
     this.lastHitterTeam = null;
     this.lastHitterId = null;
     this.bouncesOnSide = 0;
@@ -65,15 +67,17 @@ export class BallController {
 
   placeInHand(x, y, z) {
     this.pos.set(x, y, z);
+    this.prevPos.copy(this.pos);
     this.vel.set(0, 0, 0);
     this.spinX = 0;
     this.spinY = 0;
+    this.squashTimer = 0;
     this.active = false;
     this.bouncesOnSide = 0;
     this.isServeShot = true;
     this.lastHitterTeam = null;
     this.clearTrail();
-    this.syncVisuals();
+    this.syncVisuals(0);
   }
 
   launchTo(tx, tz, flightTime, trailColor = 0x38bdf8, targetY = 0.08, spinX = 0, spinY = 0) {
@@ -83,6 +87,10 @@ export class BallController {
     this.spinY = spinY;
     this.trail.forEach((d) => d.material.color.setHex(trailColor));
     return Math.round(this.vel.length() * 3.6); // km/h
+  }
+
+  triggerBounceSquash() {
+    this.squashTimer = 0.1;
   }
 
   spawnBounceRipple(x, z, color = 0xeaff00) {
@@ -103,6 +111,8 @@ export class BallController {
       const t = r.age / r.maxAge;
       if (t >= 1) {
         this.scene.remove(r.mesh);
+        r.mesh.geometry.dispose();
+        r.mesh.material.dispose();
         this.bounceRipples.splice(i, 1);
       } else {
         const s = 1 + t * 3.2;
@@ -112,11 +122,25 @@ export class BallController {
     }
   }
 
-  syncVisuals() {
+  syncVisuals(dt = 0) {
     this.group.position.copy(this.pos);
     this.shadow.position.set(this.pos.x, 0.025, this.pos.z);
     const sScale = Math.max(0.45, 1 - this.pos.y * 0.1);
     this.shadow.scale.set(sScale, sScale, 1);
+
+    // Subtle visual spin & bounce squash-and-stretch
+    if (this.active && dt > 0) {
+      this.mesh.rotation.x += (this.vel.z * 0.8 - this.spinY * 2.0) * dt;
+      this.mesh.rotation.z -= (this.vel.x * 0.8 + this.spinX * 1.5) * dt;
+    }
+
+    if (this.squashTimer > 0) {
+      this.squashTimer = Math.max(0, this.squashTimer - dt);
+      const sq = Math.sin((this.squashTimer / 0.1) * Math.PI);
+      this.mesh.scale.set(1 + sq * 0.24, 1 - sq * 0.3, 1 + sq * 0.24);
+    } else {
+      this.mesh.scale.set(1, 1, 1);
+    }
 
     if (this.active) {
       this.trailHistory.unshift(this.pos.clone());

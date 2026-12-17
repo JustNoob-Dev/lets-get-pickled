@@ -398,31 +398,38 @@ export class Game {
   _updateBall(dt) {
     const b = this.ball;
     if (!b.active) {
-      b.syncVisuals();
+      b.syncVisuals(dt);
       return;
     }
 
-    const prevZ = b.pos.z;
+    b.prevPos.copy(b.pos);
     BallPhysics.step(b, dt);
 
-    if (PickleballRules.isNetCollision(prevZ, b.pos.z, b.pos.y, b.pos.x)) {
+    // Exact z=0 net-plane interpolation + authentic net-cord tape dribble!
+    const netCheck = BallPhysics.evaluateNetCrossing(b.prevPos, b.pos);
+    if (netCheck.status === 'fault') {
       this.sound.playNetHit();
       b.vel.z *= -0.25;
       b.vel.y = Math.min(b.vel.y, 0.5);
       const winner = b.lastHitterTeam === 'you' ? 'opp' : 'you';
       this._awardPoint(winner, pickRandom(CALLOUTS.net), winner === 'you' ? 'lime' : 'coral');
       return;
+    } else if (netCheck.status === 'cord') {
+      // Ball grazes the top white tape: pops up gently and slows down (dribble over!)
+      this.sound.playNetHit();
+      b.pos.y = Math.max(b.pos.y, netCheck.netHeight + 0.08);
+      b.vel.z *= 0.58;
+      b.vel.x *= 0.72;
+      b.vel.y = Math.max(1.9, Math.abs(b.vel.y) * 0.45 + 1.6);
+      b.spinX *= 0.3;
+      b.spinY = 0.6;
+      this.hud.showCallout('NET CORD! 😬', 'sky');
     }
 
     if (b.pos.y <= COURT.BALL_RADIUS) {
-      b.pos.y = COURT.BALL_RADIUS;
-      const bounceIntensity = Math.min(1, Math.abs(b.vel.y) / 10);
-      b.vel.y = Math.abs(b.vel.y) * COURT.BOUNCE_RESTITUTION;
-      b.vel.x *= 0.9;
-      b.vel.z *= 0.9;
-      b.spinX *= 0.25;
-      b.spinY = 0;
+      const bounceIntensity = BallPhysics.applyFloorBounce(b);
       this.sound.playBounce(bounceIntensity);
+      b.triggerBounceSquash();
       b.spawnBounceRipple(b.pos.x, b.pos.z, 0xeaff00);
 
       b.bouncesOnSide++;
@@ -443,7 +450,7 @@ export class Game {
       }
     }
 
-    b.syncVisuals();
+    b.syncVisuals(dt);
   }
 
   _updateCamera(dt) {
