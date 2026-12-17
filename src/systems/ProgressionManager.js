@@ -18,7 +18,7 @@ export const ProgressionManager = {
     if (trophies >= 250) return 'Molino Pro ⭐';
     if (trophies >= 100) return 'Barangay Star';
     if (trophies >= 30) return 'Court Regular';
-    return 'Baguhan';
+    return 'Rookie';
   },
 
   calculateMatchRewards({ won, tourneyStage, courtId }) {

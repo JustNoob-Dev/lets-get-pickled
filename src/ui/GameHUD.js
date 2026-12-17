@@ -51,9 +51,9 @@ export class GameHUD {
     this.serveDotYou.classList.toggle('active', servingTeam === 'you');
     this.serveDotOpp.classList.toggle('active', servingTeam === 'opp');
 
-    const sideText = serveSide > 0 ? 'KANAN' : 'KALIWA';
+    const sideText = serveSide > 0 ? 'RIGHT' : 'LEFT';
     const srvSuffix = ruleMode === 'sideout11' && mode === 'doubles' ? ` · SRV ${serverNumber}` : '';
-    this.serveInfo.textContent = (servingTeam === 'you' ? 'SERVE MO · ' : 'SERVE NILA · ') + sideText + srvSuffix;
+    this.serveInfo.textContent = (servingTeam === 'you' ? 'YOUR SERVE · ' : 'OPP SERVE · ') + sideText + srvSuffix;
     this.rallyCount.textContent = rallyCount;
 
     const pct = Math.min(100, Math.round(ultiMeter));
@@ -109,18 +109,18 @@ export class GameHUD {
     document.getElementById('go-title').textContent = isTourneyChamp
       ? `GRAND CHAMPION, ${displayName.toUpperCase()}!`
       : won
-      ? `PANALO, ${displayName.toUpperCase()}!`
-      : 'BAWI NEXT GAME!';
+      ? `YOU WIN, ${displayName.toUpperCase()}!`
+      : 'GOOD GAME!';
     document.getElementById('go-score').textContent = `${youScore} — ${oppScore}`;
     document.getElementById('go-subtitle').textContent = isNextTourney
-      ? `Pasok sa ${TOURNAMENT_ROUNDS[tournamentRoundIdx + 1].title}! (+${rewards.coins} 🪙, +${rewards.trophies} 🏆)`
+      ? `Advancing to ${TOURNAMENT_ROUNDS[tournamentRoundIdx + 1].title}! (+${rewards.coins} 🪙, +${rewards.trophies} 🏆)`
       : won
       ? `${COURTS[selectedCourtId].victorySub} (+${rewards.coins} 🪙, +${rewards.trophies} 🏆)`
-      : `Good game! Konting dink at smash pa! (+${rewards.coins} 🪙)`;
+      : `Keep practicing your dinks & smashes! (+${rewards.coins} 🪙)`;
 
     rematchBtn.textContent = isNextTourney
       ? `NEXT: ${TOURNAMENT_ROUNDS[tournamentRoundIdx + 1].title} ➡️`
-      : 'ISA PA! (REMATCH)';
+      : 'REMATCH';
 
     document.getElementById('go-stats').innerHTML = `
       <div class="go-stat-box"><div class="go-stat-val">${maxRally}</div><div class="go-stat-lbl">LONGEST RALLY</div></div>

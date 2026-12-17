@@ -39,7 +39,7 @@ export class MenuManager {
     this.btnTime.addEventListener('click', () => {
       const next = this.sceneManager.getTimeOfDay() === 'afternoon' ? 'evening' : 'afternoon';
       this.sceneManager.setTimeOfDay(next);
-      this.btnTime.textContent = next === 'afternoon' ? '☀️ HAPON (AFTERNOON)' : '🌙 GABI (COURT LIGHTS)';
+      this.btnTime.textContent = next === 'afternoon' ? '☀️ AFTERNOON' : '🌙 EVENING (COURT LIGHTS)';
     });
 
     const onToggleSfx = () => this.updateSoundButtons(this.sound.toggle());

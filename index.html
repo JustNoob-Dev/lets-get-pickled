@@ -31,15 +31,15 @@
           </div>
           <div class="sb-row sb-you">
             <span class="sb-serve-dot" id="serve-dot-you"></span>
-            <span class="sb-name" id="sb-you-name">IKAW</span>
+            <span class="sb-name" id="sb-you-name">YOU</span>
             <span class="sb-score" id="sb-you-score">0</span>
           </div>
           <div class="sb-row sb-opp">
             <span class="sb-serve-dot" id="serve-dot-opp"></span>
-            <span class="sb-name" id="sb-opp-name">KALABAN</span>
+            <span class="sb-name" id="sb-opp-name">OPPONENT</span>
             <span class="sb-score" id="sb-opp-score">0</span>
           </div>
-          <div class="sb-sub" id="sb-serve-info">SERVE MO · KANAN</div>
+          <div class="sb-sub" id="sb-serve-info">YOUR SERVE · RIGHT</div>
         </div>
 
         <div class="rally-pill" id="rally-pill">
@@ -168,7 +168,7 @@
             </div>
             <div class="stat-meta-row">
               <span>🎖️ Rank:</span>
-              <strong id="stat-rank" class="rank-gold">Baguhan</strong>
+              <strong id="stat-rank" class="rank-gold">Rookie</strong>
             </div>
           </div>
 
@@ -266,11 +266,11 @@
       <div class="modal-card modal-wide">
         <div class="card-ribbon">LOCKER ROOM</div>
         <div class="name-input-row">
-          <label for="player-name-input">PANGALAN MO (OPTIONAL)</label>
+          <label for="player-name-input">YOUR NAME (OPTIONAL)</label>
           <input id="player-name-input" type="text" maxlength="16" placeholder="e.g. Kuya Jobert" autocomplete="off" />
         </div>
         <div class="roster-grid-8" id="roster-grid"></div>
-        <button id="btn-locker-close" class="btn-primary">AYOS NA! (SELECT)</button>
+        <button id="btn-locker-close" class="btn-primary">CONFIRM</button>
       </div>
     </div>
 
@@ -284,10 +284,10 @@
       </div>
     </div>
 
-    <!-- COURTS MODAL (MOLINO II / DULONG BAYAN / CHAMPIONSHIP + HAPON/GABI) -->
+    <!-- COURTS MODAL (MOLINO II / DULONG BAYAN / CHAMPIONSHIP + AFTERNOON/EVENING) -->
     <div id="courts-overlay" class="overlay modal-overlay hidden">
       <div class="modal-card modal-sm">
-        <div class="card-ribbon">PILI NG COURT</div>
+        <div class="card-ribbon">SELECT COURT</div>
         <p class="modal-sub">Choose your barangay court and time of day!</p>
         <div class="court-cards" id="court-tabs">
           <button class="court-choice active" data-court="molino2">
@@ -304,8 +304,8 @@
           </button>
         </div>
         <div class="modal-stack" style="margin-top:12px;">
-          <button id="btn-time" class="btn-gloss btn-blue">☀️ HAPON (AFTERNOON)</button>
-          <button id="btn-courts-close" class="btn-primary">GAME NA!</button>
+          <button id="btn-time" class="btn-gloss btn-blue">☀️ AFTERNOON</button>
+          <button id="btn-courts-close" class="btn-primary">CONFIRM</button>
         </div>
       </div>
     </div>
@@ -318,9 +318,9 @@
           <div class="opt-group">
             <label>AI LEVEL</label>
             <div class="mini-seg" id="diff-tabs">
-              <button class="mini-btn" data-diff="easy">Madali</button>
-              <button class="mini-btn active" data-diff="medium">Sakto</button>
-              <button class="mini-btn" data-diff="hard">Malakas</button>
+              <button class="mini-btn" data-diff="easy">Easy</button>
+              <button class="mini-btn active" data-diff="medium">Normal</button>
+              <button class="mini-btn" data-diff="hard">Hard</button>
             </div>
           </div>
           <div class="opt-group">
@@ -343,11 +343,11 @@
     <!-- HOW TO PLAY MODAL -->
     <div id="how-overlay" class="overlay modal-overlay hidden">
       <div class="modal-card">
-        <div class="card-ribbon">PAANO MAGLARO</div>
+        <div class="card-ribbon">HOW TO PLAY</div>
         <div class="how-grid">
           <div class="how-item">
             <strong>🏃 Move & Dash</strong>
-            <p><kbd>WASD</kbd> or <kbd>Arrow Keys</kbd> to run. <kbd>Shift</kbd> or <kbd>E</kbd> to dash for tough balls (uses stamina ⚡).</p>
+            <p><kbd>WASD</kbd> or <kbd>Arrow Keys</kbd> to run. <kbd>Shift</kbd> or <kbd>E</kbd> to lunge/dash for tough balls (uses stamina ⚡).</p>
           </div>
           <div class="how-item">
             <strong>🎯 Tap Dink · Hold Smash</strong>
@@ -362,19 +362,19 @@
             <p><strong>Two-Bounce Rule:</strong> Serve and return must each bounce once before volleying. <strong>Kitchen (NVZ):</strong> Don't volley while standing inside the painted kitchen zone!</p>
           </div>
         </div>
-        <button id="btn-how-close" class="btn-primary">SIGE, GAME!</button>
+        <button id="btn-how-close" class="btn-primary">GOT IT!</button>
       </div>
     </div>
 
     <!-- PAUSE OVERLAY -->
     <div id="pause-overlay" class="overlay modal-overlay hidden">
       <div class="modal-card modal-sm">
-        <div class="card-ribbon">PAHINGA MUNA</div>
-        <p class="modal-sub">Take a quick water break sa gilid ng court.</p>
+        <div class="card-ribbon">PAUSED</div>
+        <p class="modal-sub">Take a quick water break courtside.</p>
         <div class="modal-stack">
-          <button id="btn-resume" class="btn-primary">TULOY! (RESUME)</button>
-          <button id="btn-restart" class="btn-gloss btn-orange">ULITIN (RESTART)</button>
-          <button id="btn-quit" class="btn-gloss btn-blue">BALIK SA LOBBY</button>
+          <button id="btn-resume" class="btn-primary">RESUME</button>
+          <button id="btn-restart" class="btn-gloss btn-orange">RESTART MATCH</button>
+          <button id="btn-quit" class="btn-gloss btn-blue">BACK TO LOBBY</button>
         </div>
       </div>
     </div>
@@ -384,13 +384,13 @@
       <div class="modal-card modal-sm">
         <div class="card-ribbon" id="go-ribbon">MATCH RESULT</div>
         <div class="go-trophy" id="go-trophy">🏆</div>
-        <h2 id="go-title">PANALO KA!</h2>
+        <h2 id="go-title">YOU WIN!</h2>
         <p class="go-score" id="go-score">7 — 4</p>
-        <p class="modal-sub" id="go-subtitle">Champion ng Brgy. Molino II Covered Court!</p>
+        <p class="modal-sub" id="go-subtitle">Champion of Brgy. Molino II Covered Court!</p>
         <div class="go-stats" id="go-stats"></div>
         <div class="modal-stack">
-          <button id="btn-rematch" class="btn-primary">ISA PA! (REMATCH)</button>
-          <button id="btn-go-menu" class="btn-gloss btn-orange">BALIK SA LOBBY</button>
+          <button id="btn-rematch" class="btn-primary">REMATCH</button>
+          <button id="btn-go-menu" class="btn-gloss btn-orange">BACK TO LOBBY</button>
         </div>
       </div>
     </div>
