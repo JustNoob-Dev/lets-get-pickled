@@ -707,7 +707,68 @@ html, body {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  margin-bottom: 16px;
+  margin-bottom: 12px;
+}
+
+.audio-mixer {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: #fffdf5;
+  border: 2px solid #dfcaa0;
+  border-radius: 16px;
+  padding: 10px 12px;
+  margin-bottom: 14px;
+}
+
+.audio-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.mute-pill {
+  width: 32px;
+  height: 30px;
+  border-radius: 9px;
+  border: 2px solid #0b5ea8;
+  background: linear-gradient(180deg, #64d2ff, #1c9cf6);
+  color: #fff;
+  font-size: 14px;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.mute-pill.muted {
+  border-color: #991b1b;
+  background: linear-gradient(180deg, #fca5a5, #dc2626);
+  opacity: 0.85;
+}
+
+.audio-lbl {
+  width: 78px;
+  text-align: left;
+  font-size: 10.5px;
+  font-weight: 900;
+  color: var(--brown);
+  flex-shrink: 0;
+}
+
+.vol-slider {
+  flex: 1;
+  min-width: 0;
+  accent-color: #0e7bd6;
+  cursor: pointer;
+}
+
+.vol-pct {
+  width: 34px;
+  text-align: right;
+  font-family: 'Fredoka', sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+  color: #0b69c7;
+  flex-shrink: 0;
 }
 
 .opt-group {

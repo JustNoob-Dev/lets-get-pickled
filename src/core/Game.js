@@ -122,6 +122,7 @@ export class Game {
 
   startMatch() {
     this.sound.init();
+    this.sound.setAmbienceState(true, this.sceneManager.getTimeOfDay(), false);
     this.score.reset(this.mode, this.ruleMode);
     this.playerCtrl.resetForMatch();
     this.vfx.reset();
@@ -222,7 +223,7 @@ export class Game {
     this.hud.showSpeed(kmh);
     this.vfx.emitPaddleImpact(this.ball.pos, 'normal', false);
     server.visual.triggerSwing('serve');
-    this.sound.playPaddleHit(0.65, false);
+    this.sound.playPaddleShot('serve', false);
 
     this.score.rallyCount = 1;
     this.state = GAME_STATE.PLAYING;
@@ -371,7 +372,7 @@ export class Game {
     this.score.maxRally = Math.max(this.score.maxRally, this.score.rallyCount);
 
     human.visual.triggerSwing(swingAnim);
-    this.sound.playPaddleHit(finalType === 'dink' ? 0.35 : isPerfect ? 1.0 : 0.72, isPerfect);
+    this.sound.playPaddleShot(shotType === 'ulti' ? 'ulti' : finalType, isPerfect);
     this._updateHUD();
     return true;
   }
@@ -404,7 +405,7 @@ export class Game {
       shot === 'lob' ? 'lob' :
       isAiBackhand ? 'backhand' : 'forehand';
     actor.visual.triggerSwing(aiSwing);
-    this.sound.playPaddleHit(shot === 'smash' ? 0.95 : shot === 'dink' ? 0.35 : 0.65, shot === 'smash');
+    this.sound.playPaddleShot(shot, shot === 'smash');
     this._updateHUD();
   }
 
@@ -419,7 +420,14 @@ export class Game {
     const res = this.score.awardRally(winnerTeam, reasonText);
     const label = res.reason || (res.wonByYou ? pickRandom(CALLOUTS.pointYou) : pickRandom(CALLOUTS.pointOpp));
     this.hud.showCallout(label, colorClass);
-    this.sound.playPoint(res.wonByYou);
+    if (res.matchOver) {
+      this.sound.playMatchResult(res.youWonMatch);
+    } else {
+      this.sound.playPoint(res.wonByYou);
+      if (res.wonByYou || this.score.rallyCount >= 5) {
+        this.sound.playCrowdCheer(this.score.rallyCount >= 6 ? 0.85 : 0.55);
+      }
+    }
     if (res.wonByYou) this.sceneManager.triggerCrowdCheer(1.3);
 
     // Trigger brief win/lose character reactions & tasteful fiesta celebration burst!
@@ -471,7 +479,7 @@ export class Game {
     // Exact z=0 net-plane interpolation + authentic net-cord tape dribble!
     const netCheck = BallPhysics.evaluateNetCrossing(b.prevPos, b.pos);
     if (netCheck.status === 'fault') {
-      this.sound.playNetHit();
+      this.sound.playNetHit(false);
       this.vfx.emitNetContact(netCheck.crossX, netCheck.crossY, false);
       b.vel.z *= -0.25;
       b.vel.y = Math.min(b.vel.y, 0.5);
@@ -480,7 +488,7 @@ export class Game {
       return;
     } else if (netCheck.status === 'cord') {
       // Ball grazes the top white tape: pops up gently and slows down (dribble over!)
-      this.sound.playNetHit();
+      this.sound.playNetHit(true);
       this.vfx.emitNetContact(netCheck.crossX, netCheck.netHeight + 0.04, true);
       b.pos.y = Math.max(b.pos.y, netCheck.netHeight + 0.08);
       b.vel.z *= 0.58;
@@ -501,6 +509,7 @@ export class Game {
         const isOut = PickleballRules.isFirstBounceOut(b);
         this.vfx.emitCourtBounce(b.pos.x, b.pos.z, bounceIntensity, isOut);
         if (isOut) {
+          this.sound.playOutCall();
           const winner = b.lastHitterTeam === 'you' ? 'opp' : 'you';
           this._awardPoint(winner, pickRandom(CALLOUTS.out), winner === 'you' ? 'lime' : 'coral');
           return;
@@ -638,15 +647,18 @@ export class Game {
     if (this.state === GAME_STATE.PLAYING || this.state === GAME_STATE.SERVE_WAIT) {
       this.prevStateBeforePause = this.state;
       this.state = GAME_STATE.PAUSED;
+      this.sound.setAmbienceState(true, this.sceneManager.getTimeOfDay(), true);
       this.hud.setPaused(true);
     } else if (this.state === GAME_STATE.PAUSED) {
       this.state = this.prevStateBeforePause;
+      this.sound.setAmbienceState(true, this.sceneManager.getTimeOfDay(), false);
       this.hud.setPaused(false);
     }
   }
 
   returnToMenu() {
     this.state = GAME_STATE.MENU;
+    this.sound.setAmbienceState(false, this.sceneManager.getTimeOfDay(), false);
     this.playerCtrl.resetForPoint();
     this.vfx.reset();
     this.setupRoster(true);
@@ -693,6 +705,7 @@ export class Game {
           camera: this.sceneManager.camera,
           elapsed: this.elapsed,
           hud: this.hud,
+          sound: this.sound,
           onBufferedHit: (type, charge) => this._tryHumanHit(type, charge),
         });
         // Keep ball cleanly tucked in server's hand while moving behind the baseline
@@ -722,6 +735,7 @@ export class Game {
           camera: this.sceneManager.camera,
           elapsed: this.elapsed,
           hud: this.hud,
+          sound: this.sound,
           onBufferedHit: (type, charge) => this._tryHumanHit(type, charge),
         });
       }

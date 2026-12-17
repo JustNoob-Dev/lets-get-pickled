@@ -183,7 +183,7 @@ export class PlayerController {
     return true;
   }
 
-  update(dt, human, { state, servingTeam, serveSide = 1, courtFlipped, camera, elapsed, hud, onBufferedHit }) {
+  update(dt, human, { state, servingTeam, serveSide = 1, courtFlipped, camera, elapsed, hud, sound, onBufferedHit }) {
     const input = this.getMoveInput(courtFlipped);
     const hasInput = input.mag > 0.08;
 
@@ -237,6 +237,10 @@ export class PlayerController {
       } else if (hasInput) {
         const dot = this.vel.x * desiredVx + this.vel.y * desiredVz;
         rate = dot < 0 ? TURN_RATE : ACCEL_RATE;
+        // Occasional crisp sneaker squeak on sharp lateral direction reversals!
+        if (sound && dot < -4.0 && Math.abs(this.vel.x) > 2.2) {
+          sound.playDashSqueak();
+        }
       }
 
       const blend = 1 - Math.exp(-rate * dt);
@@ -267,6 +271,9 @@ export class PlayerController {
     }
 
     const currentSpeed = this.vel.length();
+    if (sound && state === 'playing' && currentSpeed > 2.0 && this.dashTimer <= 0) {
+      sound.playFootstep(currentSpeed > 4.6);
+    }
 
     // Smoothly turn body slightly toward movement direction while staying oriented to the net
     const lateralNorm = THREE.MathUtils.clamp(this.vel.x / Math.max(1, baseSpeed), -1, 1);

@@ -332,9 +332,27 @@
             </div>
           </div>
         </div>
+        <div class="audio-mixer">
+          <div class="audio-row">
+            <button id="mute-master" class="mute-pill" title="Mute Master">🔊</button>
+            <span class="audio-lbl">MASTER</span>
+            <input id="vol-master" class="vol-slider" type="range" min="0" max="100" value="85" />
+            <span id="val-vol-master" class="vol-pct">85%</span>
+          </div>
+          <div class="audio-row">
+            <button id="mute-sfx" class="mute-pill" title="Mute SFX">🏓</button>
+            <span class="audio-lbl">SFX</span>
+            <input id="vol-sfx" class="vol-slider" type="range" min="0" max="100" value="90" />
+            <span id="val-vol-sfx" class="vol-pct">90%</span>
+          </div>
+          <div class="audio-row">
+            <button id="mute-music" class="mute-pill" title="Mute Music & Ambience">🎵</button>
+            <span class="audio-lbl">MUSIC / AMB</span>
+            <input id="vol-music" class="vol-slider" type="range" min="0" max="100" value="65" />
+            <span id="val-vol-music" class="vol-pct">65%</span>
+          </div>
+        </div>
         <div class="modal-stack">
-          <button id="btn-settings-music" class="btn-gloss btn-orange">🎵 MUSIC: ON</button>
-          <button id="btn-settings-sound" class="btn-gloss btn-purple">🔊 SFX: ON</button>
           <button id="btn-settings-close" class="btn-primary">SAVE & BACK</button>
         </div>
       </div>
