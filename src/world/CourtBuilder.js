@@ -140,9 +140,18 @@ function createCourtTexture(courtCfg) {
   } else {
     ctx.fillStyle = courtCfg.apronColor;
     ctx.fillRect(0, 0, w, h);
-    for (let i = 0; i < 4500; i++) {
-      ctx.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.035)' : 'rgba(0,0,0,0.04)';
+    // Subtle acrylic/concrete micro-texture + expansion slab joints
+    for (let i = 0; i < 6000; i++) {
+      ctx.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.032)' : 'rgba(0,0,0,0.035)';
       ctx.fillRect(Math.random() * w, Math.random() * h, 3, 3);
+    }
+    ctx.strokeStyle = 'rgba(0, 0, 0, 0.08)';
+    ctx.lineWidth = 3;
+    for (let m = -10; m <= 10; m += 4) {
+      ctx.beginPath();
+      ctx.moveTo(0, toY(m));
+      ctx.lineTo(w, toY(m));
+      ctx.stroke();
     }
     ctx.strokeStyle = courtCfg.trimColor;
     ctx.lineWidth = 10;
@@ -180,7 +189,14 @@ function createCourtTexture(courtCfg) {
     ctx.fillRect(toX(-COURT.HALF_WIDTH), toY(-COURT.HALF_LENGTH), cw, cl);
     ctx.fillStyle = courtCfg.kitchenColor;
     ctx.fillRect(toX(-COURT.HALF_WIDTH), toY(-COURT.KITCHEN), cw, kl * 2);
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.08)';
+    // Subtle acrylic matte grain over playing court
+    for (let i = 0; i < 1800; i++) {
+      ctx.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.03)' : 'rgba(0,0,0,0.025)';
+      const gx = toX(-COURT.HALF_WIDTH) + Math.random() * cw;
+      const gy = toY(-COURT.HALF_LENGTH) + Math.random() * cl;
+      ctx.fillRect(gx, gy, 2, 2);
+    }
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.06)';
     ctx.fillRect(toX(-COURT.HALF_WIDTH), toY(-COURT.KITCHEN), cw, kl);
   } else {
     ctx.fillStyle = 'rgba(255, 210, 63, 0.11)';
@@ -324,15 +340,30 @@ export function buildCourt(scene) {
   courtFloor.receiveShadow = true;
   scene.add(courtFloor);
 
-  // Pickleball Net
+  // Pickleball Net (enhanced posts, base plates, center strap & crisp top tape — exact dimensions preserved!)
   const netGroup = new THREE.Group();
   const postMat = toonMat(0x1e293b);
+  const capMat = toonMat(0x475569);
   [-COURT.HALF_WIDTH - 0.18, COURT.HALF_WIDTH + 0.18].forEach((px) => {
-    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.06, COURT.NET_HEIGHT + 0.08, 10), postMat);
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.062, COURT.NET_HEIGHT + 0.08, 12), postMat);
     post.position.set(px, (COURT.NET_HEIGHT + 0.08) / 2, 0);
     post.castShadow = true;
     netGroup.add(post);
+
+    // Weighted steel base plate & top cap
+    const basePlate = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.16, 0.04, 12), capMat);
+    basePlate.position.set(px, 0.02, 0);
+    netGroup.add(basePlate);
+
+    const topCap = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.062, 0.04, 12), capMat);
+    topCap.position.set(px, COURT.NET_HEIGHT + 0.09, 0);
+    netGroup.add(topCap);
   });
+
+  // Net tension crank handle on right post
+  const crank = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.035, 0.035), toonMat(0x94a3b8));
+  crank.position.set(COURT.HALF_WIDTH + 0.27, COURT.NET_HEIGHT - 0.12, 0);
+  netGroup.add(crank);
 
   const netMesh = new THREE.Mesh(
     new THREE.PlaneGeometry(COURT.WIDTH + 0.3, COURT.NET_HEIGHT - 0.08),
@@ -341,10 +372,15 @@ export function buildCourt(scene) {
   netMesh.position.set(0, COURT.NET_HEIGHT / 2 + 0.02, 0);
   netGroup.add(netMesh);
 
-  const netTape = new THREE.Mesh(new THREE.BoxGeometry(COURT.WIDTH + 0.36, 0.075, 0.045), toonMat(0xffffff));
+  // Crisp white top tape + authentic center net anchor strap
+  const netTape = new THREE.Mesh(new THREE.BoxGeometry(COURT.WIDTH + 0.36, 0.075, 0.048), toonMat(0xffffff));
   netTape.position.set(0, COURT.NET_HEIGHT, 0);
   netTape.castShadow = true;
   netGroup.add(netTape);
+
+  const centerStrap = new THREE.Mesh(new THREE.BoxGeometry(0.06, COURT.NET_HEIGHT - 0.02, 0.052), toonMat(0xf8fafc));
+  centerStrap.position.set(0, COURT.NET_HEIGHT / 2, 0);
+  netGroup.add(centerStrap);
   scene.add(netGroup);
 
   // Far Wall Tarpaulin Banner

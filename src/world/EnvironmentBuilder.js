@@ -339,7 +339,7 @@ export function buildEnvironment(scene) {
   outerGround.position.y = -0.08;
   scene.add(outerGround);
 
-  // Barangay Covered Court Pillars & Steel Truss Roof (Blue, Red & Yellow)
+  // Barangay Covered Court Pillars & Steel Truss Roof (raised cleanly above COURT camera sightline!)
   const pillarMatTop = toonMat(0xfef08a);
   const pillarMatBase = toonMat(0x1d4ed8);
   const pillarMatStripe = toonMat(0xdc2626);
@@ -358,43 +358,43 @@ export function buildEnvironment(scene) {
       stripe.position.set(px, 1.62, pz);
       scene.add(stripe);
 
-      const upper = new THREE.Mesh(new THREE.BoxGeometry(0.46, 5.1, 0.46), pillarMatTop);
-      upper.position.set(px, 4.3, pz);
+      const upper = new THREE.Mesh(new THREE.BoxGeometry(0.46, 6.0, 0.46), pillarMatTop);
+      upper.position.set(px, 4.75, pz);
       upper.castShadow = true;
       scene.add(upper);
     });
 
-    const beam = new THREE.Mesh(new THREE.BoxGeometry(16.2, 0.28, 0.24), trussMat);
-    beam.position.set(0, 6.75, pz);
+    const beam = new THREE.Mesh(new THREE.BoxGeometry(16.2, 0.26, 0.22), trussMat);
+    beam.position.set(0, 7.65, pz);
     scene.add(beam);
 
     const archLeft = new THREE.Mesh(new THREE.BoxGeometry(8.4, 0.2, 0.2), trussMat);
-    archLeft.position.set(-4.0, 7.55, pz);
+    archLeft.position.set(-4.0, 8.45, pz);
     archLeft.rotation.z = 0.2;
     scene.add(archLeft);
 
     const archRight = new THREE.Mesh(new THREE.BoxGeometry(8.4, 0.2, 0.2), trussMat);
-    archRight.position.set(4.0, 7.55, pz);
+    archRight.position.set(4.0, 8.45, pz);
     archRight.rotation.z = -0.2;
     scene.add(archRight);
   });
 
   [-7.8, 7.8].forEach((px) => {
     const sideBeam = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.28, 22), trussMat);
-    sideBeam.position.set(px, 6.75, 0);
+    sideBeam.position.set(px, 7.65, 0);
     scene.add(sideBeam);
   });
 
   const roofGroup = new THREE.Group();
   const roofMat = toonMat(0x475569, { transparent: true, opacity: 0.92, side: THREE.DoubleSide });
   const roofLeft = new THREE.Mesh(new THREE.PlaneGeometry(8.8, 23), roofMat);
-  roofLeft.position.set(-4.2, 7.72, 0);
+  roofLeft.position.set(-4.2, 8.62, 0);
   roofLeft.rotation.x = Math.PI / 2;
   roofLeft.rotation.y = -0.2;
   roofGroup.add(roofLeft);
 
   const roofRight = new THREE.Mesh(new THREE.PlaneGeometry(8.8, 23), roofMat);
-  roofRight.position.set(4.2, 7.72, 0);
+  roofRight.position.set(4.2, 8.62, 0);
   roofRight.rotation.x = Math.PI / 2;
   roofRight.rotation.y = 0.2;
   roofGroup.add(roofRight);
@@ -405,20 +405,20 @@ export function buildEnvironment(scene) {
   [-5, 5].forEach((z) => {
     [-3.2, 3.2].forEach((x) => {
       const fixture = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.14, 0.45), toonMat(0x1e293b));
-      fixture.position.set(x, 6.55, z);
+      fixture.position.set(x, 7.45, z);
       scene.add(fixture);
 
       const bulb = new THREE.Mesh(
         new THREE.BoxGeometry(0.68, 0.06, 0.34),
         new THREE.MeshBasicMaterial({ color: 0xfff8d6 })
       );
-      bulb.position.set(x, 6.46, z);
+      bulb.position.set(x, 7.36, z);
       scene.add(bulb);
       lampBulbs.push(bulb);
     });
   });
 
-  // Fiesta Banderitas (Blue, Red, Yellow)
+  // Fiesta Banderitas (Blue, Red, Yellow — raised cleanly above banner sightline!)
   const banderitasGroup = new THREE.Group();
   const fiestaColors = [0x1d4ed8, 0xe63946, 0xffd23f];
   const flagGeo = new THREE.ConeGeometry(0.18, 0.36, 3);
@@ -427,7 +427,7 @@ export function buildEnvironment(scene) {
     for (let i = 0; i < 19; i++) {
       const t = i / 18;
       const x = -7.2 + t * 14.4;
-      const y = 6.95 - Math.sin(t * Math.PI) * 0.38;
+      const y = 7.48 - Math.sin(t * Math.PI) * 0.36;
       const flag = new THREE.Mesh(flagGeo, toonMat(fiestaColors[(i + rowIdx * 2) % fiestaColors.length]));
       flag.position.set(x, y, sz);
       flag.rotation.x = Math.PI;
@@ -572,28 +572,147 @@ export function buildEnvironment(scene) {
   addPet(createChibiCat(0xf59e0b, 0xfffbeb), 'cat', [{ x: -4.9, z: 5.2 }, { x: -4.9, z: -5.2 }, { x: -4.4, z: -2.0 }, { x: -4.4, z: 3.5 }], 0.85);
   addPet(createChibiCat(0x1f2937, 0xf8fafc), 'cat', [{ x: 8.4, z: -1.5 }, { x: 8.8, z: -6.8 }, { x: 6.2, z: -7.5 }, { x: 5.6, z: -1.5 }], 0.78);
 
-  // Tropical Trees
+  // Tropical Trees + Barangay Palms + Ornamental Shrubs (shared geometries/materials!)
   const trunkMat = toonMat(0x8d5b4c);
   const leafMat = toonMat(0x2d936c);
+  const leafLightMat = toonMat(0x40b883);
+  const sharedTrunkGeo = new THREE.CylinderGeometry(0.24, 0.36, 3.6, 8);
+  const sharedCrownGeo = new THREE.DodecahedronGeometry(1.75, 0);
+  const sharedCrown2Geo = new THREE.DodecahedronGeometry(1.2, 0);
+
   [[-12, -13], [-13, -4], [-12.5, 6], [-11, 13], [12, -12], [12.5, 4], [11.5, 12], [0, -16.5]].forEach(([tx, tz]) => {
     const tree = new THREE.Group();
-    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.36, 3.6, 8), trunkMat);
+    const trunk = new THREE.Mesh(sharedTrunkGeo, trunkMat);
     trunk.position.y = 1.8;
     tree.add(trunk);
-    const crown = new THREE.Mesh(new THREE.DodecahedronGeometry(1.75, 0), leafMat);
+    const crown = new THREE.Mesh(sharedCrownGeo, leafMat);
     crown.position.y = 4.1;
     tree.add(crown);
-    const crown2 = new THREE.Mesh(new THREE.DodecahedronGeometry(1.2, 0), toonMat(0x40b883));
+    const crown2 = new THREE.Mesh(sharedCrown2Geo, leafLightMat);
     crown2.position.set(0.8, 3.5, 0.4);
     tree.add(crown2);
     tree.position.set(tx, 0, tz);
     scene.add(tree);
   });
 
+  // Stylized Coconut Palms framing the far barangay skyline
+  const palmTrunkGeo = new THREE.CylinderGeometry(0.14, 0.24, 5.6, 7);
+  const frondGeo = new THREE.BoxGeometry(0.42, 0.08, 2.2);
+  [[-10.2, -16.5], [10.4, -15.8], [-15.5, -10.5], [15.8, -9.2]].forEach(([px, pz], idx) => {
+    const palm = new THREE.Group();
+    const trunk = new THREE.Mesh(palmTrunkGeo, trunkMat);
+    trunk.position.y = 2.8;
+    trunk.rotation.z = idx % 2 === 0 ? 0.08 : -0.08;
+    palm.add(trunk);
+    for (let f = 0; f < 6; f++) {
+      const frond = new THREE.Mesh(frondGeo, f % 2 === 0 ? leafMat : leafLightMat);
+      const ang = (f / 6) * Math.PI * 2;
+      frond.position.set(Math.sin(ang) * 0.95, 5.45, Math.cos(ang) * 0.95);
+      frond.rotation.y = ang;
+      frond.rotation.x = 0.28;
+      palm.add(frond);
+    }
+    palm.position.set(px, 0, pz);
+    scene.add(palm);
+  });
+
+  // Potted Ornamental Shrubs flanking the far wall & court entrances
+  const potGeo = new THREE.CylinderGeometry(0.32, 0.24, 0.42, 8);
+  const shrubGeo = new THREE.DodecahedronGeometry(0.45, 0);
+  const potMat = toonMat(0xc26d3a);
+  const flowerMat = toonMat(0xf43f5e);
+  const flowerGeo = new THREE.SphereGeometry(0.08, 6, 6);
+  [[-6.8, -11.1], [6.8, -11.1], [-6.9, 9.8], [6.9, 9.8]].forEach(([sx, sz]) => {
+    const planter = new THREE.Group();
+    const pot = new THREE.Mesh(potGeo, potMat);
+    pot.position.y = 0.21;
+    planter.add(pot);
+    const bush = new THREE.Mesh(shrubGeo, leafMat);
+    bush.position.y = 0.65;
+    planter.add(bush);
+    // Gumamela blossom accents
+    [[-0.18, 0.78, 0.26], [0.2, 0.72, 0.22], [0, 0.92, 0.14]].forEach(([fx, fy, fz]) => {
+      const fl = new THREE.Mesh(flowerGeo, flowerMat);
+      fl.position.set(fx, fy, fz);
+      planter.add(fl);
+    });
+    planter.position.set(sx, 0, sz);
+    scene.add(planter);
+  });
+
+  // Barangay Perimeter Side Fencing (outside bleachers & monobloc chairs, never obstructing gameplay)
+  const fenceRailMat = toonMat(0x64748b);
+  const fenceMeshMat = new THREE.MeshBasicMaterial({
+    color: 0x94a3b8,
+    wireframe: true,
+    transparent: true,
+    opacity: 0.28,
+  });
+  [-8.6, 8.6].forEach((fx) => {
+    const railTop = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 20), fenceRailMat);
+    railTop.position.set(fx, 1.55, 0);
+    scene.add(railTop);
+    const meshPlane = new THREE.Mesh(new THREE.PlaneGeometry(20, 1.5, 24, 4), fenceMeshMat);
+    meshPlane.rotation.y = Math.PI / 2;
+    meshPlane.position.set(fx, 0.78, 0);
+    scene.add(meshPlane);
+  });
+
+  // Subtle Stylized Filipino Neighborhood Houses on the Horizon (windows glow in Evening mode!)
+  const houseWindowMat = new THREE.MeshBasicMaterial({ color: 0x334155 });
+  const houseSpecs = [
+    { x: -16, z: -22, w: 5.5, h: 3.4, d: 4.5, wall: 0xfef3c7, roof: 0xb91c1c },
+    { x: -7.5, z: -24, w: 6.2, h: 4.2, d: 4.8, wall: 0xe0f2fe, roof: 0x1d4ed8 },
+    { x: 6.5, z: -24, w: 5.8, h: 3.6, d: 4.6, wall: 0xffedd5, roof: 0x15803d },
+    { x: 16, z: -21, w: 5.4, h: 3.8, d: 4.4, wall: 0xfce7f3, roof: 0xc2410c },
+    { x: -20, z: -8, w: 4.6, h: 3.2, d: 6.0, wall: 0xfef9c3, roof: 0x991b1b },
+    { x: 20, z: -12, w: 4.8, h: 3.5, d: 5.6, wall: 0xdbeafe, roof: 0xb45309 },
+  ];
+  houseSpecs.forEach((h) => {
+    const house = new THREE.Group();
+    const body = new THREE.Mesh(new THREE.BoxGeometry(h.w, h.h, h.d), toonMat(h.wall));
+    body.position.y = h.h / 2;
+    house.add(body);
+    const roof = new THREE.Mesh(new THREE.ConeGeometry(Math.max(h.w, h.d) * 0.75, 1.6, 4), toonMat(h.roof));
+    roof.rotation.y = Math.PI / 4;
+    roof.position.y = h.h + 0.8;
+    house.add(roof);
+    const win = new THREE.Mesh(new THREE.PlaneGeometry(h.w * 0.52, 0.75), houseWindowMat);
+    win.position.set(0, h.h * 0.58, h.d / 2 + 0.04);
+    house.add(win);
+    house.position.set(h.x, 0, h.z);
+    scene.add(house);
+  });
+
+  // Fluffy Drifting Stylized Sky Clouds
+  const cloudMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.82 });
+  const cloudGeo = new THREE.SphereGeometry(1.4, 8, 6);
+  const clouds = [];
+  [
+    { x: -18, y: 15, z: -28, s: 1.3 },
+    { x: -3, y: 17, z: -34, s: 1.6 },
+    { x: 14, y: 14.5, z: -30, s: 1.25 },
+    { x: 26, y: 16.5, z: -36, s: 1.5 },
+  ].forEach((c, idx) => {
+    const cg = new THREE.Group();
+    [[-1.1, 0, 0, 0.75], [0, 0.35, 0, 1.0], [1.15, -0.05, 0, 0.78]].forEach(([ox, oy, oz, sc]) => {
+      const puff = new THREE.Mesh(cloudGeo, cloudMat);
+      puff.position.set(ox, oy, oz);
+      puff.scale.set(sc * 1.2, sc * 0.7, sc * 0.8);
+      cg.add(puff);
+    });
+    cg.scale.setScalar(c.s);
+    cg.position.set(c.x, c.y, c.z);
+    scene.add(cg);
+    clouds.push({ mesh: cg, baseX: c.x, speed: 0.25 + idx * 0.06 });
+  });
+
   let cheerTimer = 0;
 
   return {
     lampBulbs,
+    houseWindowMat,
+    cloudMat,
     setNearHoopVisible(vis) {
       nearHoop.visible = vis;
       farHoop.visible = !vis;
@@ -655,6 +774,12 @@ export function buildEnvironment(scene) {
       tahoVendor.position.x = Math.sin(elapsed * 0.13 + 1.5) * 9.5;
       tahoVendor.rotation.y = Math.cos(elapsed * 0.13 + 1.5) >= 0 ? Math.PI / 2 : -Math.PI / 2;
       tahoVendor.position.y = Math.abs(Math.sin(elapsed * 5.5)) * 0.04;
+
+      // Gentle cloud drift across horizon
+      for (let i = 0; i < clouds.length; i++) {
+        const cl = clouds[i];
+        cl.mesh.position.x = ((cl.baseX + elapsed * cl.speed + 35) % 70) - 35;
+      }
     },
   };
 }

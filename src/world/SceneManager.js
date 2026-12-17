@@ -14,28 +14,32 @@ export class SceneManager {
 
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color(0x87ceeb);
-    this.scene.fog = new THREE.Fog(0xffe7c2, 28, 68);
+    this.scene.fog = new THREE.Fog(0xdfeffa, 38, 96);
 
     const initialAspect = window.innerWidth / window.innerHeight;
-    this.camera = new THREE.PerspectiveCamera(initialAspect < 0.85 ? 58 : 46, initialAspect, 0.1, 120);
+    this.camera = new THREE.PerspectiveCamera(initialAspect < 0.85 ? 58 : 46, initialAspect, 0.1, 140);
     this.camera.position.set(0, 7.2, 12.8);
 
-    // Lighting
-    this.hemiLight = new THREE.HemisphereLight(0xfff8eb, 0x4c7060, 1.12);
+    // Balanced outdoor daylight + soft rim fill for crisp character/ball separation
+    this.hemiLight = new THREE.HemisphereLight(0xfff8eb, 0x4d6b57, 1.08);
     this.scene.add(this.hemiLight);
 
-    this.sunLight = new THREE.DirectionalLight(0xffe1a8, 1.35);
-    this.sunLight.position.set(12, 16, 9);
+    this.sunLight = new THREE.DirectionalLight(0xffe6b8, 1.32);
+    this.sunLight.position.set(12, 17, 10);
     this.sunLight.castShadow = true;
     this.sunLight.shadow.mapSize.set(2048, 2048);
     this.sunLight.shadow.camera.near = 2;
-    this.sunLight.shadow.camera.far = 48;
+    this.sunLight.shadow.camera.far = 52;
     this.sunLight.shadow.camera.left = -14;
     this.sunLight.shadow.camera.right = 14;
     this.sunLight.shadow.camera.top = 16;
     this.sunLight.shadow.camera.bottom = -16;
-    this.sunLight.shadow.bias = -0.0005;
+    this.sunLight.shadow.bias = -0.0004;
     this.scene.add(this.sunLight);
+
+    this.rimLight = new THREE.DirectionalLight(0xbae6fd, 0.35);
+    this.rimLight.position.set(-10, 9, -14);
+    this.scene.add(this.rimLight);
 
     this.courtLights = [];
     [-5, 5].forEach((z) => {
@@ -54,24 +58,30 @@ export class SceneManager {
     this.timeOfDay = mode;
     if (mode === 'afternoon') {
       this.scene.background = new THREE.Color(0x87ceeb);
-      this.scene.fog = new THREE.Fog(0xffe7c2, 28, 68);
+      this.scene.fog = new THREE.Fog(0xdfeffa, 38, 96);
       this.hemiLight.color.setHex(0xfff8eb);
-      this.hemiLight.groundColor.setHex(0x4c7060);
-      this.hemiLight.intensity = 1.12;
-      this.sunLight.color.setHex(0xffe1a8);
-      this.sunLight.intensity = 1.35;
+      this.hemiLight.groundColor.setHex(0x4d6b57);
+      this.hemiLight.intensity = 1.08;
+      this.sunLight.color.setHex(0xffe6b8);
+      this.sunLight.intensity = 1.32;
+      this.rimLight.intensity = 0.35;
       this.courtLights.forEach((l) => { l.intensity = 0.35; });
       this.env.lampBulbs.forEach((b) => b.material.color.setHex(0xfff8d6));
+      if (this.env.houseWindowMat) this.env.houseWindowMat.color.setHex(0x334155);
+      if (this.env.cloudMat) this.env.cloudMat.color.setHex(0xffffff);
     } else {
-      this.scene.background = new THREE.Color(0x16213e);
-      this.scene.fog = new THREE.Fog(0x16213e, 24, 62);
+      this.scene.background = new THREE.Color(0x1b2a4a);
+      this.scene.fog = new THREE.Fog(0x1b2a4a, 32, 84);
       this.hemiLight.color.setHex(0x8ecae6);
-      this.hemiLight.groundColor.setHex(0x1b263b);
-      this.hemiLight.intensity = 0.55;
+      this.hemiLight.groundColor.setHex(0x1e293b);
+      this.hemiLight.intensity = 0.62;
       this.sunLight.color.setHex(0x93c5fd);
-      this.sunLight.intensity = 0.45;
-      this.courtLights.forEach((l) => { l.intensity = 2.6; });
+      this.sunLight.intensity = 0.42;
+      this.rimLight.intensity = 0.28;
+      this.courtLights.forEach((l) => { l.intensity = 2.75; });
       this.env.lampBulbs.forEach((b) => b.material.color.setHex(0xffffff));
+      if (this.env.houseWindowMat) this.env.houseWindowMat.color.setHex(0xfde68a);
+      if (this.env.cloudMat) this.env.cloudMat.color.setHex(0x475569);
     }
   }
 
