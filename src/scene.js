@@ -646,6 +646,75 @@ function createChibiCat(furColor = 0xf59e0b, accentColor = 0xffffff) {
   return { group: g, head, legs, tailPivot };
 }
 
+// Iconic Filipino Dirty Ice Cream (Sorbetes) Cart!
+function createSorbetesCart() {
+  const g = new THREE.Group();
+  // Colorful blue/red/yellow wooden cart box
+  const cart = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.65, 1.15), toonMat(0x2563eb));
+  cart.position.y = 0.62;
+  cart.castShadow = true;
+  g.add(cart);
+
+  const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.88, 0.16, 1.18), toonMat(0xffd23f));
+  stripe.position.y = 0.64;
+  g.add(stripe);
+
+  const lid = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.08, 1.2), toonMat(0xe63946));
+  lid.position.y = 0.98;
+  g.add(lid);
+
+  // Two cart wheels
+  const wheelMat = toonMat(0x1e293b);
+  [-0.48, 0.48].forEach((wx) => {
+    const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.08, 14), wheelMat);
+    wheel.rotation.z = Math.PI / 2;
+    wheel.position.set(wx, 0.28, 0);
+    g.add(wheel);
+  });
+
+  // Umbrella pole + colorful fiesta umbrella
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.6, 8), toonMat(0xf8fafc));
+  pole.position.set(0, 1.65, 0);
+  g.add(pole);
+
+  const umbrella = new THREE.Mesh(new THREE.ConeGeometry(0.95, 0.42, 8), toonMat(0xe63946));
+  umbrella.position.set(0, 2.38, 0);
+  umbrella.castShadow = true;
+  g.add(umbrella);
+
+  // Manong Sorbetes pushing behind
+  const vendor = createSpectatorChibi(0xfacc15, 0xc98a5b, 0x1e1b18);
+  vendor.position.set(0, 0.18, -0.82);
+  g.add(vendor);
+
+  return g;
+}
+
+// Iconic Filipino Taho Vendor with Bamboo Shoulder Pole (Pingga) & Silver Buckets!
+function createTahoVendor() {
+  const g = new THREE.Group();
+  const manong = createSpectatorChibi(0x38bdf8, 0xc98a5b, 0x1e1b18);
+  manong.position.y = 0.2;
+  g.add(manong);
+
+  // Bamboo pole across shoulders
+  const bamboo = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.45, 8), toonMat(0xd97706));
+  bamboo.rotation.z = Math.PI / 2;
+  bamboo.position.set(0, 0.66, 0);
+  g.add(bamboo);
+
+  // Two shiny silver aluminum taho buckets!
+  const bucketMat = toonMat(0xcbd5e1);
+  [-0.64, 0.64].forEach((bx) => {
+    const bucket = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.15, 0.4, 12), bucketMat);
+    bucket.position.set(bx, 0.36, 0);
+    bucket.castShadow = true;
+    g.add(bucket);
+  });
+
+  return g;
+}
+
 export function buildBarangayScene(canvas) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -1079,6 +1148,46 @@ export function buildBarangayScene(canvas) {
   tindahan.position.set(11.6, 0, -4.5);
   scene.add(tindahan);
 
+  // LIVE DIGITAL LED RALLY BOARD ON FAR-LEFT PILLAR!
+  const rallyCanvas = document.createElement('canvas');
+  rallyCanvas.width = 256;
+  rallyCanvas.height = 96;
+  const rallyCtx = rallyCanvas.getContext('2d');
+  const rallyTex = new THREE.CanvasTexture(rallyCanvas);
+  rallyTex.colorSpace = THREE.SRGBColorSpace;
+  function updateRallyBoard(count) {
+    rallyCtx.fillStyle = '#0f172a';
+    rallyCtx.fillRect(0, 0, 256, 96);
+    rallyCtx.strokeStyle = '#38bdf8';
+    rallyCtx.lineWidth = 6;
+    rallyCtx.strokeRect(4, 4, 248, 88);
+    rallyCtx.fillStyle = '#ffd23f';
+    rallyCtx.font = '900 22px Fredoka, sans-serif';
+    rallyCtx.textAlign = 'center';
+    rallyCtx.fillText('RALLY COUNTER', 128, 30);
+    rallyCtx.fillStyle = '#7ae582';
+    rallyCtx.font = '900 44px Fredoka, sans-serif';
+    rallyCtx.fillText(String(count).padStart(2, '0'), 128, 76);
+    rallyTex.needsUpdate = true;
+  }
+  updateRallyBoard(0);
+  const rallyBoard = new THREE.Mesh(
+    new THREE.BoxGeometry(2.1, 0.78, 0.12),
+    new THREE.MeshBasicMaterial({ map: rallyTex })
+  );
+  rallyBoard.position.set(-5.6, 3.6, -10.3);
+  scene.add(rallyBoard);
+
+  // PASSING PINOY STREET CAMEOS: SORBETES CART & TAHO VENDOR!
+  const sorbetesCart = createSorbetesCart();
+  sorbetesCart.position.set(9.6, 0, 8);
+  scene.add(sorbetesCart);
+
+  const tahoVendor = createTahoVendor();
+  tahoVendor.position.set(-10, 0, -13.2);
+  tahoVendor.rotation.y = Math.PI / 2;
+  scene.add(tahoVendor);
+
   // ROAMING BARANGAY ASPIN DOGS & PUSPIN CATS ALONG THE SIDELINES!
   const pets = [];
   const addPet = (petObj, kind, waypoints, speed) => {
@@ -1242,6 +1351,16 @@ export function buildBarangayScene(canvas) {
         p.head.rotation.y *= 0.88;
       }
     }
+
+    // Passing Sorbetes (Dirty Ice Cream) Cart strolling outside right perimeter!
+    sorbetesCart.position.z = Math.sin(elapsed * 0.16) * 8.5;
+    sorbetesCart.rotation.y = Math.cos(elapsed * 0.16) >= 0 ? 0 : Math.PI;
+    sorbetesCart.position.y = Math.abs(Math.sin(elapsed * 6)) * 0.03;
+
+    // Passing Taho Vendor strolling along far walkway!
+    tahoVendor.position.x = Math.sin(elapsed * 0.13 + 1.5) * 9.5;
+    tahoVendor.rotation.y = Math.cos(elapsed * 0.13 + 1.5) >= 0 ? Math.PI / 2 : -Math.PI / 2;
+    tahoVendor.position.y = Math.abs(Math.sin(elapsed * 5.5)) * 0.04;
   }
 
   function resize() {
@@ -1289,6 +1408,7 @@ export function buildBarangayScene(canvas) {
     setRoofVisible,
     setPedestalVisible,
     setCourt,
+    updateRallyBoard,
     triggerCrowdCheer,
     updateEnvironment,
     resize,

@@ -73,21 +73,28 @@
           </div>
         </div>
 
-        <div class="stamina-wrap">
-          <span class="stamina-icon">⚡</span>
-          <div class="stamina-bar">
-            <div class="stamina-fill" id="stamina-fill"></div>
+        <div class="stamina-row">
+          <div class="stamina-wrap">
+            <span class="stamina-icon">⚡</span>
+            <div class="stamina-bar">
+              <div class="stamina-fill" id="stamina-fill"></div>
+            </div>
+            <span class="stamina-hint" id="kitchen-warning">KITCHEN!</span>
           </div>
-          <span class="stamina-hint" id="kitchen-warning">KITCHEN!</span>
+
+          <button id="ulti-btn" class="ulti-btn" title="Signature ULTI Shot (R)">
+            <span class="ulti-fill" id="ulti-fill"></span>
+            <span class="ulti-text" id="ulti-text">🔥 ULTI 25%</span>
+          </button>
         </div>
 
         <div class="controls-mini">
           <span><kbd>WASD</kbd> Move</span>
           <span><kbd>SPACE</kbd>/<kbd>CLICK</kbd> Tap Dink · Hold Drive</span>
           <span><kbd>Q</kbd>/<kbd>R-CLICK</kbd> Lob</span>
+          <span><kbd>R</kbd> Ulti</span>
           <span><kbd>SHIFT</kbd> Dash</span>
           <span><kbd>C</kbd> Cam</span>
-          <span><kbd>F</kbd> Flip</span>
         </div>
       </div>
 
@@ -213,12 +220,12 @@
 
           <button class="action-btn-blue" id="btn-play-championship">
             <span class="ab-icon">🏆</span>
-            <span>CHAMPIONSHIP</span>
+            <span>TOURNAMENT CUP</span>
           </button>
 
-          <button class="action-btn-blue" id="btn-open-locker">
-            <span class="ab-icon">👕</span>
-            <span>LOCKER ROOM</span>
+          <button class="action-btn-blue" id="btn-open-shop">
+            <span class="ab-icon">🏓</span>
+            <span>PADDLE SHOP</span>
           </button>
 
           <button class="action-btn-blue" id="btn-how">
@@ -238,13 +245,13 @@
           <span class="nav-ic">👕</span>
           <span>LOCKER ROOM</span>
         </button>
+        <button class="nav-tab" id="nav-shop">
+          <span class="nav-ic">🏓</span>
+          <span>PADDLE SHOP</span>
+        </button>
         <button class="nav-tab" id="nav-courts">
           <span class="nav-ic">🏟️</span>
           <span>COURTS</span>
-        </button>
-        <button class="nav-tab" id="nav-settings">
-          <span class="nav-ic">⚙️</span>
-          <span>SETTINGS</span>
         </button>
         <button class="nav-tab nav-reward" id="nav-reward">
           <span class="nav-ic">🎁</span>
@@ -264,6 +271,16 @@
         </div>
         <div class="roster-grid-8" id="roster-grid"></div>
         <button id="btn-locker-close" class="btn-primary">AYOS NA! (SELECT)</button>
+      </div>
+    </div>
+
+    <!-- PADDLE SHOP MODAL -->
+    <div id="shop-overlay" class="overlay modal-overlay hidden">
+      <div class="modal-card modal-wide">
+        <div class="card-ribbon">PADDLE SHOP</div>
+        <div class="shop-balance">🪙 YOUR COINS: <strong id="shop-coins">250</strong></div>
+        <div class="roster-grid-8" id="shop-grid"></div>
+        <button id="btn-shop-close" class="btn-primary">DONE!</button>
       </div>
     </div>
 
@@ -316,7 +333,8 @@
           </div>
         </div>
         <div class="modal-stack">
-          <button id="btn-settings-sound" class="btn-gloss btn-purple">🔊 SOUND: ON</button>
+          <button id="btn-settings-music" class="btn-gloss btn-orange">🎵 MUSIC: ON</button>
+          <button id="btn-settings-sound" class="btn-gloss btn-purple">🔊 SFX: ON</button>
           <button id="btn-settings-close" class="btn-primary">SAVE & BACK</button>
         </div>
       </div>

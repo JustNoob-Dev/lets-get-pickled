@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { COURT, DIFFICULTY, CHIBI_ROSTER, CALLOUTS, pickRandom } from './constants.js';
+import { COURT, DIFFICULTY, CHIBI_ROSTER, PADDLE_SHOP, CALLOUTS, pickRandom } from './constants.js';
 import { createChibiCharacter } from './chibi.js';
 
 const CAMERA_MODES = ['COURT', 'FOLLOW', 'HIGH'];
@@ -15,7 +15,9 @@ export class PickleballGame {
     this.difficulty = 'medium';   // 'easy' | 'medium' | 'hard'
     this.ruleMode = 'rally7';     // 'rally7' | 'rally11' | 'sideout11'
     this.selectedCharId = 'jobert';
+    this.selectedPaddleId = 'default';
     this.customPlayerName = '';
+    this.ultiMeter = 0; // 0 to 100
 
     // State machine: 'menu' | 'serve_wait' | 'playing' | 'point_pause' | 'paused' | 'gameover'
     this.state = 'menu';
@@ -118,6 +120,8 @@ export class PickleballGame {
       trailHistory: [],
       pos: new THREE.Vector3(0, 1.2, 5.5),
       vel: new THREE.Vector3(0, 0, 0),
+      spinX: 0,
+      spinY: 0,
       lastHitterTeam: null,
       lastHitterId: null,
       bouncesOnSide: 0,
@@ -176,8 +180,9 @@ export class PickleballGame {
     const chosen = CHIBI_ROSTER.find((c) => c.id === this.selectedCharId) || CHIBI_ROSTER[0];
     const others = CHIBI_ROSTER.filter((c) => c.id !== chosen.id);
 
+    const paddleSkin = PADDLE_SHOP.find((p) => p.id === this.selectedPaddleId) || PADDLE_SHOP[0];
     const makeActor = (profile, team, role, laneSign) => {
-      const visual = createChibiCharacter(profile, role);
+      const visual = createChibiCharacter(profile, role, role === 'player' ? paddleSkin : null);
       this.env.scene.add(visual.root);
       return {
         id: `${team}_${role}`,
@@ -249,6 +254,7 @@ export class PickleballGame {
     this.perfectHits = 0;
     this.smashes = 0;
     this.stamina = 1.0;
+    this.ultiMeter = 25; // Start with 25% charge so players get to use ULTI quickly!
     this.charging = false;
     this.chargeTime = 0;
 
@@ -341,13 +347,16 @@ export class PickleballGame {
     this.ui.setServeHint(this.servingTeam === 'you');
   }
 
-  // Ballistic arc solver: hits ball cleanly from current pos to (tx, tz) in flightTime seconds!
-  _launchBallTo(tx, tz, flightTime, trailColor = 0x38bdf8, targetY = 0.08) {
+  // Ballistic arc solver with real Topspin / Slice (spinY) & Lateral Curve (spinX)!
+  _launchBallTo(tx, tz, flightTime, trailColor = 0x38bdf8, targetY = 0.08, spinX = 0, spinY = 0) {
     const b = this.ball;
     const T = Math.max(0.32, flightTime);
-    b.vel.x = (tx - b.pos.x) / T;
+    const effG = COURT.GRAVITY - spinY; // negative spinY = topspin dip; positive = backspin float
+    b.spinX = spinX;
+    b.spinY = spinY;
+    b.vel.x = (tx - b.pos.x - 0.5 * spinX * T * T) / T;
     b.vel.z = (tz - b.pos.z) / T;
-    b.vel.y = (targetY - b.pos.y + 0.5 * COURT.GRAVITY * T * T) / T;
+    b.vel.y = (targetY - b.pos.y + 0.5 * effG * T * T) / T;
     b.trailColor = trailColor;
     b.trail.forEach((d) => d.material.color.setHex(trailColor));
 
@@ -468,45 +477,88 @@ export class PickleballGame {
       }
     }
 
-    const { tx, tz } = this._getHumanAimTarget(finalType, chargeRatio);
+    const { tx, tz } = this._getHumanAimTarget(finalType === 'ulti' ? 'drive' : finalType, chargeRatio);
     let flightTime = 0.85;
     let trailColor = 0x38bdf8;
     let swingAnim = 'forehand';
+    let spinX = 0;
+    let spinY = 0;
 
-    if (finalType === 'dink') {
-      flightTime = 0.92;
-      trailColor = 0x7dd3fc;
-      swingAnim = 'dink';
-      if (Math.random() < 0.45) this.ui.showCallout(pickRandom(CALLOUTS.dink), 'sky');
-    } else if (finalType === 'lob') {
-      flightTime = 1.48;
-      trailColor = 0xa78bfa;
-      swingAnim = 'forehand';
-      this.ui.showCallout(pickRandom(CALLOUTS.lob), 'sky');
-    } else if (finalType === 'smash') {
-      flightTime = isPerfect ? 0.48 : 0.58;
-      trailColor = 0xffd23f;
-      swingAnim = 'smash';
+    if (shotType === 'ulti') {
+      // SIGNATURE CHARACTER ULTI SHOT!
+      const uType = human.profile.ultiType || 'power';
+      this.ultiMeter = 0;
       this.smashes++;
-      if (isPerfect) this.perfectHits++;
-      this.hitstopTimer = 0.04;
-      this._triggerShake(0.18, 0.16);
-      this.ui.showCallout(pickRandom(CALLOUTS.perfect), 'gold');
-    } else {
-      // Drive
-      flightTime = isPerfect ? 0.58 : isOvercharged ? 0.54 : 0.72;
-      trailColor = isPerfect ? 0xffd23f : 0x38bdf8;
-      if (isPerfect) {
-        this.perfectHits++;
-        this.hitstopTimer = 0.03;
-        this._triggerShake(0.1, 0.1);
-        this.ui.showCallout('PERFECT!', 'gold');
-      }
-    }
+      this.perfectHits++;
+      this.hitstopTimer = 0.065;
+      this._triggerShake(0.24, 0.24);
+      this.sound.playUltiSound();
+      this.ui.showCallout(human.profile.ultiName || 'ULTI SMASH! 🔥', 'gold');
 
-    // Stamina penalty adds slight inaccuracy when exhausted
-    const fatigueJitter = this.stamina < 0.25 ? (Math.random() - 0.5) * 0.75 : 0;
-    this._launchBallTo(tx + fatigueJitter, tz, flightTime / human.profile.powerBonus, trailColor);
+      if (uType === 'power') {
+        flightTime = 0.42;
+        trailColor = 0xff595e;
+        spinY = -4.2; // Heavy topspin fire dive!
+        swingAnim = 'smash';
+      } else if (uType === 'curve') {
+        flightTime = 0.66;
+        trailColor = 0xc084fc;
+        spinX = (tx >= 0 ? -1 : 1) * 7.8; // Wild banana curve!
+        spinY = -2.2;
+        swingAnim = 'forehand';
+      } else {
+        // 'drop' trick kitchen shot!
+        flightTime = 0.78;
+        trailColor = 0x38bdf8;
+        spinY = 2.6; // Backspin float that dies in the kitchen!
+        swingAnim = 'dink';
+      }
+      const ultiTz = uType === 'drop' ? -1.15 : tz;
+      this._launchBallTo(tx, ultiTz, flightTime, trailColor, 0.08, spinX, spinY);
+    } else {
+      if (finalType === 'dink') {
+        flightTime = 0.92;
+        trailColor = 0x7dd3fc;
+        swingAnim = 'dink';
+        spinY = 1.4; // Soft backspin float
+        if (Math.random() < 0.45) this.ui.showCallout(pickRandom(CALLOUTS.dink), 'sky');
+      } else if (finalType === 'lob') {
+        flightTime = 1.48;
+        trailColor = 0xa78bfa;
+        swingAnim = 'forehand';
+        spinY = 0.8;
+        this.ui.showCallout(pickRandom(CALLOUTS.lob), 'sky');
+      } else if (finalType === 'smash') {
+        flightTime = isPerfect ? 0.48 : 0.58;
+        trailColor = 0xffd23f;
+        swingAnim = 'smash';
+        spinY = -3.0; // Dipping topspin smash!
+        this.smashes++;
+        if (isPerfect) this.perfectHits++;
+        this.hitstopTimer = 0.04;
+        this._triggerShake(0.18, 0.16);
+        this.ui.showCallout(pickRandom(CALLOUTS.perfect), 'gold');
+      } else {
+        // Drive
+        flightTime = isPerfect ? 0.58 : isOvercharged ? 0.54 : 0.72;
+        trailColor = isPerfect ? 0xffd23f : 0x38bdf8;
+        spinY = -1.8; // Crisp topspin drive
+        spinX = (tx - human.pos.x) * 0.45; // Subtle directional curve!
+        if (isPerfect) {
+          this.perfectHits++;
+          this.hitstopTimer = 0.03;
+          this._triggerShake(0.1, 0.1);
+          this.ui.showCallout('PERFECT!', 'gold');
+        }
+      }
+
+      // Charge ULTI meter on every clean hit!
+      this.ultiMeter = Math.min(100, this.ultiMeter + (isPerfect ? 34 : 20));
+
+      // Stamina penalty adds slight inaccuracy when exhausted
+      const fatigueJitter = this.stamina < 0.25 ? (Math.random() - 0.5) * 0.75 : 0;
+      this._launchBallTo(tx + fatigueJitter, tz, flightTime / human.profile.powerBonus, trailColor, 0.08, spinX, spinY);
+    }
 
     // Kitchen hands battle detector!
     if (b.bouncesOnSide === 0 && human.pos.z < 3.4) {
@@ -680,7 +732,9 @@ export class PickleballGame {
     }
 
     const prevZ = b.pos.z;
-    b.vel.y -= COURT.GRAVITY * dt;
+    // Apply gravity + topspin/slice vertical spin + lateral curve!
+    b.vel.y -= (COURT.GRAVITY - b.spinY) * dt;
+    b.vel.x += b.spinX * dt;
     b.pos.addScaledVector(b.vel, dt);
 
     // Check net plane crossing (z crosses 0)
@@ -703,6 +757,8 @@ export class PickleballGame {
       b.vel.y = Math.abs(b.vel.y) * COURT.BOUNCE_RESTITUTION;
       b.vel.x *= 0.9;
       b.vel.z *= 0.9;
+      b.spinX *= 0.25;
+      b.spinY = 0;
       this.sound.playBounce(bounceIntensity);
       this._spawnBounceRipple(b.pos.x, b.pos.z, 0xeaff00);
 
@@ -1006,6 +1062,7 @@ export class PickleballGame {
   }
 
   _updateHUD() {
+    this.env.updateRallyBoard(this.rallyCount);
     this.ui.updateScoreboard({
       mode: this.mode,
       ruleMode: this.ruleMode,
@@ -1014,6 +1071,7 @@ export class PickleballGame {
       serverNumber: this.serverNumber,
       serveSide: this.serveSide,
       rallyCount: this.rallyCount,
+      ultiMeter: this.ultiMeter,
       playerName: this.customPlayerName || this.getHuman()?.profile.name || 'IKAW',
     });
   }
@@ -1049,6 +1107,15 @@ export class PickleballGame {
     if (!this._tryHumanHit('lob', 0.5)) {
       this.swingBuffer = 0.22;
       this.bufferedShot = { type: 'lob', charge: 0.5 };
+    }
+  }
+
+  triggerUlti() {
+    this.sound.init();
+    if (this.state !== 'playing' || this.ultiMeter < 100) return;
+    if (!this._tryHumanHit('ulti', 0.55)) {
+      this.swingBuffer = 0.28;
+      this.bufferedShot = { type: 'ulti', charge: 0.55 };
     }
   }
 

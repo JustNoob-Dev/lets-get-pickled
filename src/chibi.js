@@ -206,7 +206,7 @@ function createJerseyNumberTexture(bgHex, accentHex, numText) {
   return tex;
 }
 
-export function createChibiCharacter(profile, teamRole = 'player') {
+export function createChibiCharacter(profile, teamRole = 'player', paddleSkin = null) {
   const root = new THREE.Group();
 
   // Soft ground shadow disc
@@ -457,13 +457,17 @@ export function createChibiCharacter(profile, teamRole = 'player') {
   const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.036, 0.18, 8), toonMat(0x1e293b));
   paddleGroup.add(grip);
 
-  const paddleFaceMat = toonMat(profile.paddle);
+  const pColor = paddleSkin && paddleSkin.color != null ? paddleSkin.color : profile.paddle;
+  const pEmissive = paddleSkin ? paddleSkin.emissive : 0x000000;
+  const pTrim = paddleSkin ? paddleSkin.trim : 0x1e293b;
+
+  const paddleFaceMat = toonMat(pColor, { emissive: pEmissive, emissiveIntensity: pEmissive ? 0.45 : 0 });
   const paddleFace = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.4, 0.035), paddleFaceMat);
   paddleFace.position.y = 0.27;
   paddleFace.castShadow = true;
   paddleGroup.add(paddleFace);
 
-  const paddleTrim = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.42, 0.025), toonMat(0x1e293b));
+  const paddleTrim = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.42, 0.025), toonMat(pTrim));
   paddleTrim.position.y = 0.27;
   paddleGroup.add(paddleTrim);
 
@@ -528,17 +532,17 @@ export function createChibiCharacter(profile, teamRole = 'player') {
         rightArm.rotation.x = -0.8 - Math.sin(t * Math.PI) * 1.1;
         rightArm.rotation.z = -0.45 + t * 1.15;
       }
-      paddleFaceMat.emissive.setHex(0x000000);
+      paddleFaceMat.emissive.setHex(pEmissive);
     } else if (anim.chargeAmount > 0.01) {
       const c = Math.min(1, anim.chargeAmount);
       rightArm.rotation.x = -0.5 - c * 1.15;
       rightArm.rotation.z = -0.35 - c * 0.45;
       rig.scale.set(1 + c * 0.06, 1 - c * 0.08, 1 + c * 0.06);
-      paddleFaceMat.emissive.setHex(c > 0.35 && c < 0.75 ? 0x664400 : 0x222222);
+      paddleFaceMat.emissive.setHex(c > 0.35 && c < 0.75 ? 0x885500 : (pEmissive || 0x222222));
     } else {
       rightArm.rotation.x = -0.42 + Math.sin(elapsed * 3.5) * 0.06;
       rightArm.rotation.z = -0.18;
-      paddleFaceMat.emissive.setHex(0x000000);
+      paddleFaceMat.emissive.setHex(pEmissive);
     }
   }
 

@@ -1,4 +1,4 @@
-import { CHIBI_ROSTER, COURTS } from './constants.js';
+import { CHIBI_ROSTER, COURTS, PADDLE_SHOP, TOURNAMENT_ROUNDS } from './constants.js';
 import { buildBarangayScene } from './scene.js';
 import { SoundEngine } from './audio.js';
 import { PickleballGame } from './game.js';
@@ -8,6 +8,7 @@ const canvas = document.getElementById('game-canvas');
 const hud = document.getElementById('hud');
 const menuOverlay = document.getElementById('menu-overlay');
 const lockerOverlay = document.getElementById('locker-overlay');
+const shopOverlay = document.getElementById('shop-overlay');
 const courtsOverlay = document.getElementById('courts-overlay');
 const settingsOverlay = document.getElementById('settings-overlay');
 const howOverlay = document.getElementById('how-overlay');
@@ -41,11 +42,17 @@ const barDefense = document.getElementById('bar-defense');
 
 // Modals & Controls
 const rosterGrid = document.getElementById('roster-grid');
+const shopGrid = document.getElementById('shop-grid');
+const shopCoins = document.getElementById('shop-coins');
 const playerNameInput = document.getElementById('player-name-input');
 const btnTime = document.getElementById('btn-time');
 const btnMenuSound = document.getElementById('btn-menu-sound');
+const btnSettingsMusic = document.getElementById('btn-settings-music');
 const btnSettingsSound = document.getElementById('btn-settings-sound');
 const btnSound = document.getElementById('btn-sound');
+const ultiBtn = document.getElementById('ulti-btn');
+const ultiFill = document.getElementById('ulti-fill');
+const ultiText = document.getElementById('ulti-text');
 const btnCam = document.getElementById('btn-cam');
 const camLabel = document.getElementById('cam-label');
 const btnPause = document.getElementById('btn-pause');
@@ -80,14 +87,31 @@ const touchDash = document.getElementById('touch-dash');
 function loadProfile() {
   try {
     const raw = localStorage.getItem('brgy_pickleball_profile');
-    if (raw) return JSON.parse(raw);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      return {
+        wins: parsed.wins || 0,
+        losses: parsed.losses || 0,
+        trophies: parsed.trophies || 0,
+        coins: parsed.coins ?? 250,
+        xp: parsed.xp ?? 35,
+        lastClaimDate: parsed.lastClaimDate || '',
+        ownedPaddles: parsed.ownedPaddles || ['default'],
+        equippedPaddle: parsed.equippedPaddle || 'default',
+      };
+    }
   } catch {}
-  return { wins: 0, losses: 0, trophies: 0, coins: 250, xp: 35, lastClaimDate: '' };
+  return {
+    wins: 0, losses: 0, trophies: 0, coins: 250, xp: 35,
+    lastClaimDate: '', ownedPaddles: ['default'], equippedPaddle: 'default',
+  };
 }
 const profileData = loadProfile();
 function saveProfile() {
   try { localStorage.setItem('brgy_pickleball_profile', JSON.stringify(profileData)); } catch {}
 }
+
+let tournamentRoundIdx = -1; // -1 = normal match; 0..2 = 3-Round Barangay Tournament!
 
 function getRankTitle(trophies) {
   if (trophies >= 500) return 'Liga Legend 🏆';
@@ -102,8 +126,9 @@ let speedHideTimer = null;
 
 // UI Controller passed into PickleballGame
 const ui = {
-  updateScoreboard({ mode, ruleMode, scores, servingTeam, serverNumber, serveSide, rallyCount, playerName }) {
-    hudModeBadge.textContent = mode === 'doubles' ? 'DOUBLES' : 'SINGLES';
+  updateScoreboard({ mode, ruleMode, scores, servingTeam, serverNumber, serveSide, rallyCount, ultiMeter = 0, playerName }) {
+    const tourneyStage = tournamentRoundIdx >= 0 ? TOURNAMENT_ROUNDS[tournamentRoundIdx] : null;
+    hudModeBadge.textContent = tourneyStage ? tourneyStage.title : (mode === 'doubles' ? 'DOUBLES' : 'SINGLES');
     hudRulesBadge.textContent =
       ruleMode === 'rally7' ? 'RALLY TO 7' : ruleMode === 'rally11' ? 'RALLY TO 11' : 'SIDE-OUT 11';
 
@@ -119,6 +144,13 @@ const ui = {
       (servingTeam === 'you' ? 'SERVE MO · ' : 'SERVE NILA · ') + sideText + srvSuffix;
 
     rallyCountEl.textContent = rallyCount;
+
+    // Update ULTI meter HUD
+    const pct = Math.min(100, Math.round(ultiMeter));
+    ultiFill.style.width = `${pct}%`;
+    const isReady = pct >= 100;
+    ultiBtn.classList.toggle('ready', isReady);
+    ultiText.textContent = isReady ? '⚡ ULTI READY (R)!' : `🔥 ULTI ${pct}%`;
   },
 
   showCallout(text, colorClass = 'gold') {
@@ -150,26 +182,44 @@ const ui = {
   setPaused(isPaused) { pauseOverlay.classList.toggle('hidden', !isPaused); },
 
   showGameOver({ won, youScore, oppScore, maxRally, perfectHits, smashes }) {
+    const tourneyStage = tournamentRoundIdx >= 0 ? TOURNAMENT_ROUNDS[tournamentRoundIdx] : null;
+    const coinReward = won ? (tourneyStage ? tourneyStage.rewardCoins : selectedCourtId === 'championship' ? 150 : 75) : 20;
+    const trophyReward = won ? (tourneyStage ? tourneyStage.rewardTrophies : selectedCourtId === 'championship' ? 50 : 25) : 0;
+
     if (won) {
       profileData.wins++;
-      profileData.trophies += selectedCourtId === 'championship' ? 50 : 25;
-      profileData.coins += selectedCourtId === 'championship' ? 150 : 75;
+      profileData.trophies += trophyReward;
+      profileData.coins += coinReward;
       profileData.xp += 45;
     } else {
       profileData.losses++;
-      profileData.coins += 20;
+      profileData.coins += coinReward;
       profileData.xp += 15;
     }
     saveProfile();
     refreshLobbyUI();
 
     const displayName = game.customPlayerName || game.getHuman()?.profile.name || 'IKAW';
-    document.getElementById('go-trophy').textContent = won ? '🏆' : '💪';
-    document.getElementById('go-title').textContent = won ? `PANALO, ${displayName.toUpperCase()}!` : 'BAWI NEXT GAME!';
+    const rematchBtn = document.getElementById('btn-rematch');
+    const isNextTourney = won && tourneyStage && tournamentRoundIdx < TOURNAMENT_ROUNDS.length - 1;
+    const isTourneyChamp = won && tourneyStage && tournamentRoundIdx === TOURNAMENT_ROUNDS.length - 1;
+
+    document.getElementById('go-trophy').textContent = isTourneyChamp ? '👑' : won ? '🏆' : '💪';
+    document.getElementById('go-title').textContent = isTourneyChamp
+      ? `GRAND CHAMPION, ${displayName.toUpperCase()}!`
+      : won
+      ? `PANALO, ${displayName.toUpperCase()}!`
+      : 'BAWI NEXT GAME!';
     document.getElementById('go-score').textContent = `${youScore} — ${oppScore}`;
-    document.getElementById('go-subtitle').textContent = won
-      ? `${COURTS[selectedCourtId].victorySub} (+${selectedCourtId === 'championship' ? 50 : 25} 🏆)`
-      : 'Good game! Konting dink at smash pa! (+20 🪙)';
+    document.getElementById('go-subtitle').textContent = isNextTourney
+      ? `Pasok sa ${TOURNAMENT_ROUNDS[tournamentRoundIdx + 1].title}! (+${coinReward} 🪙, +${trophyReward} 🏆)`
+      : won
+      ? `${COURTS[selectedCourtId].victorySub} (+${coinReward} 🪙, +${trophyReward} 🏆)`
+      : `Good game! Konting dink at smash pa! (+${coinReward} 🪙)`;
+
+    rematchBtn.textContent = isNextTourney
+      ? `NEXT: ${TOURNAMENT_ROUNDS[tournamentRoundIdx + 1].title} ➡️`
+      : 'ISA PA! (REMATCH)';
 
     document.getElementById('go-stats').innerHTML = `
       <div class="go-stat-box"><div class="go-stat-val">${maxRally}</div><div class="go-stat-lbl">LONGEST RALLY</div></div>
@@ -184,6 +234,8 @@ const ui = {
 const env = buildBarangayScene(canvas);
 const sound = new SoundEngine();
 const game = new PickleballGame(env, sound, ui);
+game.selectedPaddleId = profileData.equippedPaddle || 'default';
+game.setupRoster(true);
 
 // Restore saved custom name
 const savedName = localStorage.getItem('brgy_pickleball_name') || '';
@@ -262,6 +314,50 @@ function renderRoster() {
   });
 }
 
+function renderShop() {
+  shopCoins.textContent = profileData.coins;
+  shopGrid.innerHTML = '';
+  PADDLE_SHOP.forEach((item) => {
+    const owned = profileData.ownedPaddles.includes(item.id);
+    const equipped = profileData.equippedPaddle === item.id;
+    const card = document.createElement('button');
+    card.className = `roster-card ${equipped ? 'selected' : ''}`;
+    const pillClass = equipped ? 'equipped' : owned ? 'owned' : '';
+    const pillText = equipped ? 'EQUIPPED' : owned ? 'EQUIP' : `🪙 ${item.price}`;
+    card.innerHTML = `
+      <div class="roster-avatar" style="background:${item.previewBg}">${item.emoji}</div>
+      <div class="roster-info">
+        <div class="roster-name">${item.name}</div>
+        <div class="roster-role">${item.desc}</div>
+      </div>
+      <span class="shop-price-pill ${pillClass}">${pillText}</span>
+    `;
+    card.addEventListener('click', () => {
+      if (owned) {
+        profileData.equippedPaddle = item.id;
+        game.selectedPaddleId = item.id;
+        saveProfile();
+        game.setupRoster(true);
+        renderShop();
+        sound.playPaddleHit(0.6, true);
+      } else if (profileData.coins >= item.price) {
+        profileData.coins -= item.price;
+        profileData.ownedPaddles.push(item.id);
+        profileData.equippedPaddle = item.id;
+        game.selectedPaddleId = item.id;
+        saveProfile();
+        game.setupRoster(true);
+        renderShop();
+        refreshLobbyUI();
+        sound.playPurchase();
+      } else {
+        sound.playNetHit();
+      }
+    });
+    shopGrid.appendChild(card);
+  });
+}
+
 function selectCharByOffset(delta) {
   const idx = CHIBI_ROSTER.findIndex((c) => c.id === game.selectedCharId);
   const next = (idx + delta + CHIBI_ROSTER.length) % CHIBI_ROSTER.length;
@@ -292,6 +388,7 @@ function startGameWithMode(mode, forceCourtId = null) {
 
 function closeAllModals() {
   lockerOverlay.classList.add('hidden');
+  shopOverlay.classList.add('hidden');
   courtsOverlay.classList.add('hidden');
   settingsOverlay.classList.add('hidden');
   howOverlay.classList.add('hidden');
@@ -299,6 +396,7 @@ function closeAllModals() {
 
 // Initial Render
 renderRoster();
+renderShop();
 refreshLobbyUI();
 
 // Name input listener
@@ -310,34 +408,53 @@ playerNameInput.addEventListener('input', () => {
 });
 
 // Lobby Action Buttons
-document.getElementById('btn-play-doubles').addEventListener('click', () => startGameWithMode('doubles'));
-document.getElementById('btn-play-singles').addEventListener('click', () => startGameWithMode('singles'));
-document.getElementById('btn-play-championship').addEventListener('click', () => startGameWithMode('doubles', 'championship'));
+document.getElementById('btn-play-doubles').addEventListener('click', () => {
+  tournamentRoundIdx = -1;
+  startGameWithMode('doubles');
+});
+document.getElementById('btn-play-singles').addEventListener('click', () => {
+  tournamentRoundIdx = -1;
+  startGameWithMode('singles');
+});
+document.getElementById('btn-play-championship').addEventListener('click', () => {
+  // Launch 3-Round Barangay Tournament Cup!
+  tournamentRoundIdx = 0;
+  const stage = TOURNAMENT_ROUNDS[0];
+  game.difficulty = stage.diff;
+  startGameWithMode('doubles', stage.courtId);
+});
 document.getElementById('btn-prev-char').addEventListener('click', () => selectCharByOffset(-1));
 document.getElementById('btn-next-char').addEventListener('click', () => selectCharByOffset(1));
 
 // Open/Close Modals
 const openLocker = () => { closeAllModals(); lockerOverlay.classList.remove('hidden'); };
+const openShop = () => { closeAllModals(); renderShop(); shopOverlay.classList.remove('hidden'); };
 const openCourts = () => { closeAllModals(); courtsOverlay.classList.remove('hidden'); };
 const openSettings = () => { closeAllModals(); settingsOverlay.classList.remove('hidden'); };
 const openHow = () => { closeAllModals(); howOverlay.classList.remove('hidden'); };
 
 document.getElementById('btn-profile-edit').addEventListener('click', openLocker);
-document.getElementById('btn-open-locker').addEventListener('click', openLocker);
 document.getElementById('nav-locker').addEventListener('click', openLocker);
 document.getElementById('btn-locker-close').addEventListener('click', closeAllModals);
+
+document.getElementById('btn-open-shop').addEventListener('click', openShop);
+document.getElementById('nav-shop').addEventListener('click', openShop);
+document.getElementById('btn-shop-close').addEventListener('click', closeAllModals);
 
 document.getElementById('btn-top-court').addEventListener('click', openCourts);
 document.getElementById('nav-courts').addEventListener('click', openCourts);
 document.getElementById('btn-courts-close').addEventListener('click', closeAllModals);
 
 document.getElementById('btn-top-settings').addEventListener('click', openSettings);
-document.getElementById('nav-settings').addEventListener('click', openSettings);
 document.getElementById('btn-settings-close').addEventListener('click', closeAllModals);
 
 document.getElementById('btn-how').addEventListener('click', openHow);
 document.getElementById('btn-how-close').addEventListener('click', closeAllModals);
 document.getElementById('nav-home').addEventListener('click', closeAllModals);
+
+// ULTI button click/touch
+ultiBtn.addEventListener('click', () => game.triggerUlti());
+ultiBtn.addEventListener('touchstart', (e) => { e.preventDefault(); game.triggerUlti(); });
 
 // Daily Bonus Claim!
 document.getElementById('nav-reward').addEventListener('click', () => {
@@ -391,15 +508,19 @@ btnTime.addEventListener('click', () => {
   btnTime.textContent = next === 'afternoon' ? '☀️ HAPON (AFTERNOON)' : '🌙 GABI (COURT LIGHTS)';
 });
 
-// Sound Toggle
+// Sound & Fiesta BGM Toggle
 function updateSoundBtns(on) {
   btnSound.textContent = on ? '🔊' : '🔇';
   btnMenuSound.textContent = on ? '🔊' : '🔇';
-  btnSettingsSound.textContent = on ? '🔊 SOUND: ON' : '🔇 SOUND: OFF';
+  btnSettingsSound.textContent = on ? '🔊 SFX: ON' : '🔇 SFX: OFF';
 }
 btnMenuSound.addEventListener('click', () => updateSoundBtns(sound.toggle()));
 btnSettingsSound.addEventListener('click', () => updateSoundBtns(sound.toggle()));
 btnSound.addEventListener('click', () => updateSoundBtns(sound.toggle()));
+btnSettingsMusic.addEventListener('click', () => {
+  const on = sound.toggleMusic();
+  btnSettingsMusic.textContent = on ? '🎵 MUSIC: ON' : '🎵 MUSIC: OFF';
+});
 
 // In-Game Pause / Rematch / Lobby Buttons
 btnCam.addEventListener('click', () => { camLabel.textContent = game.cycleCamera(); });
@@ -421,7 +542,14 @@ document.getElementById('btn-quit').addEventListener('click', returnToLobby);
 document.getElementById('btn-go-menu').addEventListener('click', returnToLobby);
 document.getElementById('btn-rematch').addEventListener('click', () => {
   gameoverOverlay.classList.add('hidden');
-  game.startMatch();
+  if (tournamentRoundIdx >= 0 && tournamentRoundIdx < TOURNAMENT_ROUNDS.length - 1 && game.scores.you > game.scores.opp) {
+    tournamentRoundIdx++;
+    const stage = TOURNAMENT_ROUNDS[tournamentRoundIdx];
+    game.difficulty = stage.diff;
+    startGameWithMode('doubles', stage.courtId);
+  } else {
+    game.startMatch();
+  }
 });
 
 // Keyboard Controls (ignore while typing in name input!)
@@ -435,6 +563,8 @@ window.addEventListener('keydown', (e) => {
     game.beginCharge();
   } else if (e.code === 'KeyQ') {
     game.triggerLob();
+  } else if (e.code === 'KeyR') {
+    game.triggerUlti();
   } else if (e.code === 'ShiftLeft' || e.code === 'ShiftRight' || e.code === 'KeyE') {
     game.triggerDash();
   } else if (e.code === 'KeyC') {
