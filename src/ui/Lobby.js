@@ -588,9 +588,9 @@ export class Lobby {
       this.renderAuras();
       this.renderRoster();
       setLockerTab(initialTab, true);
+      this.menuManager.open('locker');
       this.game.selectionCameraMode = true;
       this.menuOverlay?.classList.add('locker-open');
-      this.menuManager.open('locker');
     };
     const openShop = () => { this.renderShop(); this.menuManager.open('shop'); };
     const openAchievements = () => { this.renderAchievements(); this.menuManager.open('achievements'); };

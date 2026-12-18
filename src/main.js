@@ -21,7 +21,11 @@ if (new URLSearchParams(window.location.search).get('debug') === 'heroes') {
 }
 
 function bootstrapGame() {
-
+  const bootParams = new URLSearchParams(window.location.search);
+  if (bootParams.get('resetProfile') === '1') {
+    localStorage.removeItem('brgy_pickleball_profile');
+    localStorage.removeItem('brgy_pickleball_name');
+  }
 const canvas = document.getElementById('game-canvas');
 const camLabel = document.getElementById('cam-label');
 

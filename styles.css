@@ -3145,6 +3145,8 @@ kbd { display: inline-block; padding: 1px 6px; font-family: 'Fredoka', sans-seri
   justify-content: flex-end;
   align-items: stretch;
   background: linear-gradient(90deg, transparent 0%, transparent 33%, rgba(6, 15, 34, 0.72) 40%, rgba(6, 15, 34, 0.88) 100%);
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
   padding: 12px 14px 12px 0;
   overflow: hidden;
   pointer-events: none;
@@ -3753,4 +3755,13 @@ kbd { display: inline-block; padding: 1px 6px; font-family: 'Fredoka', sans-seri
   display: inline-block;
   vertical-align: -2px;
   flex-shrink: 0;
+}
+
+.match-setup-strip {
+  grid-template-columns: 1.55fr 0.68fr 0.77fr !important;
+}
+
+.setup-pill {
+  font-size: 10.5px;
+  padding: 5px 5px;
 }
