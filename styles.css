@@ -3741,3 +3741,16 @@ kbd { display: inline-block; padding: 1px 6px; font-family: 'Fredoka', sans-seri
   color: #93c5fd;
   letter-spacing: 0.6px;
 }
+
+.auto-time-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  vertical-align: middle;
+}
+
+.auto-time-ico {
+  display: inline-block;
+  vertical-align: -2px;
+  flex-shrink: 0;
+}

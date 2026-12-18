@@ -85,6 +85,8 @@ function runPostTitleFlow() {
 new InputManager({ canvas, game, sound, menuManager, hud, camLabel });
 
 function startMatchFlow(mode, forceCourtId = null) {
+  // Decide day/night lighting once at match start (never changes mid-match)
+  sceneManager.applyAutoTimeOfDay();
   if (forceCourtId) {
     selectedCourtId = forceCourtId;
     sceneManager.setCourt(selectedCourtId);

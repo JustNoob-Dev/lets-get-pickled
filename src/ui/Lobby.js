@@ -1,4 +1,5 @@
 import { CHIBI_ROSTER, COURTS } from '../constants.js';
+import { getAutoTimeLabel, getAutoTimeIconSvg } from '../world/TimeOfDay.js';
 import { ProgressionManager } from '../systems/ProgressionManager.js';
 import { getUnlockItemsByCategory } from '../systems/UnlockCatalog.js';
 import { CharacterSelect } from './CharacterSelect.js';
@@ -175,12 +176,17 @@ export class Lobby {
       btn.classList.toggle('active', btn.dataset.court === courtDef.id);
     });
 
-    // Phase 4.4: Live Match Setup Summary Pills
+    // Phase 4.4 / Part 1.4: Live Match Setup Summary Pills + non-clickable Auto Time indicators
+    const timeMode = this.sceneManager.getTimeOfDay();
+    const timeHtml = `${getAutoTimeIconSvg(timeMode)}<span>${getAutoTimeLabel(timeMode)}</span>`;
     if (this.setupCourtTxt) {
-      const timeLabel = this.sceneManager.getTimeOfDay() === 'evening' ? 'Night' : 'Day';
       const shortCourt = courtDef.id === 'championship' ? 'Finals' : courtDef.label.replace('Brgy. ', '');
-      this.setupCourtTxt.textContent = `${shortCourt} · ${timeLabel}`;
+      this.setupCourtTxt.innerHTML = `${shortCourt} · <span class="auto-time-inline">${timeHtml}</span>`;
     }
+    const lockerTimeBadge = document.getElementById('locker-auto-time-badge');
+    if (lockerTimeBadge) lockerTimeBadge.innerHTML = timeHtml;
+    const courtsTimeBadge = document.getElementById('courts-auto-time-badge');
+    if (courtsTimeBadge) courtsTimeBadge.innerHTML = timeHtml;
     if (this.setupDiffTxt) {
       const diffMap = { easy: 'Easy', medium: 'Normal', hard: 'Hard' };
       this.setupDiffTxt.textContent = diffMap[this.game.difficulty] || 'Normal';

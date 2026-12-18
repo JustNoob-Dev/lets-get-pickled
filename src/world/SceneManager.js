@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { COURT } from '../constants.js';
 import { buildCourt } from './CourtBuilder.js';
 import { buildEnvironment } from './EnvironmentBuilder.js';
+import { resolveAutoTimeOfDay } from './TimeOfDay.js';
 
 export class SceneManager {
   constructor(canvas) {
@@ -56,6 +57,7 @@ export class SceneManager {
     this.currentCourtId = 'molino2';
     this.debugOverlay = this._buildCourtDebugOverlay();
     this.scene.add(this.debugOverlay);
+    this.applyAutoTimeOfDay();
   }
 
   // Phase 3: Toggleable court-boundary & kitchen alignment debug overlay (KeyG / F2)
@@ -126,6 +128,12 @@ export class SceneManager {
   }
 
   getTimeOfDay() { return this.timeOfDay; }
+
+  applyAutoTimeOfDay(date = new Date()) {
+    const mode = resolveAutoTimeOfDay(date);
+    this.setTimeOfDay(mode);
+    return mode;
+  }
 
   setCourt(courtId) {
     this.currentCourtId = courtId;

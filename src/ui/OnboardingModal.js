@@ -8,12 +8,12 @@ const STEPS = [
     title: "Welcome to Let's Get Pickled!",
     desktop: [
       '<strong>Pick your match:</strong> Jump into <strong>2v2 Doubles</strong>, <strong>1v1 Quick Play</strong>, or the 3-round <strong>Tournament Cup</strong>.',
-      '<strong>Check Match Setup:</strong> Use the quick pills below Play to adjust your Barangay Court, Time of Day, AI Level, and Scoring.',
+      '<strong>Check Match Setup:</strong> Use the quick pills below Play to adjust your Barangay Court, AI Level, and Scoring (lighting auto-matches Day or Fiesta Night).',
       '<strong>Make it yours:</strong> Customize your chibi & paddle in the <strong>Locker Room</strong> anytime.',
     ],
     touch: [
       '<strong>Pick your match:</strong> Tap <strong>2v2 Doubles</strong>, <strong>1v1 Quick Play</strong>, or <strong>Tournament Cup</strong>.',
-      '<strong>Check Match Setup:</strong> Tap the quick pills below Play to change Court, Time of Day, AI Level, and Scoring.',
+      '<strong>Check Match Setup:</strong> Tap the quick pills below Play to change Court, AI Level, and Scoring (lighting auto-matches Day or Fiesta Night).',
       '<strong>Make it yours:</strong> Open <strong>Locker</strong> in the bottom bar to customize your chibi & paddle.',
     ],
   },
