@@ -13,7 +13,6 @@ export class MenuManager {
       onboarding: document.getElementById('onboarding-overlay'),
     };
 
-    this.btnTime = document.getElementById('btn-time');
     this.btnMenuSound = document.getElementById('btn-menu-sound');
     this.btnHudSound = document.getElementById('btn-sound');
 
@@ -79,13 +78,6 @@ export class MenuManager {
   }
 
   _bindAudioAndTimeControls() {
-    this.btnTime.addEventListener('click', () => {
-      const next = this.sceneManager.getTimeOfDay() === 'afternoon' ? 'evening' : 'afternoon';
-      this.sceneManager.setTimeOfDay(next);
-      this.btnTime.textContent = next === 'afternoon' ? 'AFTERNOON' : 'EVENING (COURT LIGHTS)';
-      this.sound.playUIClick();
-    });
-
     const onToggleMaster = () => {
       this.sound.init();
       this.sound.toggle();

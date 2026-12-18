@@ -299,18 +299,56 @@
         <div class="cs-header-wrap">
           <div class="cs-title-banner">CHARACTER SELECT</div>
           <div class="locker-tabs cs-mode-tabs">
-            <button id="tab-roster" class="locker-tab active">CHARACTERS</button>
-            <button id="tab-equipment" class="locker-tab">EQUIPMENT</button>
+            <button id="tab-roster" class="locker-tab active">CHARACTER</button>
+            <button id="tab-court" class="locker-tab">COURT</button>
             <button id="tab-aura" class="locker-tab">AURA</button>
+            <button id="tab-equipment" class="locker-tab">PADDLE</button>
           </div>
         </div>
 
-        <!-- PANEL 1: 3-COLUMN ARCADE CHARACTER SELECT STAGE -->
+        <!-- PANEL 1: CHARACTER SELECT -->
         <div id="panel-roster" class="cs-panel-roster">
           <div class="cs-arcade-mount" id="roster-grid"></div>
         </div>
 
-        <!-- PANEL 2: PADDLE EQUIPMENT (TYPE PLAYSTYLE + COSMETIC SKIN) -->
+        <!-- PANEL 2: COURT SELECT -->
+        <div id="panel-court" class="cs-panel-court cs-subpanel hidden">
+          <div class="cs-court-header">
+            <span class="cust-lbl">BARANGAY COURT</span>
+            <span class="auto-time-badge" id="locker-auto-time-badge">Auto: Day</span>
+          </div>
+          <div class="cs-court-grid" id="locker-court-grid">
+            <button class="cs-court-card active" data-court="molino2">
+              <img src="./assets/processed/courts/molino2.webp" alt="Brgy. Molino II" loading="lazy" />
+              <div class="cs-court-meta">
+                <strong>Brgy. Molino II</strong>
+                <small>Blue &amp; Red Covered Court</small>
+              </div>
+            </button>
+            <button class="cs-court-card" data-court="dulongbayan">
+              <img src="./assets/processed/courts/dulongbayan.webp" alt="Brgy. Dulong Bayan" loading="lazy" />
+              <div class="cs-court-meta">
+                <strong>Brgy. Dulong Bayan</strong>
+                <small>Green &amp; Gold Fiesta Court</small>
+              </div>
+            </button>
+            <button class="cs-court-card" data-court="championship">
+              <img src="./assets/processed/courts/arena_finals.webp" alt="Championship Finals" loading="lazy" />
+              <div class="cs-court-meta">
+                <strong>Championship Finals</strong>
+                <small>Barangay Cup Indoor Arena</small>
+              </div>
+            </button>
+          </div>
+        </div>
+
+        <!-- PANEL 3: ACTION-ONLY FULL-BODY COSMETIC AURAS -->
+        <div id="panel-aura" class="aura-panel cs-subpanel hidden">
+          <div class="aura-note">Action-only cosmetic aura (hidden during idle/walk; previewed live)</div>
+          <div class="aura-grid" id="aura-grid"></div>
+        </div>
+
+        <!-- PANEL 4: PADDLE (TYPE PLAYSTYLE + COSMETIC SKIN) -->
         <div id="panel-equipment" class="equipment-panel cs-subpanel hidden">
           <div class="equip-section">
             <span class="cust-lbl">PADDLE TYPE (PLAYSTYLE)</span>
@@ -323,25 +361,10 @@
           </div>
         </div>
 
-        <!-- PANEL 3: ACTION-ONLY FULL-BODY COSMETIC AURAS -->
-        <div id="panel-aura" class="aura-panel cs-subpanel hidden">
-          <div class="aura-note">Action-only cosmetic aura (hidden during idle/walk; previewed live here)</div>
-          <div class="aura-grid" id="aura-grid"></div>
-        </div>
-
-        <!-- FOOTER BAR: PLAYER NAME + CONFIRM SELECTION -->
+        <!-- FOOTER BAR: CONFIRM SELECTION -->
         <div class="cs-footer-bar">
-          <div class="name-input-row cs-name-compact">
-            <label for="player-name-input">NAME</label>
-            <input id="player-name-input" type="text" maxlength="16" placeholder="e.g. Visor Guy" autocomplete="off" />
-          </div>
           <div class="cs-confirm-wrap">
-            <button id="btn-locker-close" class="cs-confirm-btn">CONFIRM SELECTION</button>
-            <div class="cs-confirm-sub">SELECT YOUR PICKLER</div>
-          </div>
-          <div class="stage-select-wrap cs-stage-compact">
-            <span class="cust-lbl">TIME</span>
-            <div class="stage-select-bar" id="stage-select-bar"></div>
+            <button id="btn-locker-close" class="cs-confirm-btn">CONFIRM</button>
           </div>
         </div>
       </div>
@@ -376,11 +399,11 @@
       </div>
     </div>
 
-    <!-- COURTS MODAL (MOLINO II / DULONG BAYAN / CHAMPIONSHIP + AFTERNOON/EVENING) -->
+    <!-- COURTS MODAL (MOLINO II / DULONG BAYAN / CHAMPIONSHIP) -->
     <div id="courts-overlay" class="overlay modal-overlay hidden">
       <div class="modal-card modal-sm">
         <div class="card-ribbon">SELECT COURT</div>
-        <p class="modal-sub">Choose your barangay court and time of day!</p>
+        <p class="modal-sub">Choose your barangay court! <span class="auto-time-badge" id="courts-auto-time-badge">Auto: Day</span></p>
         <div class="court-cards" id="court-tabs">
           <button class="court-choice active" data-court="molino2">
             <img src="./assets/processed/courts/molino2.webp" class="court-thumb" alt="Brgy. Molino II" loading="lazy" />
@@ -405,7 +428,6 @@
           </button>
         </div>
         <div class="modal-stack" style="margin-top:12px;">
-          <button id="btn-time" class="btn-gloss btn-blue">AFTERNOON</button>
           <button id="btn-courts-close" class="btn-primary">CONFIRM</button>
         </div>
       </div>

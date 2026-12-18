@@ -14,7 +14,6 @@ import { Lobby } from './ui/Lobby.js';
 
 const canvas = document.getElementById('game-canvas');
 const camLabel = document.getElementById('cam-label');
-const playerNameInput = document.getElementById('player-name-input');
 
 let selectedCourtId = 'molino2';
 let tournamentRoundIdx = -1;
@@ -75,7 +74,7 @@ lobby = new Lobby({
 onboarding.maybeOpenOnFirstVisit();
 
 // Input Binding
-new InputManager({ canvas, game, sound, menuManager, hud, camLabel, playerNameInput });
+new InputManager({ canvas, game, sound, menuManager, hud, camLabel });
 
 function startMatchFlow(mode, forceCourtId = null) {
   if (forceCourtId) {

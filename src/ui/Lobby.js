@@ -1,5 +1,4 @@
 import { CHIBI_ROSTER, COURTS } from '../constants.js';
-import { STAGES } from '../world/stages.js';
 import { ProgressionManager } from '../systems/ProgressionManager.js';
 import { getUnlockItemsByCategory } from '../systems/UnlockCatalog.js';
 import { CharacterSelect } from './CharacterSelect.js';
@@ -58,14 +57,12 @@ export class Lobby {
     this.barDefense = document.getElementById('bar-defense');
 
     this.rosterGrid = document.getElementById('roster-grid');
-    this.stageSelectBar = document.getElementById('stage-select-bar');
     this.shopGrid = document.getElementById('shop-grid');
     this.shopCoins = document.getElementById('shop-coins');
     this.shopLevel = document.getElementById('shop-level');
     this.shopCategory = 'paddleSkins';
     this.progSummaryCard = document.getElementById('prog-summary-card');
     this.achievementsList = document.getElementById('achievements-list');
-    this.playerNameInput = document.getElementById('player-name-input');
 
     // Phase 4.1 Customizer & Phase 4.2 Equipment draft state (saved on Confirm!)
     this.draftCustom = this.profile.getCharacterCustomization();
@@ -73,10 +70,12 @@ export class Lobby {
     this.draftEquipment = this.profile.getEquipment();
     this.draftAura = this.profile.getEquippedAura();
     this.tabCustomize = document.getElementById('tab-customize');
+    this.tabCourt = document.getElementById('tab-court');
     this.tabEquipment = document.getElementById('tab-equipment');
     this.tabAura = document.getElementById('tab-aura');
     this.tabRoster = document.getElementById('tab-roster');
     this.panelCustomize = document.getElementById('panel-customize');
+    this.panelCourt = document.getElementById('panel-court');
     this.panelEquipment = document.getElementById('panel-equipment');
     this.panelAura = document.getElementById('panel-aura');
     this.panelRoster = document.getElementById('panel-roster');
@@ -89,7 +88,6 @@ export class Lobby {
     this.equipSkinGrid = document.getElementById('equip-skin-grid');
 
     if (this.profile.customName) {
-      this.playerNameInput.value = this.profile.customName;
       this.game.customPlayerName = this.profile.customName;
     }
 
@@ -113,7 +111,6 @@ export class Lobby {
     this.renderEquipment();
     this.renderAuras();
     this.renderRoster();
-    this.renderStageSelect();
     this.renderShop();
     this.renderAchievements();
     this.refresh();
@@ -173,7 +170,9 @@ export class Lobby {
     this.claimBadge.classList.toggle('hidden', !this.profile.canClaimDaily());
     const courtDef = COURTS[this.getCourtId()];
     this.menuCourtTag.textContent = courtDef.label.toUpperCase();
-    this.playerNameInput.placeholder = `e.g. ${char.name}`;
+    document.querySelectorAll('#locker-court-grid .cs-court-card, #court-tabs .court-choice').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.court === courtDef.id);
+    });
 
     // Phase 4.4: Live Match Setup Summary Pills
     if (this.setupCourtTxt) {
@@ -307,25 +306,6 @@ export class Lobby {
 
   renderRoster() {
     if (this.charSelect) this.charSelect.render();
-  }
-
-  renderStageSelect() {
-    if (!this.stageSelectBar) return;
-    const currentId = this.sceneManager.getStage ? this.sceneManager.getStage().id : STAGES[0].id;
-    this.stageSelectBar.innerHTML = '';
-    STAGES.forEach((stage) => {
-      const btn = document.createElement('button');
-      btn.className = `stage-pill-btn ${stage.id === currentId ? 'active' : ''}`;
-      btn.dataset.stageId = stage.id;
-      btn.textContent = stage.shortName;
-      btn.addEventListener('click', () => {
-        this.sceneManager.setStage(stage.id);
-        this.renderStageSelect();
-        this.refresh();
-        this.sound.playUIClick();
-      });
-      this.stageSelectBar.appendChild(btn);
-    });
   }
 
   renderAuras() {
@@ -588,16 +568,10 @@ export class Lobby {
   }
 
   _bindListeners() {
-    this.playerNameInput.addEventListener('input', () => {
-      this.profile.setCustomName(this.playerNameInput.value);
-      this.game.customPlayerName = this.profile.customName;
-      this.refresh();
-    });
-
     document.getElementById('btn-prev-char')?.addEventListener('click', () => this._selectCharByOffset(-1));
     document.getElementById('btn-next-char')?.addEventListener('click', () => this._selectCharByOffset(1));
 
-    const openLocker = () => {
+    const openLocker = (initialTab = 'roster') => {
       this.draftCustom = this.profile.getCharacterCustomization();
       this.draftUseCustom = this.profile.data.useCustomAppearance;
       this.draftEquipment = this.profile.getEquipment();
@@ -605,6 +579,8 @@ export class Lobby {
       this.renderCustomizer();
       this.renderEquipment();
       this.renderAuras();
+      this.renderRoster();
+      setLockerTab(initialTab, true);
       this.menuManager.open('locker');
     };
     const openShop = () => { this.renderShop(); this.menuManager.open('shop'); };
@@ -617,13 +593,15 @@ export class Lobby {
       this.menuManager.closeAll();
     };
 
-    // Locker Room Tabs (Characters vs Equipment vs Aura)
-    const setLockerTab = (mode) => {
+    // Selection Screen 4 Tabs: CHARACTER | COURT | AURA | PADDLE
+    const setLockerTab = (mode, silent = false) => {
       this.tabCustomize?.classList.toggle('active', mode === 'customize');
+      this.tabCourt?.classList.toggle('active', mode === 'court');
       this.tabEquipment?.classList.toggle('active', mode === 'equipment');
       this.tabAura?.classList.toggle('active', mode === 'aura');
       this.tabRoster?.classList.toggle('active', mode === 'roster');
       this.panelCustomize?.classList.toggle('hidden', mode !== 'customize');
+      this.panelCourt?.classList.toggle('hidden', mode !== 'court');
       this.panelEquipment?.classList.toggle('hidden', mode !== 'equipment');
       this.panelAura?.classList.toggle('hidden', mode !== 'aura');
       this.panelRoster?.classList.toggle('hidden', mode !== 'roster');
@@ -632,9 +610,10 @@ export class Lobby {
       } else {
         this.game.clearPreviewAura();
       }
-      this.sound.playUIClick();
+      if (!silent) this.sound.playUIClick();
     };
     this.tabCustomize?.addEventListener('click', () => setLockerTab('customize'));
+    this.tabCourt?.addEventListener('click', () => setLockerTab('court'));
     this.tabEquipment?.addEventListener('click', () => setLockerTab('equipment'));
     this.tabAura?.addEventListener('click', () => setLockerTab('aura'));
     this.tabRoster?.addEventListener('click', () => setLockerTab('roster'));
@@ -675,9 +654,9 @@ export class Lobby {
       this.sound.playUIClick();
     });
 
-    document.getElementById('btn-profile-edit').addEventListener('click', openLocker);
-    document.getElementById('btn-open-char-select')?.addEventListener('click', openLocker);
-    document.getElementById('nav-locker').addEventListener('click', openLocker);
+    document.getElementById('btn-profile-edit').addEventListener('click', () => openLocker('roster'));
+    document.getElementById('btn-open-char-select')?.addEventListener('click', () => openLocker('roster'));
+    document.getElementById('nav-locker').addEventListener('click', () => openLocker('roster'));
     document.getElementById('btn-locker-close').addEventListener('click', () => {
       this.profile.setCharacterCustomization(this.draftCustom, this.draftUseCustom);
       this.profile.setEquipment(this.draftEquipment);
@@ -744,12 +723,11 @@ export class Lobby {
       }
     });
 
-    document.querySelectorAll('#court-tabs .court-choice').forEach((btn) => {
+    document.querySelectorAll('#court-tabs .court-choice, #locker-court-grid .cs-court-card').forEach((btn) => {
       btn.addEventListener('click', () => {
-        document.querySelectorAll('#court-tabs .court-choice').forEach((b) => b.classList.remove('active'));
-        btn.classList.add('active');
-        this.onCourtChange(btn.dataset.court);
-        this.sceneManager.setCourt(btn.dataset.court);
+        const courtId = btn.dataset.court;
+        this.onCourtChange(courtId);
+        this.sceneManager.setCourt(courtId);
         this.refresh();
         this.sound.playPaddleHit(0.5, false);
       });

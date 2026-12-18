@@ -15,7 +15,7 @@ export class InputManager {
 
   _bindKeyboard() {
     window.addEventListener('keydown', (e) => {
-      if (document.activeElement === this.playerNameInput) return;
+      if (document.activeElement && (document.activeElement.tagName === 'INPUT' || document.activeElement.tagName === 'TEXTAREA')) return;
       if (e.repeat && (e.code === 'Space' || e.code === 'KeyQ' || e.code === 'KeyR' || e.code === 'KeyC' || e.code === 'KeyF' || e.code === 'ShiftLeft' || e.code === 'ShiftRight' || e.code === 'KeyE')) {
         return;
       }
