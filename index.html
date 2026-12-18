@@ -32,7 +32,7 @@
     <div id="title-overlay" class="title-overlay">
       <img src="./assets/processed/courts/molino2.webp" class="title-bg-img" alt="Brgy. Molino II Covered Court" />
       <div class="title-vignette"></div>
-      <button class="title-settings-btn" id="btn-title-settings" title="Settings">
+      <button class="title-settings-btn" id="btn-title-settings" title="Settings" aria-label="Open Settings">
         <img src="./assets/props/btn_settings.png" alt="Settings" />
       </button>
       <div class="title-center-stack">
@@ -71,9 +71,9 @@
         <div class="speed-pill hidden" id="speed-pill">
           <span id="speed-value">0</span> <small>KM/H</small>
         </div>
-        <button class="icon-btn" id="btn-cam" title="Change Camera (C)"><img src="./assets/ui/camera.png" class="ui-icon-img" alt="" /> <span id="cam-label">COURT</span></button>
-        <button class="icon-btn" id="btn-sound" title="Toggle Sound (M)"><img src="./assets/ui/sound_on.png" class="ui-icon-img" alt="Sound" /></button>
-        <button class="icon-btn icon-btn-art" id="btn-pause" title="Pause (Esc)"><img src="./assets/props/btn_pause.png" alt="Pause" /></button>
+        <button class="icon-btn" id="btn-cam" title="Change Camera (C)" aria-label="Change Camera"><img src="./assets/ui/camera.png" class="ui-icon-img" alt="" /> <span id="cam-label">COURT</span></button>
+        <button class="icon-btn" id="btn-sound" title="Toggle Sound (M)" aria-label="Toggle Sound"><img src="./assets/ui/sound_on.png" class="ui-icon-img" alt="" /></button>
+        <button class="icon-btn icon-btn-art" id="btn-pause" title="Pause (Esc)" aria-label="Pause Match"><img src="./assets/props/btn_pause.png" alt="" /></button>
       </div>
 
       <div id="callout-container"></div>
@@ -102,7 +102,7 @@
             <span class="stamina-hint" id="kitchen-warning">KITCHEN!</span>
           </div>
 
-          <button id="ulti-btn" class="ulti-btn" title="Signature ULTI Shot (R)">
+          <button id="ulti-btn" class="ulti-btn" title="Signature ULTI Shot (R)" aria-label="Trigger Signature ULTI Shot">
             <span class="ulti-fill" id="ulti-fill"></span>
             <span class="ulti-text" id="ulti-text"><img src="./assets/ui/flame.png" class="ui-icon-img" alt="" /> ULTI 25%</span>
           </button>
@@ -163,13 +163,13 @@
             <img src="./assets/props/trophy.png" class="ui-icon-img" alt="Trophies" />
             <strong id="lobby-trophies">0</strong>
           </div>
-          <button class="court-badge-pill" id="btn-top-court">
+          <button class="court-badge-pill" id="btn-top-court" aria-label="Select Barangay Court">
             <img src="./assets/ui/flag_ph.png" class="ui-icon-img" alt="" />
             <span id="menu-court-tag">BRGY. MOLINO II</span>
           </button>
-          <button class="top-icon-btn" id="btn-menu-sound" title="Toggle Sound"><img src="./assets/ui/sound_on.png" class="ui-icon-img" alt="Sound" /></button>
-          <button class="top-icon-btn" id="btn-top-help" title="Tutorial & Controls"><img src="./assets/ui/help.png" class="ui-icon-img" alt="Help" /></button>
-          <button class="top-icon-btn top-icon-btn-art" id="btn-top-settings" title="Settings"><img src="./assets/props/btn_settings.png" alt="Settings" /></button>
+          <button class="top-icon-btn" id="btn-menu-sound" title="Toggle Sound" aria-label="Toggle Sound"><img src="./assets/ui/sound_on.png" class="ui-icon-img" alt="" /></button>
+          <button class="top-icon-btn" id="btn-top-help" title="Tutorial & Controls" aria-label="Open Tutorial and Controls"><img src="./assets/ui/help.png" class="ui-icon-img" alt="" /></button>
+          <button class="top-icon-btn top-icon-btn-art" id="btn-top-settings" title="Settings" aria-label="Open Settings"><img src="./assets/props/btn_settings.png" alt="" /></button>
         </div>
       </header>
 
@@ -266,28 +266,28 @@
       </div>
 
       <!-- BOTTOM NAVIGATION BAR -->
-      <nav class="lobby-bottombar">
-        <button class="nav-tab active" id="nav-home">
+      <nav class="lobby-bottombar" aria-label="Lobby Navigation">
+        <button class="nav-tab active" id="nav-home" aria-label="Home">
           <img src="./assets/ui/home.png" class="nav-img" alt="" />
           <span>HOME</span>
         </button>
-        <button class="nav-tab" id="nav-locker">
+        <button class="nav-tab" id="nav-locker" aria-label="Locker Room and Character Select">
           <img src="./assets/ui/locker.png" class="nav-img" alt="" />
           <span>LOCKER</span>
         </button>
-        <button class="nav-tab" id="nav-shop">
+        <button class="nav-tab" id="nav-shop" aria-label="Cosmetic Shop">
           <img src="./assets/ui/shop.png" class="nav-img" alt="" />
           <span>SHOP</span>
         </button>
-        <button class="nav-tab" id="nav-achievements">
+        <button class="nav-tab" id="nav-achievements" aria-label="Progression and Awards">
           <img src="./assets/props/star_full.png" class="nav-img" alt="" />
           <span>AWARDS</span>
         </button>
-        <button class="nav-tab" id="nav-courts">
+        <button class="nav-tab" id="nav-courts" aria-label="Select Court">
           <img src="./assets/ui/court.png" class="nav-img" alt="" />
           <span>COURTS</span>
         </button>
-        <button class="nav-tab nav-reward" id="nav-reward">
+        <button class="nav-tab nav-reward" id="nav-reward" aria-label="Claim Daily Bonus">
           <img src="./assets/ui/gift.png" class="nav-img" alt="" />
           <span>DAILY</span>
           <span class="claim-badge" id="claim-badge">CLAIM</span>

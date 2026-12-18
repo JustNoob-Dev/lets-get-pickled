@@ -2349,7 +2349,17 @@ html, body {
 .speed-pill { background: linear-gradient(180deg, #ffcf4d, #f5820b); border: 2.5px solid #a84d00; border-radius: 14px; padding: 6px 11px; font-family: 'Fredoka', sans-serif; font-size: 16px; color: #ffffff; text-shadow: 0 2px 0 #a84d00; box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.5), 0 4px 0 #a84d00; }
 .speed-pill small { font-size: 10px; }
 
-.icon-btn { border: 2.5px solid #0b5ea8; background: linear-gradient(180deg, #64d2ff 0%, #1c9cf6 60%, #0d74d1 100%); color: #fff; font-family: 'Fredoka', sans-serif; font-size: 13px; font-weight: 700; text-shadow: 0 1.5px 0 #0b5ea8; padding: 7px 12px; border-radius: 14px; box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.55), 0 4px 0 #0b5ea8; cursor: pointer; }
+.icon-btn { border: 2.5px solid #0b5ea8; background: linear-gradient(180deg, #64d2ff 0%, #1c9cf6 60%, #0d74d1 100%); color: #fff; font-family: 'Fredoka', sans-serif; font-size: 13px; font-weight: 700; text-shadow: 0 1.5px 0 #0b5ea8; padding: 7px 12px; border-radius: 14px; box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.55), 0 4px 0 #0b5ea8; cursor: pointer; transition: transform 0.1s ease, filter 0.1s ease, box-shadow 0.1s ease; }
+.icon-btn:hover:not(:disabled),
+.top-icon-btn:hover:not(:disabled),
+.nav-tab:hover:not(:disabled) { filter: brightness(1.08); transform: translateY(-1px); }
+.icon-btn:active:not(:disabled),
+.top-icon-btn:active:not(:disabled),
+.nav-tab:active:not(:disabled) { transform: translateY(2px) scale(0.96); box-shadow: inset 0 2px 0 rgba(0, 0, 0, 0.25); }
+.icon-btn:disabled,
+.top-icon-btn:disabled,
+.btn-primary:disabled,
+.btn-gloss:disabled { opacity: 0.48; filter: grayscale(0.75); cursor: not-allowed; pointer-events: none; }
 
 #callout-container { position: absolute; top: 22%; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: none; }
 .callout-pop { font-family: 'Fredoka', sans-serif; font-size: 40px; font-weight: 700; color: #fff; text-shadow: -3px -3px 0 #1e293b, 3px -3px 0 #1e293b, -3px 3px 0 #1e293b, 3px 3px 0 #1e293b, 0px 5px 0 #1e293b; letter-spacing: 1px; animation: popUp 1.15s cubic-bezier(0.2, 0.9, 0.25, 1) forwards; white-space: nowrap; }
