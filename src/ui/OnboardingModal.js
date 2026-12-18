@@ -4,7 +4,7 @@
 const STEPS = [
   {
     badge: 'WELCOME',
-    icon: '🏓',
+    icon: '01',
     title: "Welcome to Let's Get Pickled!",
     desktop: [
       '<strong>Pick your match:</strong> Jump into <strong>2v2 Doubles</strong>, <strong>1v1 Quick Play</strong>, or the 3-round <strong>Tournament Cup</strong>.',
@@ -19,7 +19,7 @@ const STEPS = [
   },
   {
     badge: 'SERVE & MOVE',
-    icon: '🏃',
+    icon: '02',
     title: 'Move, Serve & Aim',
     desktop: [
       '<strong>Move:</strong> Use <kbd>WASD</kbd> or <kbd>Arrow Keys</kbd>. Press <kbd>Shift</kbd> or <kbd>E</kbd> to lunge/dash (uses stamina).',
@@ -29,12 +29,12 @@ const STEPS = [
     touch: [
       '<strong>Move & Aim:</strong> Drag the <strong>Left Joystick</strong> to move around the court and steer your shots.',
       '<strong>Serving:</strong> Position behind the baseline and tap the green <strong>HIT</strong> button to serve diagonally.',
-      '<strong>Returning & Lunge:</strong> Tap <strong>DASH</strong> to lunge for wide shots (uses stamina ⚡).',
+      '<strong>Returning & Lunge:</strong> Tap <strong>DASH</strong> to lunge for wide shots (uses stamina).',
     ],
   },
   {
     badge: 'SHOTS & TIMING',
-    icon: '⚡',
+    icon: '03',
     title: 'Dinks, Drives, Lobs & Ulti',
     desktop: [
       '<strong>Dink (Soft Drop):</strong> Quick-tap <kbd>SPACE</kbd> or <kbd>Left Click</kbd> for a gentle kitchen shot.',
@@ -49,7 +49,7 @@ const STEPS = [
   },
   {
     badge: 'RULES & REWARDS',
-    icon: '🏆',
+    icon: '04',
     title: 'Pickleball Rules & Progression',
     desktop: [
       '<strong>Two-Bounce Rule:</strong> Both the serve and the first return must bounce once before either team can volley.',
@@ -168,6 +168,6 @@ export class OnboardingModal {
 
     this.btnBack.disabled = this.stepIdx === 0;
     this.btnBack.classList.toggle('hidden', this.stepIdx === 0);
-    this.btnNext.textContent = this.stepIdx === STEPS.length - 1 ? "LET'S PLAY! 🏓" : 'NEXT ▶';
+    this.btnNext.textContent = this.stepIdx === STEPS.length - 1 ? "LET'S PLAY!" : 'NEXT ▶';
   }
 }

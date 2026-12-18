@@ -44,7 +44,7 @@ export const ProgressionManager = {
   },
 
   getRankTitle(trophies) {
-    if (trophies >= 500) return 'Liga Legend 🏆';
+    if (trophies >= 500) return 'Liga Legend';
     if (trophies >= 250) return 'Molino Pro ⭐';
     if (trophies >= 100) return 'Barangay Star';
     if (trophies >= 30) return 'Court Regular';

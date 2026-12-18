@@ -87,7 +87,7 @@ export const PADDLE_SHOP = [
     name: 'Barangay Classic',
     desc: 'Standard court paddle (matches hero)',
     price: 0,
-    emoji: '🏓',
+    emoji: 'STD',
     color: null, // uses character's default paddle color
     emissive: 0x000000,
     trim: 0x1e293b,
@@ -98,7 +98,7 @@ export const PADDLE_SHOP = [
     name: 'Narra Retro Wood',
     desc: 'Classic Pinoy wooden street paddle',
     price: 120,
-    emoji: '🪵',
+    emoji: 'WOD',
     color: 0xa4622b,
     emissive: 0x1a0c04,
     trim: 0x5c3310,
@@ -109,7 +109,7 @@ export const PADDLE_SHOP = [
     name: 'Neon Cyber Pro',
     desc: "Glowing cyan carbon (Let's Get Pickled)",
     price: 150,
-    emoji: '⚡',
+    emoji: 'NEON',
     color: 0x0ea5e9,
     emissive: 0x0284c7,
     trim: 0x38bdf8,
@@ -120,7 +120,7 @@ export const PADDLE_SHOP = [
     name: 'Fiesta Gold',
     desc: 'Champion shiny gold barangay paddle',
     price: 250,
-    emoji: '👑',
+    emoji: 'GLD',
     color: 0xfacc15,
     emissive: 0x854d0e,
     trim: 0xdc2626,
@@ -131,7 +131,7 @@ export const PADDLE_SHOP = [
     name: 'Apoy Flame',
     desc: 'Blazing red-orange smasher paddle',
     price: 300,
-    emoji: '🔥',
+    emoji: 'FIR',
     color: 0xf97316,
     emissive: 0x9a3412,
     trim: 0xfef08a,
@@ -142,7 +142,7 @@ export const PADDLE_SHOP = [
     name: 'Kalansay Violet',
     desc: 'Electric purple phantom paddle',
     price: 350,
-    emoji: '💀',
+    emoji: 'PRO',
     color: 0xa855f7,
     emissive: 0x6b21a8,
     trim: 0xf5d0fe,
@@ -153,7 +153,7 @@ export const PADDLE_SHOP = [
 export const TOURNAMENT_ROUNDS = [
   { round: 1, title: 'QUARTERFINALS', courtId: 'molino2', diff: 'easy', rewardCoins: 80, rewardTrophies: 20 },
   { round: 2, title: 'SEMIFINALS', courtId: 'dulongbayan', diff: 'medium', rewardCoins: 120, rewardTrophies: 35 },
-  { round: 3, title: 'GRAND FINALS 🏆', courtId: 'championship', diff: 'hard', rewardCoins: 250, rewardTrophies: 80 },
+  { round: 3, title: 'GRAND FINALS', courtId: 'championship', diff: 'hard', rewardCoins: 250, rewardTrophies: 80 },
 ];
 
 export const CALLOUTS = {
@@ -167,7 +167,7 @@ export const CALLOUTS = {
   kitchen: ['KITCHEN FAULT!'],
   twoBounce: ['TWO-BOUNCE RULE!'],
   sideOut: ['SIDE OUT!'],
-  hands: ['HANDS BATTLE! 🔥'],
+  hands: ['HANDS BATTLE!'],
 };
 
 export function pickRandom(arr) {

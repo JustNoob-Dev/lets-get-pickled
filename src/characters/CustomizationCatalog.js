@@ -1,8 +1,8 @@
 // Data-driven Character Customization Catalog (Appearance independent of gameplay stats!)
 
 export const CHARACTER_BASES = [
-  { id: 'male', label: 'Male', icon: '👦', hasSkirt: false, eyelashes: false },
-  { id: 'female', label: 'Female', icon: '👧', hasSkirt: true, eyelashes: true },
+  { id: 'male', label: 'Male', icon: 'M', hasSkirt: false, eyelashes: false },
+  { id: 'female', label: 'Female', icon: 'F', hasSkirt: true, eyelashes: true },
 ];
 
 export const OUTFITS = [
@@ -54,10 +54,10 @@ export const HAIRSTYLES = [
 ];
 
 export const ACCESSORIES = [
-  { id: 'headband', label: 'Headband', icon: '🎀', color: 0xe63946 },
+  { id: 'headband', label: 'Headband', icon: 'HB', color: 0xe63946 },
   { id: 'wristbands', label: 'Wristbands', icon: '⌚', color: 0xffd23f },
-  { id: 'cap', label: 'Cap', icon: '🧢', color: 0x1d4ed8 },
-  { id: 'sports_glasses', label: 'Court Glasses', icon: '🕶️', color: 0x0ea5e9 },
+  { id: 'cap', label: 'Cap', icon: 'CP', color: 0x1d4ed8 },
+  { id: 'sports_glasses', label: 'Court Glasses', icon: 'GL', color: 0x0ea5e9 },
 ];
 
 export const DEFAULT_CUSTOMIZATION = {

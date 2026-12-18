@@ -51,19 +51,19 @@ export class MenuManager {
     if (this.volMaster) {
       this.volMaster.value = mPct;
       this.valMaster.textContent = `${mPct}%`;
-      this.muteMaster.textContent = s.masterMuted ? '🔇' : '🔊';
+      this.muteMaster.textContent = s.masterMuted ? 'OFF' : 'ON';
       this.muteMaster.classList.toggle('muted', s.masterMuted);
     }
     if (this.volSfx) {
       this.volSfx.value = sPct;
       this.valSfx.textContent = `${sPct}%`;
-      this.muteSfx.textContent = s.sfxMuted ? '🔇' : '🏓';
+      this.muteSfx.textContent = s.sfxMuted ? 'OFF' : 'ON';
       this.muteSfx.classList.toggle('muted', s.sfxMuted);
     }
     if (this.volMusic) {
       this.volMusic.value = muPct;
       this.valMusic.textContent = `${muPct}%`;
-      this.muteMusic.textContent = s.musicMuted ? '🔇' : '🎵';
+      this.muteMusic.textContent = s.musicMuted ? 'OFF' : 'ON';
       this.muteMusic.classList.toggle('muted', s.musicMuted);
     }
 
@@ -71,15 +71,18 @@ export class MenuManager {
   }
 
   updateSoundButtons(on) {
-    this.btnHudSound.textContent = on ? '🔊' : '🔇';
-    this.btnMenuSound.textContent = on ? '🔊' : '🔇';
+    const img = on
+      ? '<img src="./assets/ui/sound_on.png" class="ui-icon-img" alt="Sound On" />'
+      : '<img src="./assets/ui/sound_off.png" class="ui-icon-img" alt="Sound Off" />';
+    this.btnHudSound.innerHTML = img;
+    this.btnMenuSound.innerHTML = img;
   }
 
   _bindAudioAndTimeControls() {
     this.btnTime.addEventListener('click', () => {
       const next = this.sceneManager.getTimeOfDay() === 'afternoon' ? 'evening' : 'afternoon';
       this.sceneManager.setTimeOfDay(next);
-      this.btnTime.textContent = next === 'afternoon' ? '☀️ AFTERNOON' : '🌙 EVENING (COURT LIGHTS)';
+      this.btnTime.textContent = next === 'afternoon' ? 'AFTERNOON' : 'EVENING (COURT LIGHTS)';
       this.sound.playUIClick();
     });
 

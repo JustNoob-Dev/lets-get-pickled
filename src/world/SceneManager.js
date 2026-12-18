@@ -1,86 +1,115 @@
 import * as THREE from 'three';
-import { COURT } from '../constants.js';
-import { getStageById } from './stages.js';
+import { buildCourt } from './CourtBuilder.js';
+import { buildEnvironment } from './EnvironmentBuilder.js';
 
 export class SceneManager {
   constructor(canvas) {
-    this.renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'high-performance' });
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     this.renderer.setSize(window.innerWidth, window.innerHeight);
-    this.renderer.setClearColor(0x000000, 0);
+    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.05;
+    this.renderer.toneMappingExposure = 1.08;
 
     this.scene = new THREE.Scene();
-    this.scene.background = null; // Transparent over cover-scaled illustrated court background!
+    this.scene.background = new THREE.Color(0x87ceeb);
+    this.scene.fog = new THREE.Fog(0xdfeffa, 38, 96);
 
     const initialAspect = window.innerWidth / window.innerHeight;
-    this.camera = new THREE.PerspectiveCamera(initialAspect < 0.85 ? 56 : 44, initialAspect, 0.1, 140);
-    this.camera.position.set(0, 6.2, 14.8);
+    this.camera = new THREE.PerspectiveCamera(initialAspect < 0.85 ? 58 : 46, initialAspect, 0.1, 140);
+    this.camera.position.set(0, 7.2, 12.8);
 
-    this.hemiLight = new THREE.HemisphereLight(0xfff8eb, 0x4d6b57, 1.15);
+    // Balanced outdoor daylight + soft rim fill for crisp character/ball separation
+    this.hemiLight = new THREE.HemisphereLight(0xfff8eb, 0x4d6b57, 1.08);
     this.scene.add(this.hemiLight);
 
-    // Invisible depth-only net occlusion plane at z=0 aligned to the painted net in barangay_day.jpg:
-    // Eliminates duplicate net artwork while keeping far opponent & ball (z < 0) cleanly behind the net!
-    const netPlane = new THREE.Mesh(
-      new THREE.PlaneGeometry(COURT.WIDTH + 0.45, COURT.NET_HEIGHT),
-      new THREE.MeshBasicMaterial({
-        colorWrite: false,
-        depthWrite: true,
-        side: THREE.DoubleSide,
-      })
-    );
-    netPlane.position.set(0, COURT.NET_HEIGHT * 0.5, 0);
-    netPlane.renderOrder = -1;
-    this.netPlane = netPlane;
-    this.scene.add(netPlane);
+    this.sunLight = new THREE.DirectionalLight(0xffe6b8, 1.32);
+    this.sunLight.position.set(12, 17, 10);
+    this.sunLight.castShadow = true;
+    this.sunLight.shadow.mapSize.set(2048, 2048);
+    this.sunLight.shadow.camera.near = 2;
+    this.sunLight.shadow.camera.far = 52;
+    this.sunLight.shadow.camera.left = -14;
+    this.sunLight.shadow.camera.right = 14;
+    this.sunLight.shadow.camera.top = 16;
+    this.sunLight.shadow.camera.bottom = -16;
+    this.sunLight.shadow.bias = -0.0004;
+    this.scene.add(this.sunLight);
 
-    this.stageBgEl = document.getElementById('stage-bg');
-    this.stageAmbientEl = document.getElementById('stage-ambient');
-    this.currentStage = getStageById('barangay_day');
+    this.rimLight = new THREE.DirectionalLight(0xbae6fd, 0.35);
+    this.rimLight.position.set(-10, 9, -14);
+    this.scene.add(this.rimLight);
+
+    this.courtLights = [];
+    [-5, 5].forEach((z) => {
+      const pt = new THREE.PointLight(0xfff8e7, 0.35, 22, 1.2);
+      pt.position.set(0, 6.2, z);
+      this.scene.add(pt);
+      this.courtLights.push(pt);
+    });
+
+    this.court = buildCourt(this.scene);
+    this.env = buildEnvironment(this.scene);
     this.timeOfDay = 'afternoon';
-    this.setStage('barangay_day');
+    this.currentCourtId = 'molino2';
   }
-
-  setStage(stageId) {
-    const stage = getStageById(stageId);
-    this.currentStage = stage;
-    this.timeOfDay = stage.timeOfDay;
-    if (this.stageBgEl) {
-      this.stageBgEl.src = stage.image;
-      this.stageBgEl.style.filter = stage.filter || 'none';
-    }
-    if (this.stageAmbientEl) {
-      this.stageAmbientEl.classList.toggle('ambient-clouds', stage.ambient === 'clouds');
-      this.stageAmbientEl.classList.toggle('ambient-lights', stage.ambient === 'lights');
-    }
-  }
-
-  getStage() { return this.currentStage; }
 
   setTimeOfDay(mode) {
-    this.setStage(mode === 'evening' ? 'barangay_fiesta_night' : 'barangay_day');
+    this.timeOfDay = mode;
+    if (mode === 'afternoon') {
+      this.scene.background = new THREE.Color(0x87ceeb);
+      this.scene.fog = new THREE.Fog(0xdfeffa, 38, 96);
+      this.hemiLight.color.setHex(0xfff8eb);
+      this.hemiLight.groundColor.setHex(0x4d6b57);
+      this.hemiLight.intensity = 1.08;
+      this.sunLight.color.setHex(0xffe6b8);
+      this.sunLight.intensity = 1.32;
+      this.rimLight.intensity = 0.35;
+      this.courtLights.forEach((l) => { l.intensity = 0.35; });
+      this.env.lampBulbs.forEach((b) => b.material.color.setHex(0xfff8d6));
+      if (this.env.houseWindowMat) this.env.houseWindowMat.color.setHex(0x334155);
+      if (this.env.cloudMat) this.env.cloudMat.color.setHex(0xffffff);
+    } else {
+      this.scene.background = new THREE.Color(0x1b2a4a);
+      this.scene.fog = new THREE.Fog(0x1b2a4a, 32, 84);
+      this.hemiLight.color.setHex(0x8ecae6);
+      this.hemiLight.groundColor.setHex(0x1e293b);
+      this.hemiLight.intensity = 0.62;
+      this.sunLight.color.setHex(0x93c5fd);
+      this.sunLight.intensity = 0.42;
+      this.rimLight.intensity = 0.28;
+      this.courtLights.forEach((l) => { l.intensity = 2.75; });
+      this.env.lampBulbs.forEach((b) => b.material.color.setHex(0xffffff));
+      if (this.env.houseWindowMat) this.env.houseWindowMat.color.setHex(0xfde68a);
+      if (this.env.cloudMat) this.env.cloudMat.color.setHex(0x475569);
+    }
   }
 
   getTimeOfDay() { return this.timeOfDay; }
+
   setCourt(courtId) {
-    if (courtId === 'barangay_day' || courtId === 'barangay_fiesta_night') {
-      this.setStage(courtId);
-    } else if (courtId === 'championship') {
-      this.setStage('barangay_fiesta_night');
+    this.currentCourtId = courtId;
+    this.court.setCourt(courtId);
+  }
+
+  setStage(stageId) {
+    if (stageId === 'barangay_fiesta_night') {
+      this.setTimeOfDay('evening');
+    } else if (stageId === 'barangay_day') {
+      this.setTimeOfDay('afternoon');
     } else {
-      this.setStage('barangay_day');
+      this.setCourt(stageId);
     }
   }
-  setNearHoopVisible() {}
-  setRoofVisible() {}
-  setPedestalVisible(vis) {
-    if (this.netPlane) this.netPlane.visible = !vis;
-  }
-  updateRallyBoard() {}
-  triggerCrowdCheer() {}
-  updateEnvironment() {}
+
+  getStage() { return { id: this.currentCourtId, timeOfDay: this.timeOfDay }; }
+  setNearHoopVisible(vis) { this.env.setNearHoopVisible(vis); }
+  setRoofVisible(vis) { this.env.setRoofVisible(vis); }
+  setPedestalVisible(vis) { this.env.setPedestalVisible(vis); }
+  updateRallyBoard(count) { this.env.updateRallyBoard(count); }
+  triggerCrowdCheer(duration) { this.env.triggerCrowdCheer(duration); }
+  updateEnvironment(dt, elapsed) { this.env.update(dt, elapsed); }
 
   render() {
     this.renderer.render(this.scene, this.camera);
@@ -88,7 +117,7 @@ export class SceneManager {
 
   resize() {
     const aspect = window.innerWidth / window.innerHeight;
-    this.camera.fov = aspect < 0.85 ? 56 : 44;
+    this.camera.fov = aspect < 0.85 ? 58 : 46;
     this.camera.aspect = aspect;
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(window.innerWidth, window.innerHeight);

@@ -57,7 +57,9 @@ export class GameHUD {
     this.ultiFill.style.width = `${pct}%`;
     const isReady = pct >= 100;
     this.ultiBtn.classList.toggle('ready', isReady);
-    this.ultiText.textContent = isReady ? '⚡ ULTI READY (R)!' : `🔥 ULTI ${pct}%`;
+    this.ultiText.innerHTML = isReady
+      ? '<img src="./assets/ui/bolt.png" class="ui-icon-img" alt="" /> ULTI READY (R)!'
+      : `<img src="./assets/ui/flame.png" class="ui-icon-img" alt="" /> ULTI ${pct}%`;
   }
 
   showCallout(text, colorClass = 'gold') {
@@ -126,7 +128,7 @@ export class GameHUD {
       : 'Keep practicing your dinks & smashes!';
 
     rematchBtn.textContent = isNextTourney
-      ? `NEXT: ${TOURNAMENT_ROUNDS[tournamentRoundIdx + 1].title} ➡️`
+      ? `NEXT: ${TOURNAMENT_ROUNDS[tournamentRoundIdx + 1].title}`
       : 'REMATCH';
 
     document.getElementById('go-stats').innerHTML = `
@@ -139,21 +141,21 @@ export class GameHUD {
     if (rewardsEl) {
       const li = rewards.levelInfo;
       const lvlBadge = rewards.levelUps > 0
-        ? `<div class="go-levelup-banner">🎉 LEVEL UP! Level ${rewards.levelAfter} (+${rewards.levelUpCoins} 🪙)</div>`
+        ? `<div class="go-levelup-banner">LEVEL UP! Level ${rewards.levelAfter} (+${rewards.levelUpCoins} Coins)</div>`
         : '';
       const rallyNote = rewards.rallyBonusEarned
-        ? `<span class="go-reward-pill pill-sky">🔥 Rally Bonus</span>`
+        ? `<span class="go-reward-pill pill-sky">Rally Bonus</span>`
         : '';
       const achHtml = rewards.unlockedAchievements && rewards.unlockedAchievements.length > 0
-        ? `<div class="go-ach-list">${rewards.unlockedAchievements.map((a) => `<div class="go-ach-item">🏅 <strong>${a.name}</strong> (+${a.reward.xp} XP, +${a.reward.coins} 🪙)</div>`).join('')}</div>`
+        ? `<div class="go-ach-list">${rewards.unlockedAchievements.map((a) => `<div class="go-ach-item"><strong>${a.name}</strong> (+${a.reward.xp} XP, +${a.reward.coins} Coins)</div>`).join('')}</div>`
         : '';
 
       rewardsEl.innerHTML = `
         ${lvlBadge}
         <div class="go-reward-pills">
-          <span class="go-reward-pill pill-xp">⭐ +${rewards.xpEarned} XP</span>
-          <span class="go-reward-pill pill-coin">🪙 +${rewards.coinsEarned}</span>
-          ${rewards.trophiesEarned > 0 ? `<span class="go-reward-pill pill-trophy">🏆 +${rewards.trophiesEarned}</span>` : ''}
+          <span class="go-reward-pill pill-xp"><img src="./assets/props/star_full.png" class="ui-icon-img" alt="" /> +${rewards.xpEarned} XP</span>
+          <span class="go-reward-pill pill-coin"><img src="./assets/ui/coin.png" class="ui-icon-img" alt="" /> +${rewards.coinsEarned}</span>
+          ${rewards.trophiesEarned > 0 ? `<span class="go-reward-pill pill-trophy"><img src="./assets/props/trophy.png" class="ui-icon-img" alt="" /> +${rewards.trophiesEarned}</span>` : ''}
           ${rallyNote}
         </div>
         <div class="go-xp-row">

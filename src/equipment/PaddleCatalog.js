@@ -6,7 +6,7 @@ export const PADDLE_TYPES = [
   {
     id: 'balanced',
     label: 'Balanced',
-    icon: '⚖️',
+    icon: 'BAL',
     tagline: 'All-around court control',
     strength: 'Consistent pace & recovery',
     tradeoff: 'No extreme bonus',
@@ -19,7 +19,7 @@ export const PADDLE_TYPES = [
   {
     id: 'control',
     label: 'Control',
-    icon: '🎯',
+    icon: 'CTR',
     tagline: 'Precision & soft touch',
     strength: '+38% aim stability',
     tradeoff: '-6% max drive power',
@@ -32,7 +32,7 @@ export const PADDLE_TYPES = [
   {
     id: 'power',
     label: 'Power',
-    icon: '💥',
+    icon: 'PWR',
     tagline: 'Heavy attacking drives',
     strength: '+7% drive & smash pace',
     tradeoff: 'Slower swing recovery',
@@ -45,7 +45,7 @@ export const PADDLE_TYPES = [
   {
     id: 'speed',
     label: 'Speed',
-    icon: '⚡',
+    icon: 'SPD',
     tagline: 'Fast net exchanges',
     strength: '+20% faster recovery',
     tradeoff: '-5% shot power',
@@ -62,7 +62,7 @@ export const PADDLE_SKINS = [
   {
     id: 'classic',
     label: 'Classic',
-    icon: '🏓',
+    icon: 'CLS',
     color: 0x2563eb,
     accent: 0xf8fafc,
     trim: 0x1e293b,
@@ -73,7 +73,7 @@ export const PADDLE_SKINS = [
   {
     id: 'sunset',
     label: 'Sunset',
-    icon: '🌅',
+    icon: 'SUN',
     color: 0xf97316,
     accent: 0xfef08a,
     trim: 0x991b1b,
@@ -84,7 +84,7 @@ export const PADDLE_SKINS = [
   {
     id: 'ocean',
     label: 'Ocean',
-    icon: '🌊',
+    icon: 'BAY',
     color: 0x06b6d4,
     accent: 0xe0f2fe,
     trim: 0x0369a1,
@@ -95,7 +95,7 @@ export const PADDLE_SKINS = [
   {
     id: 'fiesta',
     label: 'Fiesta',
-    icon: '🎉',
+    icon: 'FST',
     color: 0xe63946,
     accent: 0xffd23f,
     trim: 0x1d4ed8,

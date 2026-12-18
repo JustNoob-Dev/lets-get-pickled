@@ -375,7 +375,7 @@ export class Game {
       this.hitstopTimer = 0.065;
       this._triggerShake(0.24, 0.24);
       this.sound.playUltiSound();
-      this.hud.showCallout(human.profile.ultiName || 'ULTI SMASH! 🔥', 'gold');
+      this.hud.showCallout(human.profile.ultiName || 'ULTI SMASH!', 'gold');
 
       if (uType === 'power') {
         flightTime = 0.44; trailColor = 0xff595e; spinY = -4.0; swingAnim = 'smash';
@@ -561,7 +561,7 @@ export class Game {
       this.state = GAME_STATE.GAMEOVER;
       this.sceneManager.triggerCrowdCheer(3.0);
       if (this.emotions) this.emotions.triggerMatchEndGG();
-      this.hud.showCallout('GG! 🤝', 'gold');
+      this.hud.showCallout('GG!', 'gold');
       if (res.youWonMatch) {
         const hero = this.getHuman();
         if (hero) {
@@ -630,7 +630,7 @@ export class Game {
       b.vel.y = Math.max(1.9, Math.abs(b.vel.y) * 0.45 + 1.6);
       b.spinX *= 0.3;
       b.spinY = 0.6;
-      this.hud.showCallout('NET CORD! 😬', 'sky');
+      this.hud.showCallout('NET CORD!', 'sky');
     }
 
     if (b.pos.y <= COURT.BALL_RADIUS) {

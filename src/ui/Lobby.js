@@ -141,7 +141,7 @@ export class Lobby {
     const completedCount = achList.filter((a) => a.completed).length;
     const displayName = (this.game.customPlayerName || char.name).toUpperCase();
 
-    this.lobbyAvatar.textContent = char.emoji;
+    this.lobbyAvatar.innerHTML = `<img src="${char.portrait || char.spriteSheet}" alt="${char.name}" />`;
     this.lobbyAvatar.style.background = char.avatarBg;
     this.lobbyPlayerName.textContent = displayName;
     this.lobbyLevel.textContent = `Lvl ${li.level}`;
@@ -174,18 +174,17 @@ export class Lobby {
 
     // Phase 4.4: Live Match Setup Summary Pills
     if (this.setupCourtTxt) {
-      const st = this.sceneManager.getStage ? this.sceneManager.getStage() : null;
-      const timeIcon = this.sceneManager.getTimeOfDay() === 'evening' ? '🌙' : '☀️';
-      const shortCourt = st ? st.shortName : (courtDef.id === 'championship' ? 'Finals' : courtDef.label.replace('Brgy. ', ''));
-      this.setupCourtTxt.textContent = `${timeIcon} ${shortCourt}`;
+      const timeLabel = this.sceneManager.getTimeOfDay() === 'evening' ? 'Night' : 'Day';
+      const shortCourt = courtDef.id === 'championship' ? 'Finals' : courtDef.label.replace('Brgy. ', '');
+      this.setupCourtTxt.textContent = `${shortCourt} · ${timeLabel}`;
     }
     if (this.setupDiffTxt) {
       const diffMap = { easy: 'Easy', medium: 'Normal', hard: 'Hard' };
-      this.setupDiffTxt.textContent = `⚔️ ${diffMap[this.game.difficulty] || 'Normal'}`;
+      this.setupDiffTxt.textContent = diffMap[this.game.difficulty] || 'Normal';
     }
     if (this.setupRulesTxt) {
       const ruleMap = { rally7: 'Rally 7', rally11: 'Rally 11', sideout11: 'Side-Out 11' };
-      this.setupRulesTxt.textContent = `📋 ${ruleMap[this.game.ruleMode] || 'Rally 7'}`;
+      this.setupRulesTxt.textContent = ruleMap[this.game.ruleMode] || 'Rally 7';
     }
   }
 
@@ -224,7 +223,7 @@ export class Lobby {
       const active = owned && this.draftCustom.accessories.includes(acc.id);
       const btn = document.createElement('button');
       btn.className = `cust-acc-btn ${active ? 'active' : ''} ${owned ? '' : 'locked-item'}`;
-      btn.textContent = owned ? `${acc.icon} ${acc.label}` : `🔒 ${acc.label}`;
+      btn.textContent = owned ? acc.label : `Locked · ${acc.label}`;
       btn.title = owned ? `Toggle ${acc.label}` : 'Unlock in Cosmetic Shop';
       btn.addEventListener('click', () => {
         if (!owned) {
@@ -286,7 +285,7 @@ export class Lobby {
       btn.dataset.paddleSkin = skin.id;
       btn.innerHTML = `
         <span class="equip-skin-swatch" style="background:${skin.swatch}"></span>
-        <span>${owned ? skin.label : `🔒 ${skin.label}`}</span>
+        <span>${owned ? skin.label : `${skin.label} (Locked)`}</span>
       `;
       btn.addEventListener('click', () => {
         if (!owned) {
@@ -314,7 +313,7 @@ export class Lobby {
       const btn = document.createElement('button');
       btn.className = `stage-pill-btn ${stage.id === currentId ? 'active' : ''}`;
       btn.dataset.stageId = stage.id;
-      btn.textContent = `${stage.timeOfDay === 'evening' ? '🌙' : '☀️'} ${stage.shortName}`;
+      btn.textContent = stage.shortName;
       btn.addEventListener('click', () => {
         this.sceneManager.setStage(stage.id);
         this.renderStageSelect();
@@ -334,7 +333,7 @@ export class Lobby {
     noneBtn.className = `aura-card ${!this.draftAura ? 'active' : ''}`;
     noneBtn.dataset.auraId = 'none';
     noneBtn.innerHTML = `
-      <span class="aura-swatch" style="background:linear-gradient(135deg,#475569,#1e293b)">🚫</span>
+      <span class="aura-swatch" style="background:linear-gradient(135deg,#475569,#1e293b)">OFF</span>
       <div class="aura-info">
         <div class="aura-name">None (Unequip)</div>
         <div class="aura-meta">No action aura</div>
@@ -360,17 +359,17 @@ export class Lobby {
       card.innerHTML = `
         <span class="aura-swatch" style="background:${aura.swatch}">${aura.icon}</span>
         <div class="aura-info">
-          <div class="aura-name">${owned ? aura.name : `🔒 ${aura.name}`}</div>
+          <div class="aura-name">${owned ? aura.name : `${aura.name} (Locked)`}</div>
           <div class="aura-meta"><span class="rarity-tag r-${aura.rarity.toLowerCase()}">${aura.rarity}</span> ${owned ? aura.desc : status.requirementText}</div>
         </div>
-        ${equipped ? '<span class="equip-badge">EQUIPPED</span>' : !owned ? `<span class="shop-price-pill locked">🪙 ${aura.price}</span>` : ''}
+        ${equipped ? '<span class="equip-badge">EQUIPPED</span>' : !owned ? `<span class="shop-price-pill locked">${aura.price} C</span>` : ''}
       `;
       card.addEventListener('click', () => {
         // Temporary live preview even for locked auras (never alters gameplay!)
         this.game.setPreviewAura(aura.id);
         if (!owned) {
           this.sound.playNetHit(false);
-          this.showToast(`Previewing ${aura.name} — unlock in Shop (${status.requirementText}, ${aura.price} 🪙)`);
+          this.showToast(`Previewing ${aura.name} — unlock in Shop (${status.requirementText}, ${aura.price} Coins)`);
           return;
         }
         this.draftAura = aura.id;
@@ -441,7 +440,7 @@ export class Lobby {
       const equipped = status.owned && this._isItemEquipped(item.category, item.id);
 
       let pillClass = '';
-      let pillText = `🪙 ${status.price}`;
+      let pillText = `${status.price} C`;
       if (equipped) {
         pillClass = 'equipped';
         pillText = 'EQUIPPED';
@@ -450,10 +449,10 @@ export class Lobby {
         pillText = 'EQUIP';
       } else if (!status.meetsRequirement) {
         pillClass = 'locked';
-        pillText = '🔒 LOCKED';
+        pillText = 'LOCKED';
       } else if (!status.canAfford) {
         pillClass = 'locked';
-        pillText = `🪙 ${status.price}`;
+        pillText = `${status.price} C`;
       }
 
       const subText = status.owned ? item.desc : status.requirementText;
@@ -479,7 +478,7 @@ export class Lobby {
           if (res.reason === 'requirement_not_met') {
             this.showToast(`Locked: ${res.requirementText}`);
           } else if (res.reason === 'insufficient_coins') {
-            this.showToast(`Need ${res.price} 🪙 (you have ${res.coins} 🪙)`);
+            this.showToast(`Need ${res.price} Coins (you have ${res.coins} Coins)`);
           }
           return;
         }
@@ -506,8 +505,8 @@ export class Lobby {
           <div class="prog-sub">Level ${li.level} · ${ProgressionManager.getRankTitle(d.trophies)}</div>
         </div>
         <div class="prog-balances">
-          <span>🪙 ${d.coins}</span>
-          <span>🏆 ${d.trophies}</span>
+          <span>${d.coins} Coins</span>
+          <span>${d.trophies} Trophies</span>
         </div>
       </div>
       <div class="go-xp-row">
@@ -530,9 +529,9 @@ export class Lobby {
       row.className = `ach-card ${ach.completed ? 'completed' : ''}`;
       row.innerHTML = `
         <div class="ach-top">
-          <div class="ach-title">${ach.completed ? '✅' : '🏅'} ${ach.name}</div>
+          <div class="ach-title">${ach.completed ? '[DONE] ' : ''}${ach.name}</div>
           <span class="ach-reward-pill ${ach.completed ? 'done' : ''}">
-            ${ach.completed ? 'COMPLETED' : `+${ach.reward.xp} XP · +${ach.reward.coins} 🪙`}
+            ${ach.completed ? 'COMPLETED' : `+${ach.reward.xp} XP · +${ach.reward.coins} Coins`}
           </span>
         </div>
         <div class="ach-desc">${ach.description}</div>
@@ -706,7 +705,7 @@ export class Lobby {
         this.renderAchievements();
         this.sound.playPoint(true);
         const lvlMsg = res.levelUps > 0 ? ` · LEVEL ${res.levelInfo.level}!` : '';
-        this.showToast(`🎁 Daily Bonus: +${res.coinsEarned} 🪙, +${res.xpEarned} XP, +${res.trophiesEarned} 🏆${lvlMsg}`);
+        this.showToast(`Daily Bonus: +${res.coinsEarned} Coins, +${res.xpEarned} XP, +${res.trophiesEarned} Trophies${lvlMsg}`);
       } else {
         this.sound.playBounce(0.5);
         this.showToast('Daily Bonus already claimed today — come back tomorrow!');

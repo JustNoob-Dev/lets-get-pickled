@@ -482,7 +482,7 @@ export function buildCourt(scene) {
 
   [
     { x: -3.2, title: 'LIGA SPORTS', sub: 'BARANGAY CUP' },
-    { x: 0, title: 'GRAND FINALS', sub: 'SEASON 1 🏆' },
+    { x: 0, title: 'GRAND FINALS', sub: 'SEASON 1' },
     { x: 3.2, title: 'OPEN PLAY', sub: 'GAME NA!' },
   ].forEach((bd) => {
     const mesh = new THREE.Mesh(

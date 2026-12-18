@@ -8,11 +8,11 @@ import { OUTFITS, HAIRSTYLES, ACCESSORIES } from '../characters/CustomizationCat
 import { PADDLE_SHOP } from '../constants.js';
 
 export const UNLOCK_CATEGORIES = [
-  { id: 'paddleSkins', label: 'Paddle Skins', icon: '🏓' },
-  { id: 'auras', label: 'Auras', icon: '✨' },
-  { id: 'outfits', label: 'Outfits', icon: '👕' },
-  { id: 'hairstyles', label: 'Hairstyles', icon: '💇' },
-  { id: 'accessories', label: 'Accessories', icon: '🧢' },
+  { id: 'paddleSkins', label: 'Paddle Skins', icon: 'SKN' },
+  { id: 'auras', label: 'Auras', icon: 'AUR' },
+  { id: 'outfits', label: 'Outfits', icon: 'OUT' },
+  { id: 'hairstyles', label: 'Hairstyles', icon: 'HIR' },
+  { id: 'accessories', label: 'Accessories', icon: 'ACC' },
 ];
 
 export const STARTER_INVENTORY = {
@@ -94,7 +94,7 @@ function buildCatalog() {
       category: 'outfits',
       id: o.id,
       name: o.label,
-      icon: '👕',
+      icon: 'OUT',
       previewBg: o.swatch,
       desc: 'Character court outfit',
       ...rule,
@@ -107,7 +107,7 @@ function buildCatalog() {
       category: 'hairstyles',
       id: h.id,
       name: h.label,
-      icon: '💇',
+      icon: 'HIR',
       previewBg: '#334155',
       desc: 'Character hairstyle',
       ...rule,
