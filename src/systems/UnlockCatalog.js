@@ -133,6 +133,7 @@ function buildCatalog() {
       id: aura.id,
       name: aura.name,
       icon: aura.icon,
+      iconImg: aura.iconImg,
       previewBg: aura.swatch,
       desc: `${aura.rarity} · ${aura.desc}`,
       price: aura.price,

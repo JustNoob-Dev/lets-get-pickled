@@ -1984,6 +1984,22 @@ html, body {
 .cs-subpanel .cust-lbl { color: #bae6fd; }
 .cs-subpanel .aura-note { color: #bae6fd; background: rgba(15, 23, 42, 0.65); border-color: rgba(56, 189, 248, 0.3); }
 
+.aura-swatch-art,
+.roster-avatar-art {
+  background: transparent !important;
+  border: none !important;
+  padding: 0 !important;
+  overflow: visible !important;
+}
+
+.aura-icon-img {
+  width: 44px;
+  height: 44px;
+  object-fit: contain;
+  display: block;
+  filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.45));
+}
+
 .cs-footer-bar {
   width: 100%;
   max-width: 1006px;

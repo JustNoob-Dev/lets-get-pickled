@@ -359,7 +359,7 @@ export class Lobby {
       card.className = `aura-card ${equipped ? 'active' : ''} ${owned ? '' : 'locked-item'}`;
       card.dataset.auraId = aura.id;
       card.innerHTML = `
-        <span class="aura-swatch" style="background:${aura.swatch}">${aura.icon}</span>
+        <span class="aura-swatch aura-swatch-art"><img src="${aura.iconImg}" alt="${aura.name}" class="aura-icon-img" /></span>
         <div class="aura-info">
           <div class="aura-name">${owned ? aura.name : `${aura.name} (Locked)`}</div>
           <div class="aura-meta"><span class="rarity-tag r-${aura.rarity.toLowerCase()}">${aura.rarity}</span> ${owned ? aura.desc : status.requirementText}</div>
@@ -460,8 +460,11 @@ export class Lobby {
       const subText = status.owned ? item.desc : status.requirementText;
       const card = document.createElement('button');
       card.className = `roster-card ${equipped ? 'selected' : ''} ${!status.owned && !status.canUnlock ? 'shop-card-locked' : ''}`;
+      const avatarHtml = item.iconImg
+        ? `<div class="roster-avatar roster-avatar-art"><img src="${item.iconImg}" alt="${item.name}" class="aura-icon-img" /></div>`
+        : `<div class="roster-avatar" style="background:${item.previewBg}">${item.icon}</div>`;
       card.innerHTML = `
-        <div class="roster-avatar" style="background:${item.previewBg}">${item.icon}</div>
+        ${avatarHtml}
         <div class="roster-info">
           <div class="roster-name">${item.name}</div>
           <div class="roster-role">${subText}</div>
