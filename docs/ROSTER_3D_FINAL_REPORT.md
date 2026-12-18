@@ -54,33 +54,35 @@ The difference between Desktop `1366×768` (`355–385` draws), Mobile Landscape
 | **Pillars, Roof Trusses, Lamps, Banderitas, Hoops, Trees, Houses** | `~90–105` | `~70–85` | `EnvironmentBuilder.js` |
 | **TOTAL** | **`355–385`** | **`204–217`** | Verified via `renderer.info.render.calls` |
 
-### Safe Draw-Call Reduction Proposals for Phones (Not Applied Yet — Awaiting Approval)
-1. **Merge static `EnvironmentBuilder.js` props with `buildMergedStaticGroup()` (SAFE, zero visual change):**
-   - Merge each monobloc chair (`6 -> 1` draw call, saves `~30` draws), water jug table (`8 -> 1`), sari-sari store (`5 -> 1`), sorbetes cart (`7 -> 1`), and static court pillars/trusses/fences/houses/trees (`~90 -> ~6` draws). **Expected savings: ~150+ draw calls on wide screens, ~60+ on portrait**, bringing 2v2 total scene under **`~160` draws on desktop and `~130` on mobile**!
-2. **Merge static dog/cat body+head parts (SAFE, preserves leg/tail/walk animation):**
-   - Saves `~30` draws across the 4 street pets.
-3. **InstancedMesh for spectators & fiesta banderitas flags (SAFE, slight animation refactor):**
-   - Saves `~40` draws while preserving cheer bobbing via instance matrix updates.
+### Safe Draw-Call Reductions Applied (Separate Commit on `feat/3d-roster`)
+Implemented in `src/world/EnvironmentBuilder.js` (+ `receiveShadow` support in `src/characters/ToonStyle.js`):
+1. **4 Spatial Frustum-Cullable Static Chunks** (`leftChunk`, `rightChunk`, `farChunk`, `overheadChunk`) via `buildMergedStaticGroup(..., { outline: false })`: merged monobloc chairs, water station table/legs/cups, sari-sari store, pillars, trusses, bleachers, planters, trees, palms, fence rails, and house bodies/roofs (preserving transparent water jug, roof toggle, and Day/Night `houseWindowMat` glow).
+2. **Instanced Fiesta Banderitas (`57 -> 1` draw call)** & **Instanced Spectators (`27 -> 3` draw calls)**: full wind sway and cheer bobbing animations preserved.
+3. **1-Draw Passing Vendors** (`Sorbetes Cart` & `Taho Vendor`) + **5-Draw Roaming Dogs & Cats** (merged body+collar, merged head+features, 2 diagonal gait-pair leg pivots, animated tail; down from `54` to `20` draws).
+4. **Merged House Windows (`6 -> 1`)** & **Merged 3-Puff Clouds (`12 -> 4`)**: Day/Night tinting and cloud drift preserved.
+
+#### Before vs After 2v2 Verification (Awake Browser — Unthrottled `avg` / `p95` Frame Time)
+
+| View (`?time=day|night&fps=1`) | BEFORE (Draws / Tris / Frame Time) | AFTER (Draws / Tris / Frame Time) | Draw-Call Delta | Visual Parity |
+|---|---|---|---|---|
+| **Day `1366×768`** | `385 draws · 38,216 tris · 60 FPS (avg 16.7ms, p95 17.4ms)` | **`144 draws · 38,138 tris · 60 FPS (avg 16.7ms, p95 17.6ms)`** | **`-241` (`-62.6%`)** | **IDENTICAL** (`before_day_1366.png` vs `after_day_1366.png`) |
+| **Day `390×844`** | `217 draws · 26,766 tris · 60 FPS (avg 16.7ms, p95 17.4ms)` | **`126 draws · 33,206 tris · 60 FPS (avg 16.7ms, p95 17.6ms)`** | **`-91` (`-41.9%`)** | **IDENTICAL** (`before_day_390.png` vs `after_day_390.png`) |
+| **Night `1366×768`** | `385 draws · 38,216 tris · 60 FPS (avg 16.7ms, p95 17.2ms)` | **`144 draws · 38,138 tris · 60 FPS (avg 16.7ms, p95 17.6ms)`** | **`-241` (`-62.6%`)** | **IDENTICAL** (`before_night_1366.png` vs `after_night_1366.png`) |
+| **Night `390×844`** | `218 draws · 27,266 tris · 60 FPS (avg 16.7ms, p95 17.6ms)` | **`126 draws · 33,206 tris · 60 FPS (avg 16.7ms, p95 17.6ms)`** | **`-92` (`-42.2%`)** | **IDENTICAL** (`before_night_390.png` vs `after_night_390.png`) |
+
+- **Before/After Pairs Directory:** `docs/ui_redo_screenshots/env_compare/`
+- **Console errors:** `0` | **Failed HTTP requests (404s):** `0`
 
 ---
 
-## 3. Frame-Time Logging (`?fps=1`), Final QA & Test Suites
-
-- **Frame-time logging (`src/core/GameLoop.js`):** `?fps=1` now displays `FPS: <n> | avg <x.x>ms p95 <y.y>ms | <calls> draws | <tris> tris` over each 500 ms window.
-- **Unthrottled FPS (prior active-display run, same merged 21-draw hero geometry):**
-  - Desktop `1366×768` 2v2: **`60 FPS`** (`385 draws · 36,248 tris`)
-  - Mobile `390×844` 2v2: **`60 FPS`** (`217 draws · 24,798 tris`)
-- **Latest run (display occluded/asleep -> `rAF` throttled to 1 Hz):**
-  - Verified exact draw calls & triangles (`2v2` 1366px: `355 draws · 37,380 tris`; `2v2` 390px: `204 draws · 26,896 tris`; `2v2` 844px: `375 draws · 38,132 tris`; `1v1` Mummy: `306 draws · 23,300 tris`), Name Prompt input width fix (`247.3px` input beside `82.7px` RANDOM button), `0` console errors, `0` 404s.
-- **Automated Test Suites (all `EXIT=0`):**
-  - `test_p43_progression.mjs`: **28/28 PASS** (`exit 0`)
-  - `test_p44_onboarding.mjs`: **9/9 PASS** (`exit 0`)
-  - `test_p45_auras.mjs`: **12/12 PASS** (`exit 0`)
-  - `test_p46_ui_time.mjs`: **23/23 PASS** (`exit 0`)
+## 3. Automated Test Suites (All `EXIT=0`)
+- `test_p43_progression.mjs`: **28/28 PASS** (`exit 0`)
+- `test_p44_onboarding.mjs`: **9/9 PASS** (`exit 0`)
+- `test_p45_auras.mjs`: **12/12 PASS** (`exit 0`)
+- `test_p46_ui_time.mjs`: **23/23 PASS** (`exit 0`)
 
 ---
 
 ## 4. Remaining Unverified Items (Stopping Here)
-1. **Export & visually inspect the 11 Batch 2 & Batch 3 PNGs** into `docs/ui_redo_screenshots/heroes/` once the host display/browser pane is awake (plus re-capture unthrottled `avg ms / p95 ms` numbers in live 2v2).
-2. **Real physical phone testing** (touch ergonomics + real mobile GPU `avg ms / p95 ms` headroom).
-3. **Awaiting your approval** on: (a) running the quick awake-screen screenshot capture for the 11 heroes, and (b) whether you want the safe `EnvironmentBuilder.js` static-prop merging applied to drop 2v2 total scene draws below `160`.
+1. **11 Batch 2 & Batch 3 Hero Screenshots:** Kept as `PENDING SCREENSHOT` (NOT graded `"match"`) until exported and reviewed by you.
+2. **Real physical phone testing:** Touch ergonomics and actual mobile GPU `avg ms / p95 ms` headroom remain unverified on hardware.

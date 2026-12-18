@@ -74,7 +74,7 @@ export function addInkOutline(mesh, scale = 1.045) {
  *   2) ONE normal-extruded inverted-hull black ink outline Mesh (1 draw call)
  * Cuts hero draw calls by ~65% while producing uniform cartoon ink outlines!
  */
-export function buildMergedStaticGroup(parts, { outlineThickness = 0.017, castShadow = true } = {}) {
+export function buildMergedStaticGroup(parts, { outlineThickness = 0.017, castShadow = true, receiveShadow = false } = {}) {
   const valid = [];
   let totalVerts = 0;
   let outlineVerts = 0;
@@ -153,6 +153,7 @@ export function buildMergedStaticGroup(parts, { outlineThickness = 0.017, castSh
 
   const mesh = new THREE.Mesh(mergedGeo, getSharedVertexToonMat());
   mesh.castShadow = castShadow;
+  mesh.receiveShadow = receiveShadow;
 
   if (outPositions) {
     const outGeo = new THREE.BufferGeometry();
