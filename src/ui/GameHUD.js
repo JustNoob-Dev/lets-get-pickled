@@ -111,10 +111,17 @@ export class GameHUD {
     const isTourneyChamp = won && tourneyStage && tournamentRoundIdx === TOURNAMENT_ROUNDS.length - 1;
 
     const trophyEl = document.getElementById('go-trophy');
-    trophyEl.innerHTML = won
-      ? '<img src="./assets/props/trophy.png" class="go-trophy-img" alt="Victory Trophy" />'
-      : '';
-    trophyEl.classList.toggle('hidden', !won);
+    const starCount = won ? (oppScore <= Math.floor(youScore * 0.5) ? 3 : 2) : (youScore >= 3 ? 1 : 0);
+    const starsHtml = [0, 1, 2].map((i) =>
+      `<img src="./assets/props/${i < starCount ? 'star_full' : 'star_empty'}.png" class="go-star-img" alt="" />`
+    ).join('');
+    const emblemHtml = won
+      ? `<img src="./assets/props/trophy.png" class="go-trophy-img" alt="Victory Trophy" />`
+      : `<img src="./assets/ui/medal_gold.png" class="go-medal-img" alt="Participation Medal" />`;
+    trophyEl.innerHTML = `${emblemHtml}<div class="go-stars-row">${starsHtml}</div>`;
+    trophyEl.classList.remove('hidden');
+    const ribbonEl = document.getElementById('go-ribbon');
+    if (ribbonEl) ribbonEl.textContent = isTourneyChamp ? 'GRAND CHAMPION' : won ? 'VICTORY!' : 'MATCH RESULT';
     document.getElementById('go-title').textContent = isTourneyChamp
       ? `GRAND CHAMPION, ${displayName.toUpperCase()}!`
       : won
@@ -154,7 +161,7 @@ export class GameHUD {
         ${lvlBadge}
         <div class="go-reward-pills">
           <span class="go-reward-pill pill-xp"><img src="./assets/props/star_full.png" class="ui-icon-img" alt="" /> +${rewards.xpEarned} XP</span>
-          <span class="go-reward-pill pill-coin"><img src="./assets/ui/coin.png" class="ui-icon-img" alt="" /> +${rewards.coinsEarned}</span>
+          <span class="go-reward-pill pill-coin"><img src="./assets/ui/coin.png" class="ui-icon-img" alt="" /> <span id="go-coin-count">+0</span></span>
           ${rewards.trophiesEarned > 0 ? `<span class="go-reward-pill pill-trophy"><img src="./assets/props/trophy.png" class="ui-icon-img" alt="" /> +${rewards.trophiesEarned}</span>` : ''}
           ${rallyNote}
         </div>
@@ -165,6 +172,42 @@ export class GameHUD {
         </div>
         ${achHtml}
       `;
+
+      // Smooth coin count-up animation (cancels safely if reopened)
+      if (this._coinRaf) cancelAnimationFrame(this._coinRaf);
+      const coinSpan = document.getElementById('go-coin-count');
+      const targetCoins = rewards.coinsEarned || 0;
+      if (coinSpan && targetCoins > 0) {
+        const startT = performance.now();
+        const dur = 680;
+        const tick = (now) => {
+          const t = Math.min(1, (now - startT) / dur);
+          const eased = 1 - Math.pow(1 - t, 3);
+          coinSpan.textContent = `+${Math.round(targetCoins * eased)}`;
+          if (t < 1) this._coinRaf = requestAnimationFrame(tick);
+        };
+        this._coinRaf = requestAnimationFrame(tick);
+      } else if (coinSpan) {
+        coinSpan.textContent = '+0';
+      }
+    }
+
+    // Brief CSS fiesta confetti burst inside the overlay on win
+    const oldConf = this.gameoverOverlay.querySelector('.go-confetti-layer');
+    if (oldConf) oldConf.remove();
+    if (won) {
+      const layer = document.createElement('div');
+      layer.className = 'go-confetti-layer';
+      const colors = ['#fbbf24', '#38bdf8', '#f43f5e', '#4ade80', '#c084fc'];
+      for (let i = 0; i < 24; i++) {
+        const piece = document.createElement('span');
+        piece.className = 'go-confetti-piece';
+        piece.style.left = `${(i * 4.2 + (i % 3) * 2) % 98}%`;
+        piece.style.background = colors[i % colors.length];
+        piece.style.animationDelay = `${(i % 6) * 0.08}s`;
+        layer.appendChild(piece);
+      }
+      this.gameoverOverlay.appendChild(layer);
     }
 
     this.gameoverOverlay.classList.remove('hidden');
