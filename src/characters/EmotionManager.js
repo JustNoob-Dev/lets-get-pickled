@@ -18,15 +18,15 @@ export const EMOTIONS = [
 
 const BADGE_SPECS = {
   neutral:  { bg: null,      ring: null,      symbol: '',    motion: 'none' },
-  focused:  { bg: '#e0f2fe', ring: '#0284c7', symbol: '🎯',  motion: 'bob' },
-  angry:    { bg: '#fee2e2', ring: '#dc2626', symbol: '💢',  motion: 'pulse' },
-  happy:    { bg: '#fef9c3', ring: '#ca8a04', symbol: '😄',  motion: 'bounce' },
-  laughing: { bg: '#dcfce7', ring: '#16a34a', symbol: '😆',  motion: 'bounce' },
-  shocked:  { bg: '#fef3c7', ring: '#ea580c', symbol: '❗',  motion: 'shake' },
-  sad:      { bg: '#dbeafe', ring: '#2563eb', symbol: '😢',  motion: 'droop' },
-  smug:     { bg: '#f3e8ff', ring: '#9333ea', symbol: '😏',  motion: 'bob' },
-  tired:    { bg: '#e0f2fe', ring: '#0369a1', symbol: '💧',  motion: 'droop' },
-  hyped:    { bg: '#fef08a', ring: '#dc2626', symbol: '🔥',  motion: 'pulse' },
+  focused:  { bg: '#e0f2fe', ring: '#0284c7', symbol: 'GO',  motion: 'bob' },
+  angry:    { bg: '#fee2e2', ring: '#dc2626', symbol: '!!',  motion: 'pulse' },
+  happy:    { bg: '#fef9c3', ring: '#ca8a04', symbol: '^^',  motion: 'bounce' },
+  laughing: { bg: '#dcfce7', ring: '#16a34a', symbol: 'XD',  motion: 'bounce' },
+  shocked:  { bg: '#fef3c7', ring: '#ea580c', symbol: '?!',  motion: 'shake' },
+  sad:      { bg: '#dbeafe', ring: '#2563eb', symbol: 'T_T', motion: 'droop' },
+  smug:     { bg: '#f3e8ff', ring: '#9333ea', symbol: 'GG',  motion: 'bob' },
+  tired:    { bg: '#e0f2fe', ring: '#0369a1', symbol: 'zzZ', motion: 'droop' },
+  hyped:    { bg: '#fef08a', ring: '#dc2626', symbol: 'MAX', motion: 'pulse' },
   gg:       { bg: '#bbf7d0', ring: '#15803d', symbol: 'GG!', motion: 'bounce' },
 };
 

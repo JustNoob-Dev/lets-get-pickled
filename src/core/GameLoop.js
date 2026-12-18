@@ -5,6 +5,17 @@ export class GameLoop {
     this.lastTime = 0;
     this._rafId = null;
     this._boundStep = this._step.bind(this);
+    this._fpsEl = null;
+    this._fpsFrames = 0;
+    this._fpsAccum = 0;
+    if (typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('fps') === '1') {
+      const el = document.createElement('div');
+      el.id = 'fps-debug-badge';
+      el.style.cssText = 'position:fixed;bottom:6px;left:6px;z-index:9999;background:rgba(15,23,42,0.85);color:#4ade80;font:700 12px monospace;padding:3px 7px;border-radius:6px;pointer-events:none;';
+      el.textContent = 'FPS: --';
+      document.body.appendChild(el);
+      this._fpsEl = el;
+    }
   }
 
   start() {
@@ -23,8 +34,19 @@ export class GameLoop {
   _step(now) {
     if (!this.running) return;
     this._rafId = requestAnimationFrame(this._boundStep);
-    const dt = Math.min((now - this.lastTime) / 1000, 0.05);
+    const rawDelta = now - this.lastTime;
+    const dt = Math.min(rawDelta / 1000, 0.05);
     this.lastTime = now;
+    if (this._fpsEl && rawDelta > 0) {
+      this._fpsFrames++;
+      this._fpsAccum += rawDelta;
+      if (this._fpsAccum >= 500) {
+        const fps = Math.round((this._fpsFrames * 1000) / this._fpsAccum);
+        this._fpsEl.textContent = `FPS: ${fps}`;
+        this._fpsFrames = 0;
+        this._fpsAccum = 0;
+      }
+    }
     this.onTick(dt);
   }
 }

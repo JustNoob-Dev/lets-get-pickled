@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { COURT, CHIBI_ROSTER, PADDLE_SHOP, CALLOUTS, pickRandom } from '../constants.js';
 import { GAME_STATE, CAMERA_MODES } from './GameState.js';
-import { createSpriteCharacter, disposeSprite } from '../characters/SpriteCharacter.js';
+import { createChibiCharacter, disposeChibi } from '../characters/ChibiFactory.js';
 import {
   DEFAULT_EQUIPMENT,
   sanitizeEquipment,
@@ -90,7 +90,7 @@ export class Game {
     if (this.auraManager) this.auraManager.disposeAll();
     this.players.forEach((p) => {
       this.sceneManager.scene.remove(p.visual.root);
-      disposeSprite(p.visual.root);
+      disposeChibi(p.visual.root);
     });
     this.players = [];
 
@@ -105,8 +105,8 @@ export class Game {
       const paddleSkin = getPaddleSkinDef(equipment.paddleSkin, PADDLE_SHOP);
       const paddleMods = getPaddleModifiers(equipment);
 
-      // Unified 2.5D illustrated sprite-sheet character renderer for all 15 characters
-      const visual = createSpriteCharacter(profile, role);
+      // 3D procedural hero renderer in-match & on 3D pedestal (2D WebP portraits used in Character Select & Avatar)
+      const visual = createChibiCharacter(profile, role, paddleSkin, isHuman ? this.customAppearance : null);
       this.sceneManager.scene.add(visual.root);
       return {
         id: `${team}_${role}`,
