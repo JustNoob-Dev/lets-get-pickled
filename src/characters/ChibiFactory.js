@@ -1,16 +1,19 @@
 import * as THREE from 'three';
-import { toonMat } from '../world/CourtBuilder.js';
+import { celMat, getCelGradientMap, addInkOutline } from './ToonStyle.js';
 import { CharacterAnimator } from './CharacterAnimator.js';
 import { CHARACTER_BASES, OUTFITS, ACCESSORIES } from './CustomizationCatalog.js';
+
+const toonMat = celMat;
 
 export function disposeChibi(root) {
   if (!root) return;
   root.traverse((obj) => {
-    if (obj.geometry) obj.geometry.dispose();
+    if (obj.geometry && !obj.userData?.sharedGeo) obj.geometry.dispose();
     if (obj.material) {
       const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
       mats.forEach((m) => {
-        if (m.map) m.map.dispose();
+        if (m.userData?.shared) return;
+        if (m.map && !m.map.userData?.shared) m.map.dispose();
         m.dispose();
       });
     }
@@ -421,17 +424,21 @@ export function createChibiCharacter(profile, teamRole = 'player', paddleSkin = 
 
   const createLeg = (side) => {
     const legPivot = new THREE.Group();
-    legPivot.position.set(side * 0.13, 0.44, 0);
-    const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.075, 0.26, 10), skinMat);
-    thigh.position.y = -0.13;
+    legPivot.position.set(side * 0.125, 0.34, 0);
+    const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.082, 0.072, 0.17, 10), skinMat);
+    thigh.position.y = -0.09;
     thigh.castShadow = true;
+    addInkOutline(thigh, 1.07);
     legPivot.add(thigh);
-    const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.12, 0.26), shoeMat);
-    shoe.position.set(0, -0.32, 0.04);
+    const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.165, 0.105, 0.245), shoeMat);
+    shoe.position.set(0, -0.225, 0.035);
     shoe.castShadow = true;
+    addInkOutline(shoe, 1.06);
     legPivot.add(shoe);
-    const sole = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.04, 0.27), toonMat(0x1e293b));
-    sole.position.set(0, -0.38, 0.04);
+    // Chunky cartoon white sneaker sole
+    const sole = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.045, 0.265), toonMat(0xf8fafc));
+    sole.position.set(0, -0.295, 0.038);
+    addInkOutline(sole, 1.06);
     legPivot.add(sole);
     return legPivot;
   };
@@ -440,71 +447,82 @@ export function createChibiCharacter(profile, teamRole = 'player', paddleSkin = 
   const rightLeg = createLeg(1);
   rig.add(leftLeg, rightLeg);
 
-  // Male athletic shorts vs Female pleated court skirt!
+  // Male athletic shorts vs Female pleated court skirt (compact chibi proportions)
   const shortsGeo = look.hasSkirt
-    ? new THREE.CylinderGeometry(0.20, 0.30, 0.25, 14)
-    : new THREE.CylinderGeometry(0.21, 0.23, 0.24, 12);
+    ? new THREE.CylinderGeometry(0.20, 0.29, 0.21, 14)
+    : new THREE.CylinderGeometry(0.21, 0.23, 0.19, 12);
   const shorts = new THREE.Mesh(shortsGeo, shortsMat);
-  shorts.position.y = 0.52;
+  shorts.position.y = 0.41;
   shorts.castShadow = true;
+  addInkOutline(shorts, 1.055);
   rig.add(shorts);
 
-  const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.21, 0.36, 12), shirtMat);
-  torso.position.y = 0.78;
+  const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.205, 0.215, 0.29, 12), shirtMat);
+  torso.position.y = 0.62;
   torso.castShadow = true;
+  addInkOutline(torso, 1.055);
   rig.add(torso);
 
-  const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.215, 0.215, 0.07, 12), accentMat);
-  belt.position.y = 0.63;
+  const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.218, 0.218, 0.055, 12), accentMat);
+  belt.position.y = 0.50;
   rig.add(belt);
 
   if (look.accessory === 'mummy_wrap') {
-    [0.72, 0.84].forEach((sy) => {
-      const stripe = new THREE.Mesh(new THREE.CylinderGeometry(0.212, 0.212, 0.045, 12), accentMat);
+    [0.57, 0.67].forEach((sy) => {
+      const stripe = new THREE.Mesh(new THREE.CylinderGeometry(0.216, 0.216, 0.04, 12), accentMat);
       stripe.position.y = sy;
       rig.add(stripe);
     });
   }
 
   const numTex = createJerseyNumberTexture(look.shirt, look.shirtAccent, look.jerseyNum);
-  const backPatch = new THREE.Mesh(new THREE.PlaneGeometry(0.24, 0.24), new THREE.MeshBasicMaterial({ map: numTex }));
-  backPatch.position.set(0, 0.79, -0.212);
+  const backPatch = new THREE.Mesh(new THREE.PlaneGeometry(0.21, 0.21), new THREE.MeshBasicMaterial({ map: numTex }));
+  backPatch.position.set(0, 0.62, -0.218);
   backPatch.rotation.y = Math.PI;
   rig.add(backPatch);
 
-  const collar = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.025, 8, 16), accentMat);
+  const collar = new THREE.Mesh(new THREE.TorusGeometry(0.145, 0.028, 8, 16), accentMat);
   collar.rotation.x = Math.PI / 2;
-  collar.position.y = 0.96;
+  collar.position.y = 0.77;
   rig.add(collar);
 
+  // Oversized chunky chibi head (~48% of total height)
   const headGroup = new THREE.Group();
-  headGroup.position.set(0, 1.3, 0);
+  headGroup.position.set(0, 1.11, 0);
   rig.add(headGroup);
 
   const headSphere = new THREE.Mesh(
-    new THREE.SphereGeometry(0.37, 22, 18),
-    new THREE.MeshToonMaterial({ map: createChibiFaceTexture(look), emissive: 0x221a14, emissiveIntensity: 0.4 })
+    new THREE.SphereGeometry(0.405, 24, 18),
+    new THREE.MeshToonMaterial({
+      map: createChibiFaceTexture(look),
+      gradientMap: getCelGradientMap(),
+    })
   );
+  headSphere.scale.set(1.04, 0.96, 0.98);
   headSphere.rotation.y = -Math.PI / 2;
   headSphere.castShadow = true;
+  addInkOutline(headSphere, 1.045);
   headGroup.add(headSphere);
 
   if (look.headType !== 'skull' && look.headType !== 'panther' && look.headType !== 'vampire' && look.headType !== 'mummy' && look.headType !== 'demon') {
-    [-0.36, 0.36].forEach((ex) => {
-      const ear = new THREE.Mesh(new THREE.SphereGeometry(0.075, 10, 8), skinMat);
+    [-0.40, 0.40].forEach((ex) => {
+      const ear = new THREE.Mesh(new THREE.SphereGeometry(0.08, 10, 8), skinMat);
       ear.position.set(ex, -0.02, 0);
+      addInkOutline(ear, 1.08);
       headGroup.add(ear);
     });
   }
 
   if (look.hairStyle !== 'none') {
     const hairCap = new THREE.Mesh(
-      new THREE.SphereGeometry(0.388, 20, 14, 0, Math.PI * 2, 0, Math.PI * 0.56),
+      new THREE.SphereGeometry(0.422, 22, 14, 0, Math.PI * 2, 0, Math.PI * 0.56),
       hairMat
     );
+    hairCap.scale.set(1.04, 0.96, 0.98);
     hairCap.position.y = 0.03;
     hairCap.rotation.x = -0.18;
     hairCap.castShadow = true;
+    addInkOutline(hairCap, 1.045);
     headGroup.add(hairCap);
   }
 
@@ -754,18 +772,28 @@ export function createChibiCharacter(profile, teamRole = 'player', paddleSkin = 
   }
 
   const leftArm = new THREE.Group();
-  leftArm.position.set(-0.27, 0.88, 0);
-  const leftArmMesh = new THREE.Mesh(new THREE.CapsuleGeometry(0.065, 0.22, 6, 8), skinMat);
+  leftArm.position.set(-0.26, 0.72, 0);
+  const leftSleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.076, 0.084, 0.10, 10), shirtMat);
+  leftSleeve.position.y = -0.04;
+  addInkOutline(leftSleeve, 1.07);
+  leftArm.add(leftSleeve);
+  const leftArmMesh = new THREE.Mesh(new THREE.CapsuleGeometry(0.064, 0.14, 6, 8), skinMat);
   leftArmMesh.position.y = -0.14;
   leftArmMesh.castShadow = true;
+  addInkOutline(leftArmMesh, 1.07);
   leftArm.add(leftArmMesh);
   rig.add(leftArm);
 
   const rightArm = new THREE.Group();
-  rightArm.position.set(0.27, 0.88, 0);
-  const rightArmMesh = new THREE.Mesh(new THREE.CapsuleGeometry(0.065, 0.22, 6, 8), skinMat);
+  rightArm.position.set(0.26, 0.72, 0);
+  const rightSleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.076, 0.084, 0.10, 10), shirtMat);
+  rightSleeve.position.y = -0.04;
+  addInkOutline(rightSleeve, 1.07);
+  rightArm.add(rightSleeve);
+  const rightArmMesh = new THREE.Mesh(new THREE.CapsuleGeometry(0.064, 0.14, 6, 8), skinMat);
   rightArmMesh.position.y = -0.14;
   rightArmMesh.castShadow = true;
+  addInkOutline(rightArmMesh, 1.07);
   rightArm.add(rightArmMesh);
 
   // Modular Wristbands OR preset fighter/mummy wrist wraps attached directly to leftArm & rightArm!
