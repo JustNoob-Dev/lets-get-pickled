@@ -13,6 +13,15 @@ import { OnboardingModal } from './ui/OnboardingModal.js';
 import { NamePromptModal } from './ui/NamePromptModal.js';
 import { Lobby } from './ui/Lobby.js';
 
+// Dev tool: ?debug=heroes mounts the 3D Hero Gallery directly (no menu link)
+if (new URLSearchParams(window.location.search).get('debug') === 'heroes') {
+  import('./debug/HeroGallery.js').then(({ mountHeroGallery }) => mountHeroGallery());
+} else {
+  bootstrapGame();
+}
+
+function bootstrapGame() {
+
 const canvas = document.getElementById('game-canvas');
 const camLabel = document.getElementById('cam-label');
 
@@ -203,3 +212,4 @@ Promise.all(
 // Start Main Game Loop
 const loop = new GameLoop((dt) => game.update(dt));
 loop.start();
+}
