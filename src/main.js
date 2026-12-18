@@ -172,15 +172,10 @@ btnTitleSettings?.addEventListener('click', () => {
   menuManager.open('settings');
 });
 
-// Preload key visual assets smoothly so there is zero pop-in
+// Preload ONLY Title Screen critical assets for fastest first-paint (other modals lazy-load on demand)
 const preloadUrls = [
   './assets/logo.png',
   './assets/processed/courts/molino2.webp',
-  './assets/props/scoreboard.png',
-  './assets/props/trophy.png',
-  './assets/props/ball_1.png',
-  './assets/props/impact_1.png',
-  './assets/processed/characters/visor_guy_sheet.webp',
 ];
 Promise.all(
   preloadUrls.map((url) => new Promise((resolve) => {

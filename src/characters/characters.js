@@ -190,6 +190,7 @@ export const CHARACTERS = [
   },
   {
     id: 'gray_visor',
+    hidden: true, // Placeholder recolor — hidden from selectable roster until dedicated art exists
     name: 'Gray Visor',
     nickname: 'Spike',
     role: 'Baseline Tactician',

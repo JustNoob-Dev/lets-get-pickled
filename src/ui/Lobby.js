@@ -132,7 +132,8 @@ export class Lobby {
   }
 
   getSelectedChar() {
-    return CHIBI_ROSTER.find((c) => c.id === this.game.selectedCharId) || CHIBI_ROSTER[0];
+    const visible = CHIBI_ROSTER.filter((c) => !c.hidden);
+    return visible.find((c) => c.id === this.game.selectedCharId) || visible[0];
   }
 
   refresh() {
@@ -360,7 +361,7 @@ export class Lobby {
       card.className = `aura-card ${equipped ? 'active' : ''} ${owned ? '' : 'locked-item'}`;
       card.dataset.auraId = aura.id;
       card.innerHTML = `
-        <span class="aura-swatch aura-swatch-art"><img src="${aura.iconImg}" alt="${aura.name}" class="aura-icon-img" /></span>
+        <span class="aura-swatch aura-swatch-art"><img src="${aura.iconImg}" alt="${aura.name}" class="aura-icon-img" loading="lazy" /></span>
         <div class="aura-info">
           <div class="aura-name">${owned ? aura.name : `${aura.name} (Locked)`}</div>
           <div class="aura-meta"><span class="rarity-tag r-${aura.rarity.toLowerCase()}">${aura.rarity}</span> ${owned ? aura.desc : status.requirementText}</div>
@@ -470,7 +471,7 @@ export class Lobby {
           : `<span class="shop-price-pill locked">${status.price} C</span>`;
         card.className = `aura-card shop-aura-row ${equipped ? 'active' : ''} ${status.owned ? '' : 'locked-item'}`;
         card.innerHTML = `
-          <span class="aura-swatch aura-swatch-art"><img src="${item.iconImg}" alt="${item.name}" class="aura-icon-img" /></span>
+          <span class="aura-swatch aura-swatch-art"><img src="${item.iconImg}" alt="${item.name}" class="aura-icon-img" loading="lazy" /></span>
           <div class="aura-info">
             <div class="aura-name">${status.owned ? item.name : `${item.name} (Locked)`}</div>
             <div class="aura-meta"><span class="rarity-tag r-${raritySlug}">${item.rarity || 'Common'}</span> ${subText}</div>
@@ -570,12 +571,14 @@ export class Lobby {
   }
 
   _selectCharByOffset(delta) {
-    let idx = CHIBI_ROSTER.findIndex((c) => c.id === this.game.selectedCharId);
-    for (let step = 0; step < CHIBI_ROSTER.length; step++) {
-      idx = (idx + delta + CHIBI_ROSTER.length) % CHIBI_ROSTER.length;
-      if (CHIBI_ROSTER[idx].id !== this.game.selectedOppId) break;
+    const visible = CHIBI_ROSTER.filter((c) => !c.hidden);
+    let idx = visible.findIndex((c) => c.id === this.game.selectedCharId);
+    if (idx < 0) idx = 0;
+    for (let step = 0; step < visible.length; step++) {
+      idx = (idx + delta + visible.length) % visible.length;
+      if (visible[idx].id !== this.game.selectedOppId) break;
     }
-    this.game.selectedCharId = CHIBI_ROSTER[idx].id;
+    this.game.selectedCharId = visible[idx].id;
     this.draftUseCustom = false;
     this.game.customAppearance = null;
     this.game.setupRoster(true);

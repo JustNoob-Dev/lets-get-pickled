@@ -41,8 +41,11 @@ export class CharacterSelect {
   render() {
     if (!this.container) return;
 
-    const p1Char = CHARACTERS.find((c) => c.id === this.game.selectedCharId) || CHARACTERS[0];
-    const cpuChar = CHARACTERS.find((c) => c.id === this.game.selectedOppId) || CHARACTERS[1];
+    const visibleChars = CHARACTERS.filter((c) => !c.hidden);
+    const p1Char = visibleChars.find((c) => c.id === this.game.selectedCharId) || visibleChars[0];
+    const cpuChar = visibleChars.find((c) => c.id === this.game.selectedOppId && c.id !== p1Char.id) || visibleChars.find((c) => c.id !== p1Char.id) || visibleChars[1];
+    if (this.game.selectedCharId !== p1Char.id) this.game.selectedCharId = p1Char.id;
+    if (this.game.selectedOppId !== cpuChar.id) this.game.selectedOppId = cpuChar.id;
     const activeChar = this.activeSlot === 'p1' ? p1Char : cpuChar;
     const activePortrait = getCharacterPortraitSrc(activeChar);
 
@@ -139,7 +142,7 @@ export class CharacterSelect {
     });
 
     const grid = this.container.querySelector('#cs-grid-16');
-    CHARACTERS.forEach((char) => {
+    visibleChars.forEach((char) => {
       const isP1 = char.id === this.game.selectedCharId;
       const isCpu = char.id === this.game.selectedOppId;
       const isSelected = (this.activeSlot === 'p1' && isP1) || (this.activeSlot === 'cpu' && isCpu);

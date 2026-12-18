@@ -94,9 +94,12 @@ export class Game {
     });
     this.players = [];
 
-    const chosen = CHIBI_ROSTER.find((c) => c.id === this.selectedCharId) || CHIBI_ROSTER[0];
-    const oppChosen = CHIBI_ROSTER.find((c) => c.id === this.selectedOppId) || CHIBI_ROSTER.find((c) => c.id !== chosen.id) || CHIBI_ROSTER[1];
-    const others = CHIBI_ROSTER.filter((c) => c.id !== chosen.id && c.id !== oppChosen.id);
+    const visibleRoster = CHIBI_ROSTER.filter((c) => !c.hidden);
+    const chosen = visibleRoster.find((c) => c.id === this.selectedCharId) || visibleRoster[0];
+    if (this.selectedCharId !== chosen.id) this.selectedCharId = chosen.id;
+    const oppChosen = visibleRoster.find((c) => c.id === this.selectedOppId && c.id !== chosen.id) || visibleRoster.find((c) => c.id !== chosen.id) || visibleRoster[1];
+    if (this.selectedOppId !== oppChosen.id) this.selectedOppId = oppChosen.id;
+    const others = visibleRoster.filter((c) => c.id !== chosen.id && c.id !== oppChosen.id);
     const humanEquipment = sanitizeEquipment(this.equipment);
 
     const makeActor = (profile, team, role, laneSign) => {
