@@ -36,6 +36,10 @@ export class InputManager {
         this.game.flipCourt();
       } else if (e.code === 'KeyM') {
         this.menuManager.updateSoundButtons(this.sound.toggle());
+      } else if (e.code === 'KeyG' || e.code === 'F2') {
+        e.preventDefault();
+        const on = this.game.sceneManager.toggleCourtDebug();
+        this.hud.showCallout(on ? 'COURT DEBUG: ON' : 'COURT DEBUG: OFF', 'sky');
       } else if (e.code === 'Escape') {
         this.game.togglePause();
       }

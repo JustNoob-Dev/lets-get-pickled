@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { COURT } from '../constants.js';
 import { buildCourt } from './CourtBuilder.js';
 import { buildEnvironment } from './EnvironmentBuilder.js';
 
@@ -53,6 +54,44 @@ export class SceneManager {
     this.env = buildEnvironment(this.scene);
     this.timeOfDay = 'afternoon';
     this.currentCourtId = 'molino2';
+    this.debugOverlay = this._buildCourtDebugOverlay();
+    this.scene.add(this.debugOverlay);
+  }
+
+  // Phase 3: Toggleable court-boundary & kitchen alignment debug overlay (KeyG / F2)
+  _buildCourtDebugOverlay() {
+    const group = new THREE.Group();
+    group.visible = false;
+    const hw = COURT.HALF_WIDTH;
+    const hl = COURT.HALF_LENGTH;
+    const k = COURT.KITCHEN;
+    const y = 0.035;
+
+    const addLine = (pts, color) => {
+      const geo = new THREE.BufferGeometry().setFromPoints(pts.map(([x, py, z]) => new THREE.Vector3(x, py, z)));
+      const mat = new THREE.LineBasicMaterial({ color, depthTest: false });
+      const line = new THREE.Line(geo, mat);
+      line.renderOrder = 999;
+      group.add(line);
+    };
+
+    // Outer playable court boundary (lime)
+    addLine([[-hw, y, -hl], [hw, y, -hl], [hw, y, hl], [-hw, y, hl], [-hw, y, -hl]], 0x22c55e);
+    // Kitchen / NVZ lines (amber)
+    addLine([[-hw, y, -k], [hw, y, -k]], 0xfbbf24);
+    addLine([[-hw, y, k], [hw, y, k]], 0xfbbf24);
+    // Center service lines (cyan)
+    addLine([[0, y, -hl], [0, y, -k]], 0x38bdf8);
+    addLine([[0, y, k], [0, y, hl]], 0x38bdf8);
+    // Net plane (coral)
+    addLine([[-hw - 0.24, 0.03, 0], [hw + 0.24, 0.03, 0], [hw + 0.24, COURT.NET_HEIGHT, 0], [-hw - 0.24, COURT.NET_HEIGHT, 0], [-hw - 0.24, 0.03, 0]], 0xf43f5e);
+    return group;
+  }
+
+  toggleCourtDebug() {
+    if (!this.debugOverlay) return false;
+    this.debugOverlay.visible = !this.debugOverlay.visible;
+    return this.debugOverlay.visible;
   }
 
   setTimeOfDay(mode) {
