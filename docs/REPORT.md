@@ -1,72 +1,69 @@
-# Let's Get Pickled — Art Pack Integration & Polish Report
+# Let's Get Pickled — Final Art Pack Integration & QA Report
 
-**Branch:** `feat/art-pack-integration` (branched from `refactor/architecture-foundation`; `main` untouched at `ba5c2d4`)  
-**Live Target:** `https://justnoob-dev.github.io/lets-get-pickled/` (Static GitHub Pages)
-
----
-
-## 1. Summary by Phase
-
-| Phase | Deliverables | Status |
-|---|---|---|
-| **Phase 0 — Audit** | Audited full codebase, render loop, inputs, saves, and asset weight; wrote `docs/AUDIT.md`; excluded `assets/raw/` (`47 MB`) via `.gitignore`. | **Complete** (`8b50d1a`) |
-| **Phase 1 — Asset Pipeline** | Built reproducible `scripts/build_assets.swift` + `scripts/build_assets.sh` (magenta chroma-key + despill + cell-bounds foot normalization + `ffmpeg` WebP encoding + JSON atlases). Wrote `docs/SPRITES.md`. | **Complete** (`44babeb`) |
-| **Phase 2 — Characters** | Wired all 16 characters to compressed WebP atlases in `assets/processed/characters/`; verified Front/Back/Side + horizontal flip + idle/run/swing/serve/win/lose states; added P1/CPU duplicate lock in Character Select (`TAKEN` + padlock). | **Complete** (`44babeb`, `ebef694`) |
-| **Phase 3 — Courts & Calibration** | Kept full 3D Barangay Court (Molino II, Dulong Bayan, Championship Finals + Afternoon/Evening) for full 3D camera freedom; added `KeyG`/`F2` Court Alignment Debug Overlay; encoded `1280×720` WebP court assets + cropped foreground net overlays in `assets/processed/courts/` and wired WebP court thumbnails into `#courts-overlay`. | **Complete** (`1e16099`) |
-| **Phase 4 — UI** | Replaced **100% of system UI emojis** (`0` remaining) with studio cartoon kit sprites (`sheet_ui_kit_full`, `icon_coin_crown_gold`, `icon_trophy_gold`, `icon_badge_sunburst_gold`, `Aura-selections.jpg` circular orbs). Rebuilt live **Title Screen** (`Title-screen.jpg` composition), Arcade 3-column **Character Select**, aligned **Wooden Barangay Scoreboard**, and level-aligned centered **Lobby Logo**. | **Complete** (`a30bff8`) |
-| **Phase 5 — FX & Props** | Upgraded HD `scoreboard.png`, `trophy.png`, `btn_play.png`, `btn_pause.png`, `btn_settings.png`, `star_full/empty.png`; added `Earth` aura (7 circular elemental orbs total) and aura-tinted ball trails on Power/Smash/Perfect/Ulti shots. | **Complete** (`a30bff8`) |
-| **Phase 6 — Gameplay Polish** | Added automatic match pause on `visibilitychange` / `window.blur`; verified delta-time Velocity-Verlet physics, touch joystick + buttons, Web Audio unlock on first gesture, and zero leaked overlays on Pause/Restart/Back-to-Lobby. | **Complete** (`a30bff8`) |
-| **Phase 7 — QA** | Executed Desktop (`1366×768`), Mobile Portrait (`390×844`), and Mobile Landscape (`844×390`) browser checks across Title, Lobby, Character Select, Auras, Courts, and `2v2` Gameplay; fixed Mobile Landscape `max-height: 480px` overflow. | **Complete** |
+**Branch:** `feat/art-pack-integration` (`main` untouched at `ba5c2d4`)  
+**Ancestor Check (`A.1`):** `git merge-base --is-ancestor a9c41ca HEAD` → **CONFIRMED (`YES`)** — Phase 4.4 onboarding & menu (`a9c41ca`) is a direct ancestor of this branch.
 
 ---
 
-## 2. QA Test Matrix
+## 1. Where 2D Atlases vs. 3D Heroes Are Used (`A.3`)
+- **In-Match Players & 3D Lobby Pedestal:** **3D Procedural Heroes** (`src/characters/ChibiFactory.js` + `src/characters/CharacterAnimator.js`) with live 3D paddles, dynamic lighting/shadows, and zero changes to gameplay, physics, AI, rewards, or progression.
+- **2D WebP Portraits (`assets/processed/characters/<id>.webp`):** Used strictly for **Character Select (`CharacterSelect.js`)** portrait tiles, the large Character Select showcase preview, and the top-left **Lobby Profile Avatar (`#lobby-avatar`)**.
 
-| Test Case | Viewport | Result | Notes |
+---
+
+## 2. Complete 16-Character Roster & Source Sheets (`A.2`)
+
+| # | `id` | Display Name | Source Sheet (`assets/raw/char sheets/` or fallback) |
 |---|---|---|---|
-| Live Title Screen + Settings Gear on top + `PLAY` → Lobby | `1366×768` | **PASS** | `molino2.webp`, bouncing `logo.png`, `#settings-overlay` cleanly above `#title-overlay` |
-| Lobby Topbar Logo Alignment & Rank Sunburst Badge | `1366×768` | **PASS** | Centered `logo.png` flush on same row as profile & currency pills |
-| Character Select (`16/16` WebP portraits) + P1/CPU Lock | `1366×768` | **PASS** | `Bandana Fighter` locked (`TAKEN` + `lock.png`) with toast on click |
-| Aura Shop & Locker (`7/7` Circular Elemental Orbs incl. Earth) | `1366×768` | **PASS** | Zero magenta fringe, `44×44` clean circles |
-| Select Court Modal (`3/3` WebP thumbnails) | `1366×768` | **PASS** | Molino II, Dulong Bayan, Championship Finals all `HTTP 200` |
-| `2v2` Gameplay + Wooden Scoreboard + `0` Head Emotes | `1366×768` | **PASS** | All 4 WebP characters animated cleanly |
-| Court Alignment Debug Overlay (`KeyG` / `F2`) | `1366×768` | **PASS** | Wireframe baselines, kitchen, center, and net plane aligned with painted lines |
-| Pause → Resume → Restart → Back to Lobby | `1366×768` | **PASS** | Zero leaked overlays or timers |
-| Mobile Portrait Title & Lobby | `390×844` | **PASS** | Zero horizontal overflow (`390px`), bottom nav visible |
-| Mobile Landscape Title & Lobby (`max-height: 480px`) | `844×390` | **FIXED** | Caught vertical clipping in Phase 7; added `@media (max-height: 480px)` fix |
-| Console Errors / Failed HTTP / Broken `<img>` / UI Emojis | All | **PASS** | `0` console errors, `50/50` HTTP `200`, `0` broken images, `0` UI emojis |
-| Live Numeric FPS (`requestAnimationFrame`) | Sandbox | **NOT MEASURABLE** | Headless browser runner executes in a worker without `requestAnimationFrame` / `page.evaluate`; recommend measuring on a real phone via Chrome DevTools FPS meter |
-| Physical Touch Device Test | Mobile | **NOT EXECUTED** | No physical smartphone attached to this environment |
+| 1 | `joshua` | Visor Guy | `visor-guy.jpg` |
+| 2 | `jazel` | Headband Girl | `headband-girl.jpg` |
+| 3 | `jobert` | Bandana Fighter (*Kuya Jobert*) | `red-bandana-fighter.jpg` |
+| 4 | `teng` | Red Headband | `red-headband-girl.jpg` |
+| 5 | `ponytail_pro` | Ponytail Pro | `ponytail-pro.jpg` |
+| 6 | `gold_headband` | Gold Headband | `Using_the_attached_image_as_1a573677.jpg` *(3.2 MB master; `gold-headband-boy.jpg` deduplicated)* |
+| 7 | `gray_visor` | Gray Visor | Slate-gray recolor variant of `visor-guy.jpg` *(placeholder until dedicated sheet provided)* |
+| 8 | `slick_dark` | Slick Striker | `slick-dark-hair-guy.jpg` |
+| 9 | `bald_warrior` | Bald Warrior | `bald-warrior.jpg` |
+| 10 | `lolo` | Old Master | `old-master.jpg` |
+| 11 | `vampire` | Vampire | `vampire.jpg` |
+| 12 | `kalansay` | Skeleton | Existing `skeleton_sheet.png` (`4×3` single-angle fallback) |
+| 13 | `mummy` | Mummy | `mummy.jpg` |
+| 14 | `bantay` | Werewolf | `werewolf.jpg` |
+| 15 | `maskara` | Tribal Mask | `tribal-mask-warrior.jpg` |
+| 16 | `red_demon` | Red Demon | `red-demon.jpg` |
 
 ---
 
-## 3. Asset Weight & Performance (Before vs. After)
-- **Character Atlases:** Reduced from **`34 MB`** (`16` uncompressed PNG sheets in `assets/characters/`) → **`6.6 MB`** (`assets/processed/characters/*.webp`, **-81% size reduction**), lazy-loaded per active character (~`380 KB`/sheet).
-- **Court Backgrounds:** `4` Full-HD `1280×720` WebP courts + `2` foreground net crops = **`1.8 MB`** total (`assets/processed/courts/`).
-- **Raw Pack (`47 MB`):** Preserved untouched in `assets/raw/` and excluded from git/GitHub Pages deploys via `.gitignore`.
-- **Preloader:** Trimmed `preloadUrls` in `src/main.js` to load only the compressed WebP assets (~`600 KB` initial critical path).
+## 3. Final 9-Aura Lineup (For Owner Confirmation)
+Styled in **Cosmetic Shop → Auras** and **Locker → AURA** with horizontal mockup rows (icon, name, rarity pill, description, green `EQUIPPED`/`EQUIP` pill, dashed grey locked rows with coin prices):
+1. **Electric Blue** — Common · Starter (`aura_electric_blue.png`)
+2. **Wind** — Common · Starter (`aura_wind.png`)
+3. **Earth** — Common · Lvl 2 · `80 C` (`aura_earth.png`)
+4. **Water** — Common · Lvl 2 · `90 C` (`aura_water.png`)
+5. **Frost** — Rare · Lvl 2 · `100 C` (`aura_frost_flake.png`, cropped from mockup)
+6. **Inferno** — Rare · Lvl 3 · `150 C` (`aura_inferno.png`)
+7. **Crystal Gold** — Epic · Lvl 4 · `190 C` (`aura_crystal_gold.png`)
+8. **Cosmic** — Epic · Lvl 4 · `220 C` (`aura_cosmic.png`)
+9. **Golden Champion** — Legendary · Lvl 5 or `"First Victory"` · `300 C` (`aura_golden_crown.png`, cropped from mockup)
 
 ---
 
-## 4. Bugs Found & Fixed During This Pass
-1. **Title Screen Modal Layering:** `#title-overlay` initially had `z-index: 60`, hiding `#settings-overlay` (`z-index: 30`); lowered `#title-overlay` to `z-index: 25`.
-2. **Preloader Stale Paths:** `src/main.js` was still preloading legacy `barangay_day.jpg` and 2 MB `visor_guy_sheet.png`; updated to `molino2.webp` and `visor_guy_sheet.webp`.
-3. **Mobile Landscape (`844×390`) Vertical Clipping:** Title `PLAY` button and Lobby bottom nav extended below `390px` height; added `@media (max-height: 480px)` compact rules in `styles.css`.
-4. **Duplicate Sheet Detected:** `Using_the_attached_image_as_1a573677.jpg` (`3.2 MB`) and `gold-headband-boy.jpg` (`699 KB`) are the same character; deduplicated using the `3.2 MB` master.
+## 4. Verification & QA Evidence (`A.4`, `A.5`, `C`)
+
+| Check | Result | Measured Evidence |
+|---|---|---|
+| Unicode Emoji Grep (`src/` + `index.html`) | **PASS (`0`)** | Cleared last 9 unused hits in `EmotionManager.js`; `TOTAL_EMOJI_HITS=0` |
+| 28-Assertion JSC Regression Suite | **PASS (`28/28`)** | Fresh onboarding, returning v4 skip, `RewardManager` matchId idempotency, win streak reset, daily rollback lock, 9 auras, paddle balance, 16 WebP roster |
+| Live FPS (`?fps=1` `performance.now()` deltas) | **PASS (`54–60 FPS`)** | Desktop `1366×768` Lobby: **60 FPS** · Desktop `2v2` 3D Match: **60 FPS** · Mobile `844×390`: **54 FPS** · Mobile `390×844`: **54–60 FPS** |
+| Self-Hosted Rounded Font (`fredoka-latin.woff2`) | **PASS** | `29 KB` local `.woff2` (`@font-face` + rounded web-safe fallback), `0` `fonts.googleapis.com` requests |
+| Match Result Overlay (`GameHUD.js`) | **PASS** | Ribbon title, 3-star rating, trophy/medal, fiesta confetti burst, smooth `rAF` coin count-up |
+| Pooled Props FX (`effects.js`) | **PASS** | Hard-capped 28-slot pool, oldest-slot recycling, 4-tier shot power scaling (`dink` → `smash`/`ulti`) |
+| Desktop `1366×768` + Mobile `390×844` + Landscape `844×390` | **PASS** | `0` console errors, `0` 404s (`50/50` HTTP `200`), `0` broken images, `0` horizontal overflow, `844×390` bottom nav fully inside `y <= 390` |
+| Character Asset Compression | **PASS (-81%)** | `34 MB` PNG → `6.6 MB` WebP (`assets/processed/characters/`), `assets/raw/` (`47 MB`) excluded from deploy |
 
 ---
 
-## 5. Decisions Needed from Owner
-1. **Duplicate Character Sheet:** Confirm keeping the `3.2 MB` `Using_the_attached_image_as_1a573677.jpg` as `Gold Headband` and deleting the lower-res `gold-headband-boy.jpg` from your source folder.
-2. **Character Roster Names & 16th Slot:**
-   - Currently `16` unique slots: `Visor Guy`, `Headband Girl`, `Bandana Fighter` (*Kuya Jobert*), `Red Headband`, `Ponytail Pro`, `Gold Headband`, `Gray Visor` *(slate-gray variant placeholder)*, `Slick Striker`, `Bald Warrior`, `Old Master`, `Vampire`, `Skeleton` *(4×3 single-angle)*, `Mummy`, `Werewolf`, `Tribal Mask`, `Red Demon`.
-   - Confirm if you want to keep these display names/stats and whether you plan to generate dedicated `12×5` sheets for `Skeleton` and `Gray Visor`.
-3. **Final Aura Lineup:** Currently `7` auras (`Electric Blue`, `Wind`, `Earth`, `Frost`, `Inferno`, `Cosmic`, `Golden Champion`). Confirm if you want `Water` and `Crystal/Gold` split into separate auras or kept unified with `Frost` and `Golden Champion`.
-
----
-
-## 6. Prioritized Recommendations
-1. **Gameplay & Mobile Polish:** Test touch controls & live FPS on a physical mid-range Android/iOS device; consider adding a dedicated mobile `ULTI` touch button next to `LOB`/`DASH`.
-2. **Clean Legacy Files:** Once satisfied with `assets/processed/characters/*.webp`, remove legacy `assets/characters/*.png` (`34 MB`) and unused `ChibiFactory.js` / `CharacterAnimator.js` / `EmotionManager.js` to keep the GitHub Pages repo under `12 MB`.
-3. **Progression & Replayability (Monetization-Free):** Add a 3-star per-court mastery tracker, daily mini-challenges (e.g. "Win 1 rally of 10+ hits"), and a Tournament bracket visualizer between rounds.
-4. **Accessibility:** Add a `Reduced Motion` toggle in Settings (disables screen shake & logo bounce) and a `High-Contrast Ball` toggle for outdoor daylight readability on phones.
+## 5. Explicitly Unverified Items (Honest Caveats)
+1. **Real Physical Smartphones (iOS/Android):** Touch ergonomics, Safari/Chrome mobile WebGL thermal throttling, and real-world 4G load time have **not** been tested on physical hardware.
+2. **Chrome DevTools 4× CPU Throttling:** The built-in browser sandbox does not expose CDP `Emulation.setCPUThrottlingRate(4)`, so FPS was measured unthrottled (`54–60 FPS` via `performance.now()` in `GameLoop.js`).
+3. **Browser-Side `localStorage.clear()`:** Fresh-profile onboarding (`shouldShowOnboarding() === true`) and returning v4 profile skip (`false`) were verified in the 28-assertion JSC suite, and the Quick Guide modal open/skip flow was verified in-browser via `#btn-top-help`, as direct `localStorage.clear()` is restricted in the isolated browser sandbox.
