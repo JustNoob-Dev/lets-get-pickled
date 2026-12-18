@@ -1,8 +1,7 @@
 import * as THREE from 'three';
-import { celMat, getCelGradientMap, addInkOutline } from './ToonStyle.js';
+import { getCelGradientMap, buildMergedStaticGroup } from './ToonStyle.js';
 
 let cachedGeos = null;
-let cachedGripTex = null;
 
 function createRoundedRectShape(w, h, r) {
   const s = new THREE.Shape();
@@ -30,8 +29,8 @@ function getSharedPaddleGeos() {
     bevelEnabled: true,
     bevelThickness: 0.004,
     bevelSize: 0.004,
-    bevelSegments: 2,
-    curveSegments: 8,
+    bevelSegments: 1,
+    curveSegments: 5,
   });
   faceGeo.center();
 
@@ -41,42 +40,17 @@ function getSharedPaddleGeos() {
     bevelEnabled: true,
     bevelThickness: 0.004,
     bevelSize: 0.004,
-    bevelSegments: 2,
-    curveSegments: 8,
+    bevelSegments: 1,
+    curveSegments: 5,
   });
   rimGeo.center();
 
-  const handleGeo = new THREE.CylinderGeometry(0.026, 0.031, 0.15, 10);
-  const neckGeo = new THREE.CylinderGeometry(0.034, 0.028, 0.04, 10);
-  const buttCapGeo = new THREE.CylinderGeometry(0.035, 0.038, 0.026, 10);
+  const handleGeo = new THREE.CylinderGeometry(0.026, 0.031, 0.15, 8);
+  const neckGeo = new THREE.CylinderGeometry(0.034, 0.028, 0.04, 8);
+  const buttCapGeo = new THREE.CylinderGeometry(0.035, 0.038, 0.026, 8);
 
   cachedGeos = { faceGeo, rimGeo, handleGeo, neckGeo, buttCapGeo };
   return cachedGeos;
-}
-
-function getGripWrapTexture() {
-  if (cachedGripTex) return cachedGripTex;
-  const canvas = document.createElement('canvas');
-  canvas.width = 64;
-  canvas.height = 64;
-  const ctx = canvas.getContext('2d');
-  ctx.fillStyle = '#1f2937';
-  ctx.fillRect(0, 0, 64, 64);
-  ctx.strokeStyle = '#374151';
-  ctx.lineWidth = 4;
-  for (let y = -64; y < 128; y += 14) {
-    ctx.beginPath();
-    ctx.moveTo(0, y);
-    ctx.lineTo(64, y + 20);
-    ctx.stroke();
-  }
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.wrapS = THREE.RepeatWrapping;
-  tex.wrapT = THREE.RepeatWrapping;
-  tex.userData = { shared: true };
-  cachedGripTex = tex;
-  return tex;
 }
 
 function createPaddleFaceTexture(faceColorHex, accentHex = null) {
@@ -122,6 +96,7 @@ function createPaddleFaceTexture(faceColorHex, accentHex = null) {
   return tex;
 }
 
+// Total draw calls for entire paddle: 3 (merged rim+handle+cap+neck, merged outline, dimpled face)
 export function createPickleballPaddle({
   faceColor = 0xe63946,
   rimColor = 0x1e293b,
@@ -132,39 +107,17 @@ export function createPickleballPaddle({
   const geos = getSharedPaddleGeos();
   const group = new THREE.Group();
 
-  // Short wrapped handle
-  const gripMat = new THREE.MeshToonMaterial({
-    color: gripColor === 0x1e293b ? 0xffffff : gripColor,
-    map: getGripWrapTexture(),
-    gradientMap: getCelGradientMap(),
-  });
-  const handle = new THREE.Mesh(geos.handleGeo, gripMat);
-  handle.userData.sharedGeo = true;
-  handle.position.y = 0.01;
-  addInkOutline(handle, 1.12);
-  group.add(handle);
+  // Merge handle + grip wrap rings + black butt cap + throat neck + thick colored rim into 1 mesh + 1 outline!
+  const staticParts = [
+    { geo: geos.handleGeo, keepGeo: true, y: 0.01, color: gripColor },
+    { geo: geos.buttCapGeo, keepGeo: true, y: -0.072, color: 0x111827 },
+    { geo: geos.neckGeo, keepGeo: true, y: 0.095, color: rimColor },
+    { geo: geos.rimGeo, keepGeo: true, y: 0.27, color: rimColor },
+  ];
+  const mergedShell = buildMergedStaticGroup(staticParts, { outlineThickness: 0.013, castShadow: true });
+  if (mergedShell) group.add(mergedShell);
 
-  // Black butt cap at handle base
-  const buttCap = new THREE.Mesh(geos.buttCapGeo, celMat(0x111827));
-  buttCap.userData.sharedGeo = true;
-  buttCap.position.y = -0.072;
-  group.add(buttCap);
-
-  // Throat collar connecting handle to paddle head
-  const neck = new THREE.Mesh(geos.neckGeo, celMat(rimColor));
-  neck.userData.sharedGeo = true;
-  neck.position.y = 0.095;
-  group.add(neck);
-
-  // Thick colored edge guard rim + inverted-hull black cartoon outline
-  const rim = new THREE.Mesh(geos.rimGeo, celMat(rimColor));
-  rim.userData.sharedGeo = true;
-  rim.position.y = 0.27;
-  rim.castShadow = true;
-  addInkOutline(rim, 1.055);
-  group.add(rim);
-
-  // Rounded-rectangle dimpled paddle face (slightly proud on Z so both sides render cleanly)
+  // Rounded-rectangle dimpled paddle face
   const faceMat = new THREE.MeshToonMaterial({
     color: 0xffffff,
     map: createPaddleFaceTexture(faceColor, accentColor),

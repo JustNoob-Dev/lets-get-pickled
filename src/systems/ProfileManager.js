@@ -40,7 +40,7 @@ export class ProfileManager {
 
     const rawEquip = src.equipment && typeof src.equipment === 'object'
       ? src.equipment
-      : { paddleType: DEFAULT_EQUIPMENT.paddleType, paddleSkin: equippedPaddle === 'default' ? 'classic' : equippedPaddle };
+      : { paddleType: DEFAULT_EQUIPMENT.paddleType, paddleSkin: equippedPaddle === 'default' ? 'signature' : equippedPaddle };
     const equipment = sanitizeEquipment(rawEquip);
 
     // Phase 4.3: Build migration-safe cosmetic inventory (never removes previously owned or equipped items!)

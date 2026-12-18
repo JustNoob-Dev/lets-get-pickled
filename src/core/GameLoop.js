@@ -1,6 +1,7 @@
 export class GameLoop {
-  constructor(onTick) {
+  constructor(onTick, getRenderInfo = null) {
     this.onTick = onTick;
+    this.getRenderInfo = getRenderInfo;
     this.running = false;
     this.lastTime = 0;
     this._rafId = null;
@@ -42,7 +43,10 @@ export class GameLoop {
       this._fpsAccum += rawDelta;
       if (this._fpsAccum >= 500) {
         const fps = Math.round((this._fpsFrames * 1000) / this._fpsAccum);
-        this._fpsEl.textContent = `FPS: ${fps}`;
+        const info = this.getRenderInfo ? this.getRenderInfo() : null;
+        this._fpsEl.textContent = info
+          ? `FPS: ${fps} | ${info.calls} draws | ${info.triangles} tris`
+          : `FPS: ${fps}`;
         this._fpsFrames = 0;
         this._fpsAccum = 0;
       }

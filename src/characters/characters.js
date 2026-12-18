@@ -329,6 +329,7 @@ export const CHARACTERS = [
     shorts: 0x18181b,
     shoes: 0x27272a,
     paddle: 0x27272a,
+    paddleRim: 0xb91c1c,
     accessory: 'vampire_ears',
     accessoryColor: 0xb91c1c,
     avatarBg: '#4c1d95',

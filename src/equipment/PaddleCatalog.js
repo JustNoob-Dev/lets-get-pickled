@@ -60,6 +60,17 @@ export const PADDLE_TYPES = [
 // Cosmetic-only Paddle Skins (identical dimensions, hitbox, and gameplay stats!)
 export const PADDLE_SKINS = [
   {
+    id: 'signature',
+    label: 'Hero Signature',
+    icon: 'SIG',
+    color: null, // Uses each hero's sprite-sheet signature paddle palette
+    accent: null,
+    trim: null,
+    grip: 0x1f2937,
+    emissive: 0x000000,
+    swatch: 'conic-gradient(#facc15, #2563eb, #ef4444, #22c55e, #facc15)',
+  },
+  {
     id: 'classic',
     label: 'Classic',
     icon: 'CLS',
@@ -107,7 +118,7 @@ export const PADDLE_SKINS = [
 
 export const DEFAULT_EQUIPMENT = {
   paddleType: 'balanced',
-  paddleSkin: 'classic',
+  paddleSkin: 'signature',
 };
 
 const VALID_TYPES = new Set(PADDLE_TYPES.map((t) => t.id));
@@ -124,7 +135,7 @@ export function getPaddleModifiers(equipment) {
 }
 
 export function getPaddleSkinDef(skinId, legacyShopList = null) {
-  const normalized = skinId === 'default' ? 'classic' : skinId;
+  const normalized = !skinId || skinId === 'default' ? 'signature' : skinId;
   const catalogSkin = PADDLE_SKINS.find((s) => s.id === normalized);
   if (catalogSkin) return catalogSkin;
 
@@ -145,12 +156,35 @@ export function getPaddleSkinDef(skinId, legacyShopList = null) {
   return PADDLE_SKINS[0];
 }
 
+// Resolves final 3D paddle colors: Hero Signature by default, overridden when a shop skin is equipped.
+export function resolvePaddleColors(heroProfile, paddleSkin) {
+  const useSignature = !paddleSkin || paddleSkin.id === 'signature' || paddleSkin.color == null;
+  if (useSignature) {
+    return {
+      faceColor: heroProfile?.paddle ?? 0x475569,
+      rimColor: heroProfile?.paddleRim ?? 0x1f2937,
+      gripColor: 0x1f2937,
+      accentColor: null,
+      emissive: 0x000000,
+      isSignature: true,
+    };
+  }
+  return {
+    faceColor: paddleSkin.color,
+    rimColor: paddleSkin.trim ?? 0x1e293b,
+    gripColor: paddleSkin.grip ?? 0x1f2937,
+    accentColor: paddleSkin.accent ?? null,
+    emissive: paddleSkin.emissive || 0x000000,
+    isSignature: false,
+  };
+}
+
 export function sanitizeEquipment(raw) {
   if (!raw || typeof raw !== 'object') {
     return { ...DEFAULT_EQUIPMENT };
   }
   const paddleType = VALID_TYPES.has(raw.paddleType) ? raw.paddleType : DEFAULT_EQUIPMENT.paddleType;
-  let rawSkin = raw.paddleSkin === 'default' ? 'classic' : raw.paddleSkin;
+  const rawSkin = !raw.paddleSkin || raw.paddleSkin === 'default' ? 'signature' : raw.paddleSkin;
   const paddleSkin =
     VALID_SKINS.has(rawSkin) || LEGACY_SHOP_SKIN_IDS.has(rawSkin)
       ? rawSkin
@@ -158,12 +192,12 @@ export function sanitizeEquipment(raw) {
   return { paddleType, paddleSkin };
 }
 
-// Configurable preset AI loadouts based on character personality style
+// Configurable preset AI loadouts based on character personality style (signature paddle visuals)
 const AI_STYLE_LOADOUTS = {
-  smasher: { paddleType: 'power', paddleSkin: 'sunset' },
-  dinker: { paddleType: 'control', paddleSkin: 'ocean' },
-  rusher: { paddleType: 'speed', paddleSkin: 'fiesta' },
-  angler: { paddleType: 'balanced', paddleSkin: 'classic' },
+  smasher: { paddleType: 'power', paddleSkin: 'signature' },
+  dinker: { paddleType: 'control', paddleSkin: 'signature' },
+  rusher: { paddleType: 'speed', paddleSkin: 'signature' },
+  angler: { paddleType: 'balanced', paddleSkin: 'signature' },
 };
 
 export function getDefaultAIEquipment(profile) {

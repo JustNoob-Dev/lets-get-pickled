@@ -214,6 +214,6 @@ Promise.all(
 });
 
 // Start Main Game Loop
-const loop = new GameLoop((dt) => game.update(dt));
+const loop = new GameLoop((dt) => game.update(dt), () => sceneManager.renderer.info.render);
 loop.start();
 }

@@ -16,7 +16,7 @@ export const UNLOCK_CATEGORIES = [
 ];
 
 export const STARTER_INVENTORY = {
-  paddleSkins: ['classic'],
+  paddleSkins: ['signature', 'classic'],
   auras: [...STARTER_AURAS],
   outfits: ['classic_barangay'],
   hairstyles: ['short_hair', 'spiky', 'ponytail'],
@@ -26,6 +26,7 @@ export const STARTER_INVENTORY = {
 // Unlock rules keyed by `${category}:${itemId}`
 const UNLOCK_RULES = {
   // Paddle Skins (Phase 4.2 + legacy shop skins)
+  'paddleSkins:signature': { price: 0, minLevel: 1, starter: true },
   'paddleSkins:classic': { price: 0, minLevel: 1, starter: true },
   'paddleSkins:sunset': { price: 120, minLevel: 2 },
   'paddleSkins:ocean': { price: 160, minLevel: 3 },

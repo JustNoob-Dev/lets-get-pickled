@@ -24,8 +24,10 @@ function measureHeroGeometry(root) {
 
 export function mountHeroGallery() {
   const params = new URLSearchParams(window.location.search);
+  const singleHeroId = (params.get('hero') || '').trim();
   const focusParam = (params.get('focus') || '').trim();
-  const focusIds = focusParam ? focusParam.split(',').map((s) => s.trim()).filter(Boolean) : null;
+  const focusIds = singleHeroId ? [singleHeroId] : (focusParam ? focusParam.split(',').map((s) => s.trim()).filter(Boolean) : null);
+  const isLargeSingle = Boolean(singleHeroId);
 
   // Hide game DOM overlays cleanly
   const rootEl = document.getElementById('game-root');
@@ -55,13 +57,15 @@ export function mountHeroGallery() {
   gallery.appendChild(header);
 
   const grid = document.createElement('div');
-  grid.style.cssText = 'display:grid; grid-template-columns:repeat(auto-fill, minmax(430px, 1fr)); gap:14px;';
+  grid.style.cssText = isLargeSingle
+    ? 'display:grid; grid-template-columns:1fr; gap:14px;'
+    : 'display:grid; grid-template-columns:repeat(auto-fill, minmax(430px, 1fr)); gap:14px;';
   gallery.appendChild(grid);
   document.body.appendChild(gallery);
 
-  // Single shared offscreen WebGLRenderer for crisp Front / Back / Side snapshots + accurate draw-call counts
-  const W = 220;
-  const H = 260;
+  // Single shared offscreen WebGLRenderer for crisp Front / Side / Back snapshots + accurate draw-call counts
+  const W = isLargeSingle ? 360 : 220;
+  const H = isLargeSingle ? 420 : 260;
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.setSize(W, H);
@@ -93,12 +97,12 @@ export function mountHeroGallery() {
 
   const visible = CHARACTERS.filter((c) => !c.hidden);
   const list = focusIds ? visible.filter((c) => focusIds.includes(c.id)) : visible;
-  const defaultSkin = getPaddleSkinDef('classic');
+  const defaultSkin = getPaddleSkinDef('signature');
 
   const views = [
     { label: 'FRONT', rotY: 0 },
-    { label: 'BACK', rotY: Math.PI },
     { label: 'SIDE', rotY: -Math.PI * 0.42 },
+    { label: 'BACK', rotY: Math.PI },
   ];
 
   list.forEach((char) => {
@@ -134,25 +138,26 @@ export function mountHeroGallery() {
     const card = document.createElement('div');
     card.dataset.heroId = char.id;
     card.style.cssText = 'background:#111c33; border:1.5px solid #263859; border-radius:14px; padding:12px; display:flex; flex-direction:column; gap:10px;';
+    const imgH = isLargeSingle ? '340px' : '118px';
     card.innerHTML = `
       <div style="display:flex; justify-content:space-between; align-items:baseline; gap:8px;">
         <div>
-          <strong style="font-size:16px;">${char.name}</strong>
-          <span style="font-size:11px; color:#93c5fd; margin-left:6px;">(${char.id}) · ${char.role}</span>
+          <strong style="font-size:${isLargeSingle ? '22px' : '16px'};">${char.name}</strong>
+          <span style="font-size:12px; color:#93c5fd; margin-left:6px;">(${char.id}) · ${char.role}</span>
         </div>
-        <span style="font-size:11px; color:#fbbf24; font-weight:800;">${drawCalls} draws · ${geoStats.triangles} tris</span>
+        <span style="font-size:${isLargeSingle ? '15px' : '11px'}; color:#fbbf24; font-weight:800;">${drawCalls} draws · ${geoStats.triangles} tris</span>
       </div>
-      <div style="display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:6px;">
-        <div style="background:#0f172a; border-radius:8px; padding:4px; text-align:center;">
-          <div style="font-size:9px; color:#94a3b8; font-weight:800; margin-bottom:2px;">2D PORTRAIT</div>
-          <img src="${getCharacterPortraitSrc(char)}" alt="${char.name}" style="width:100%; height:118px; object-fit:contain;" />
+      <div style="display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:8px;">
+        <div style="background:#0f172a; border-radius:10px; padding:6px; text-align:center;">
+          <div style="font-size:11px; color:#94a3b8; font-weight:800; margin-bottom:4px;">2D PORTRAIT</div>
+          <img src="${getCharacterPortraitSrc(char)}" alt="${char.name}" style="width:100%; height:${imgH}; object-fit:contain;" />
         </div>
         ${snapshots
           .map(
             (s) => `
-          <div style="background:#0f172a; border-radius:8px; padding:4px; text-align:center;">
-            <div style="font-size:9px; color:#94a3b8; font-weight:800; margin-bottom:2px;">3D ${s.label}</div>
-            <img src="${s.url}" alt="${char.name} ${s.label}" style="width:100%; height:118px; object-fit:contain;" />
+          <div style="background:#0f172a; border-radius:10px; padding:6px; text-align:center;">
+            <div style="font-size:11px; color:#94a3b8; font-weight:800; margin-bottom:4px;">3D ${s.label}</div>
+            <img src="${s.url}" alt="${char.name} ${s.label}" style="width:100%; height:${imgH}; object-fit:contain;" />
           </div>`
           )
           .join('')}
