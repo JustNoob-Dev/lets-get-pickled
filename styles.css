@@ -3046,3 +3046,19 @@ kbd { display: inline-block; padding: 1px 6px; font-family: 'Fredoka', sans-seri
 @media (max-width: 540px) {
   .topbar-logo { top: calc(max(8px, env(safe-area-inset-top)) + 48px); transform: translateX(-50%); height: 50px; }
 }
+
+/* Phase 7 Fix: Short Landscape Phone Viewports (e.g. 844x390) */
+@media (max-height: 480px) {
+  .title-center-stack { gap: 10px; padding: 8px; }
+  .title-logo { width: auto; max-height: 52vh; }
+  .title-play-btn { min-width: 196px; padding: 8px 34px; font-size: 24px; border-radius: 16px; }
+  .title-settings-btn { width: 44px; height: 44px; top: 10px; right: 12px; }
+  .lobby-topbar { padding: 6px 12px; }
+  .topbar-logo { height: 42px; }
+  .court-badge-pill { display: none; }
+  .stats-panel { display: none; }
+  .lobby-middle { padding: 4px 16px; }
+  .lobby-bottombar { padding: 4px 8px; }
+  .nav-tab { padding: 4px 8px; font-size: 10px; }
+  .nav-img { width: 18px; height: 18px; }
+}
