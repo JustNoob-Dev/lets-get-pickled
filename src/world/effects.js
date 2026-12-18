@@ -61,10 +61,12 @@ export class SpriteEffects {
   }
 
   _acquire() {
+    let oldest = this.pool[0];
     for (let i = 0; i < this.pool.length; i++) {
       if (!this.pool[i].active) return this.pool[i];
+      if (this.pool[i].age > oldest.age) oldest = this.pool[i];
     }
-    return this.pool[0];
+    return oldest;
   }
 
   _spawn(kind, x, y, z, { scale = 1.0, life = 0.28, vx = 0, vy = 0, vz = 0 } = {}) {
@@ -83,8 +85,12 @@ export class SpriteEffects {
   }
 
   emitHitImpact(pos, powerTier = 'normal') {
-    const scale = powerTier === 'smash' || powerTier === 'ulti' ? 1.55 : powerTier === 'power' ? 1.25 : 0.95;
-    this._spawn('impact', pos.x, pos.y, pos.z, { scale, life: 0.24 });
+    const scale =
+      powerTier === 'smash' || powerTier === 'ulti' ? 1.62 :
+      powerTier === 'power' ? 1.28 :
+      powerTier === 'dink' ? 0.62 : 0.95;
+    const life = powerTier === 'dink' ? 0.18 : powerTier === 'smash' || powerTier === 'ulti' ? 0.28 : 0.23;
+    this._spawn('impact', pos.x, pos.y, pos.z, { scale, life });
   }
 
   emitBallTrail(pos, vel) {
