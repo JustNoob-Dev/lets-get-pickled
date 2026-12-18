@@ -107,6 +107,7 @@ export class Lobby {
         this.game.setupRoster(true);
         this.refresh();
       },
+      onBlocked: (msg) => this.showToast(msg),
     });
     this.renderCustomizer();
     this.renderEquipment();
@@ -550,9 +551,12 @@ export class Lobby {
   }
 
   _selectCharByOffset(delta) {
-    const idx = CHIBI_ROSTER.findIndex((c) => c.id === this.game.selectedCharId);
-    const next = (idx + delta + CHIBI_ROSTER.length) % CHIBI_ROSTER.length;
-    this.game.selectedCharId = CHIBI_ROSTER[next].id;
+    let idx = CHIBI_ROSTER.findIndex((c) => c.id === this.game.selectedCharId);
+    for (let step = 0; step < CHIBI_ROSTER.length; step++) {
+      idx = (idx + delta + CHIBI_ROSTER.length) % CHIBI_ROSTER.length;
+      if (CHIBI_ROSTER[idx].id !== this.game.selectedOppId) break;
+    }
+    this.game.selectedCharId = CHIBI_ROSTER[idx].id;
     this.draftUseCustom = false;
     this.game.customAppearance = null;
     this.game.setupRoster(true);

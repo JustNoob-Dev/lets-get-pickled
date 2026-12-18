@@ -26,12 +26,13 @@ function renderPips(val100) {
 
 // Arcade 3-Column Character Select (Left Showcase & Pip Stats | Center 4x4 Chamfered Grid | Right Special & Paddle Card)
 export class CharacterSelect {
-  constructor({ container, game, profile, sound, onSelect }) {
+  constructor({ container, game, profile, sound, onSelect, onBlocked }) {
     this.container = container;
     this.game = game;
     this.profile = profile;
     this.sound = sound;
     this.onSelect = onSelect;
+    this.onBlocked = onBlocked;
     this.activeSlot = 'p1'; // 'p1' | 'cpu'
 
     this.render();
@@ -142,27 +143,39 @@ export class CharacterSelect {
       const isP1 = char.id === this.game.selectedCharId;
       const isCpu = char.id === this.game.selectedOppId;
       const isSelected = (this.activeSlot === 'p1' && isP1) || (this.activeSlot === 'cpu' && isCpu);
+      const isTakenByOther = (this.activeSlot === 'p1' && isCpu) || (this.activeSlot === 'cpu' && isP1);
 
       const tile = document.createElement('button');
-      tile.className = `cs-tile ${isP1 ? 'picked-p1' : ''} ${isCpu ? 'picked-cpu' : ''} ${isSelected ? 'selected' : ''}`;
+      tile.className = `cs-tile ${isP1 ? 'picked-p1' : ''} ${isCpu ? 'picked-cpu' : ''} ${isSelected ? 'selected' : ''} ${isTakenByOther ? 'is-taken' : ''}`;
       tile.dataset.charId = char.id;
-      tile.title = `${char.name} (${char.role})`;
+      tile.title = isTakenByOther
+        ? `${char.name} is already picked by ${isCpu ? 'CPU' : 'P1'}`
+        : `${char.name} (${char.role})`;
 
       const portraitSrc = getCharacterPortraitSrc(char);
       const topBadges = [];
       if (isP1) topBadges.push('<span class="cs-tag tag-p1">P1</span>');
       if (isCpu) topBadges.push('<span class="cs-tag tag-cpu">CPU</span>');
       if (isSelected) topBadges.push('<span class="cs-tag tag-sel">SELECTED</span>');
+      if (isTakenByOther) topBadges.push('<span class="cs-tag tag-locked">TAKEN</span>');
 
       tile.innerHTML = `
         <div class="cs-tags">${topBadges.join('')}</div>
         <div class="cs-portrait-wrap">
           <img class="cs-portrait" src="${portraitSrc}" alt="${char.name}" loading="lazy" />
+          ${isTakenByOther ? '<img class="cs-lock-badge" src="./assets/ui/lock.png" alt="Locked" />' : ''}
         </div>
         <div class="cs-name">${char.name.toUpperCase()}</div>
       `;
 
       tile.addEventListener('click', () => {
+        if (isTakenByOther) {
+          this.sound.playNetHit(false);
+          if (this.onBlocked) {
+            this.onBlocked(`${char.name} is already picked by ${isCpu ? 'CPU' : 'P1'}!`);
+          }
+          return;
+        }
         if (this.activeSlot === 'p1') {
           this.game.selectedCharId = char.id;
           if (this.onSelect) this.onSelect('p1', char);
