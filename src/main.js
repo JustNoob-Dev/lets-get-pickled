@@ -143,15 +143,44 @@ document.getElementById('btn-rematch').addEventListener('click', () => {
 
 window.addEventListener('resize', () => sceneManager.resize());
 
+// Phase 6: Auto-pause active match on tab switch / window blur (prevents lost points & leaked timers)
+const autoPauseIfPlaying = () => {
+  if (game && (game.state === 'playing' || game.state === 'serve_wait')) {
+    game.togglePause();
+  }
+};
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) autoPauseIfPlaying();
+});
+window.addEventListener('blur', autoPauseIfPlaying);
+
+// Phase 4: Live Title Screen wiring (unlocks Web Audio on first click, opens Lobby or Settings)
+const titleOverlay = document.getElementById('title-overlay');
+const btnTitlePlay = document.getElementById('btn-title-play');
+const btnTitleSettings = document.getElementById('btn-title-settings');
+if (new URLSearchParams(window.location.search).get('skipTitle') === '1' && titleOverlay) {
+  titleOverlay.classList.add('hidden');
+}
+btnTitlePlay?.addEventListener('click', () => {
+  sound.init();
+  sound.playUIClick();
+  titleOverlay?.classList.add('hidden');
+});
+btnTitleSettings?.addEventListener('click', () => {
+  sound.init();
+  sound.playUIClick();
+  menuManager.open('settings');
+});
+
 // Preload key visual assets smoothly so there is zero pop-in
 const preloadUrls = [
-  './assets/backgrounds/barangay_day.jpg',
-  './assets/props/net.png',
+  './assets/logo.png',
+  './assets/processed/courts/molino2.webp',
   './assets/props/scoreboard.png',
   './assets/props/trophy.png',
   './assets/props/ball_1.png',
   './assets/props/impact_1.png',
-  './assets/characters/visor_guy_sheet.png',
+  './assets/processed/characters/visor_guy_sheet.webp',
 ];
 Promise.all(
   preloadUrls.map((url) => new Promise((resolve) => {

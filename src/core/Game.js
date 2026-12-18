@@ -18,6 +18,7 @@ import { OpponentAI } from '../ai/OpponentAI.js';
 import { VFXManager } from '../world/VFXManager.js';
 import { SpriteEffects } from '../world/effects.js';
 import { AuraManager } from '../world/AuraManager.js';
+import { getAuraDef } from '../equipment/AuraCatalog.js';
 
 export class Game {
   constructor(sceneManager, sound, hud) {
@@ -417,7 +418,11 @@ export class Game {
       const applyPowerMod = finalType === 'normal' || finalType === 'power' || finalType === 'smash';
       const powerMult = human.profile.powerBonus * (applyPowerMod ? paddleMods.powerScale : 1.0);
       const targetX = THREE.MathUtils.clamp(tx + scaledJitter + fatigueJitter, -COURT.HALF_WIDTH - 0.9, COURT.HALF_WIDTH + 0.9);
-      kmh = b.launchTo(targetX, tz, flightTime / powerMult, trailColor, 0.08, spinX, spinY);
+      const equippedAura = this.equippedAuraId ? getAuraDef(this.equippedAuraId) : null;
+      const finalTrailColor = (equippedAura && (isPerfect || finalType === 'power' || finalType === 'smash'))
+        ? equippedAura.primary
+        : trailColor;
+      kmh = b.launchTo(targetX, tz, flightTime / powerMult, finalTrailColor, 0.08, spinX, spinY);
     }
 
     if (shotType === 'ulti' || finalType === 'power' || finalType === 'smash') {

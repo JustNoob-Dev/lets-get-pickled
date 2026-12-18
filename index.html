@@ -28,6 +28,19 @@
       </div>
     </div>
 
+    <!-- LIVE TITLE SCREEN (Title-screen.jpg composition with live interactive controls) -->
+    <div id="title-overlay" class="title-overlay">
+      <img src="./assets/processed/courts/molino2.webp" class="title-bg-img" alt="Brgy. Molino II Covered Court" />
+      <div class="title-vignette"></div>
+      <button class="title-settings-btn" id="btn-title-settings" title="Settings">
+        <img src="./assets/props/btn_settings.png" alt="Settings" />
+      </button>
+      <div class="title-center-stack">
+        <img src="./assets/logo.png" class="title-logo" alt="Let's Get Pickled — JustNoob-Dev" />
+        <button id="btn-title-play" class="title-play-btn">PLAY</button>
+      </div>
+    </div>
+
     <!-- IN-GAME HUD -->
     <div id="hud" class="hidden">
       <div class="hud-top-left">
@@ -176,7 +189,7 @@
               <strong id="stat-trophies">0</strong>
             </div>
             <div class="stat-meta-row">
-              <span>Rank:</span>
+              <span><img src="./assets/ui/badge_sunburst.png" class="ui-icon-img" alt="" /> Rank:</span>
               <strong id="stat-rank" class="rank-gold">Rookie</strong>
             </div>
             <div class="stat-meta-row">
