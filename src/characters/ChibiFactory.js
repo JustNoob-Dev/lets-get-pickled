@@ -316,55 +316,93 @@ function createChibiFaceTexture(profile) {
       ctx.stroke();
     });
   } else if (profile.headType === 'mummy') {
-    // Bandage-wrapped stripes across head + dark forest eye slit with glowing amber eyes
-    ctx.strokeStyle = '#a89878';
-    ctx.lineWidth = 4;
-    for (let y = 26; y < 245; y += 26) {
+    // Bandage-wrapped stripes across head + rich forest-green face slit with glowing yellow angry eyes & frown
+    ctx.strokeStyle = '#9e8f70';
+    ctx.lineWidth = 4.5;
+    for (let y = 24; y < 245; y += 26) {
       ctx.beginPath();
       ctx.moveTo(0, y);
-      ctx.lineTo(256, y + (y % 52 === 0 ? 12 : -10));
+      ctx.lineTo(256, y + (y % 52 === 0 ? 13 : -11));
       ctx.stroke();
     }
-    ctx.fillStyle = '#14332a';
-    ctx.fillRect(58, 110, 140, 40);
+    ctx.fillStyle = '#1e5631';
     ctx.strokeStyle = '#111827';
-    ctx.lineWidth = 4;
-    ctx.strokeRect(58, 110, 140, 40);
-    [96, 160].forEach((ex, idx) => {
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.roundRect(54, 108, 148, 44, 10);
+    ctx.fill();
+    ctx.stroke();
+    [94, 162].forEach((ex, idx) => {
       const slant = idx === 0 ? 1 : -1;
       ctx.save();
       ctx.translate(ex, 130);
       ctx.fillStyle = '#facc15';
+      ctx.strokeStyle = '#111827';
+      ctx.lineWidth = 4;
       ctx.beginPath();
-      ctx.ellipse(0, 0, 16, 12, slant * 0.18, 0, Math.PI * 2);
+      ctx.ellipse(0, 0, 18, 13, slant * 0.22, 0, Math.PI * 2);
       ctx.fill();
+      ctx.stroke();
       ctx.fillStyle = '#111827';
       ctx.beginPath();
-      ctx.arc(slant * -2, 1, 5.5, 0, Math.PI * 2);
+      ctx.arc(slant * -2, 1, 6.5, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
     });
+    // Stern frown peeking through lower bandage wrap
+    ctx.strokeStyle = '#111827';
+    ctx.lineWidth = 5;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(106, 178);
+    ctx.quadraticCurveTo(128, 170, 150, 178);
+    ctx.stroke();
   } else {
-    const browColor = profile.headType === 'master' ? '#f1f5f9' : '#18181b';
+    // Bald Warrior: 3 bold vertical red claw scars on forehead + horizontal red war-paint stripe across cheeks
+    if (profile.headType === 'warrior') {
+      ctx.fillStyle = '#dc2626';
+      [108, 128, 148].forEach((sx, i) => {
+        ctx.beginPath();
+        ctx.moveTo(sx - 5, 16);
+        ctx.lineTo(sx + 5, 16);
+        ctx.lineTo(sx + (i - 1) * 2, 94);
+        ctx.closePath();
+        ctx.fill();
+      });
+      // Horizontal red war-paint band under eyes
+      ctx.fillStyle = '#dc2626';
+      ctx.beginPath();
+      ctx.moveTo(76, 162);
+      ctx.quadraticCurveTo(128, 148, 180, 162);
+      ctx.quadraticCurveTo(128, 156, 76, 162);
+      ctx.fill();
+    }
+
+    const browColor = profile.headType === 'master' ? '#f8fafc' : '#18181b';
+    const irisColor = profile.headType === 'warrior' ? '#3b2416' : profile.headType === 'master' ? '#271410' : '#1e293b';
     const drawFierceEye = (cx, cy, slant) => {
       ctx.save();
       ctx.translate(cx, cy);
       ctx.fillStyle = '#ffffff';
       ctx.strokeStyle = '#111827';
-      ctx.lineWidth = 4;
+      ctx.lineWidth = 4.5;
       ctx.beginPath();
-      ctx.ellipse(0, 2, 19, 17, 0, 0, Math.PI * 2);
+      ctx.ellipse(0, 2, 20, 17, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
 
-      ctx.fillStyle = '#18181b';
+      // Colored iris + black pupil + specular catchlight
+      ctx.fillStyle = irisColor;
       ctx.beginPath();
-      ctx.arc(slant * -3, 3, 10, 0, Math.PI * 2);
+      ctx.arc(slant * -3, 3, 11, 0, Math.PI * 2);
       ctx.fill();
-
+      ctx.fillStyle = '#09090b';
+      ctx.beginPath();
+      ctx.arc(slant * -3, 3, 6.5, 0, Math.PI * 2);
+      ctx.fill();
       ctx.fillStyle = '#ffffff';
       ctx.beginPath();
-      ctx.arc(slant * -3 - 3, -1, 4, 0, Math.PI * 2);
+      ctx.arc(slant * -3 - 3.5, -1.5, 3.8, 0, Math.PI * 2);
       ctx.fill();
 
       if (profile.eyelashes) {
@@ -378,30 +416,30 @@ function createChibiFaceTexture(profile) {
 
       ctx.fillStyle = browColor;
       ctx.strokeStyle = '#111827';
-      ctx.lineWidth = 2.5;
+      ctx.lineWidth = 3;
       ctx.save();
-      ctx.translate(0, -14);
+      ctx.translate(0, -15);
       ctx.rotate(slant * 0.28);
-      ctx.fillRect(-22, -6, 44, 11);
-      ctx.strokeRect(-22, -6, 44, 11);
+      ctx.fillRect(-23, -6, 46, 12);
+      ctx.strokeRect(-23, -6, 46, 12);
       ctx.restore();
       ctx.restore();
     };
 
-    drawFierceEye(94, 132, 1);
-    drawFierceEye(162, 132, -1);
+    drawFierceEye(94, 130, 1);
+    drawFierceEye(162, 130, -1);
 
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.2)';
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.22)';
     ctx.beginPath();
-    ctx.arc(128, 152, 3, 0, Math.PI * 2);
+    ctx.arc(128, 150, 3.5, 0, Math.PI * 2);
     ctx.fill();
 
     ctx.strokeStyle = '#271410';
     ctx.lineWidth = 5;
     ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.moveTo(116, 170);
-    ctx.quadraticCurveTo(128, 165, 141, 169);
+    ctx.moveTo(114, 172);
+    ctx.quadraticCurveTo(128, 166, 142, 172);
     ctx.stroke();
   }
 
@@ -471,15 +509,15 @@ export function createChibiCharacter(profile, teamRole = 'player', paddleSkin = 
     { geo: new THREE.TorusGeometry(0.145, 0.028, 6, 12), y: 0.77, rx: Math.PI / 2, color: look.shirtAccent, outline: false },
   ];
 
-  // Tribal Mask colorful striped polo (teal + violet + coral horizontal bands, zero extra draw calls!)
+  // Tribal Mask colorful striped polo OR Mummy yellow striped polo (zero extra draw calls!)
   if (look.headType === 'maskara') {
     bodyParts.push(
       { geo: new THREE.CylinderGeometry(0.213, 0.215, 0.068, 10), y: 0.61, color: 0x8b5cf6, outline: false },
       { geo: new THREE.CylinderGeometry(0.211, 0.213, 0.062, 10), y: 0.695, color: 0xf472b6, outline: false }
     );
   } else if (look.accessory === 'mummy_wrap') {
-    [0.57, 0.67].forEach((sy) => {
-      bodyParts.push({ geo: new THREE.CylinderGeometry(0.216, 0.216, 0.04, 10), y: sy, color: look.shirtAccent, outline: false });
+    [0.55, 0.635, 0.72].forEach((sy) => {
+      bodyParts.push({ geo: new THREE.CylinderGeometry(0.215, 0.216, 0.044, 10), y: sy, color: 0xfacc15, outline: false });
     });
   }
 
@@ -646,15 +684,29 @@ export function createChibiCharacter(profile, teamRole = 'player', paddleSkin = 
       { geo: new THREE.BoxGeometry(0.48, 0.04, 0.3), y: 0.15, z: 0.38, rx: 0.12, color: accColor }
     );
   } else if (look.accessory === 'master_beard') {
+    // Old Master: swept white hair/headband + cleanly placed round black glasses + big fluffy white mustache & beard
     headParts.push(
-      { geo: new THREE.SphereGeometry(0.425, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.52), y: 0.08, color: 0xf8fafc },
-      { geo: new THREE.TorusGeometry(0.405, 0.055, 6, 16), y: 0.15, rx: Math.PI / 2 - 0.14, color: 0xe2e8f0 },
-      { geo: new THREE.TorusGeometry(0.085, 0.014, 5, 12), x: -0.125, y: 0.0, z: 0.39, color: 0x18181b, outline: false },
-      { geo: new THREE.TorusGeometry(0.085, 0.014, 5, 12), x: 0.125, y: 0.0, z: 0.39, color: 0x18181b, outline: false },
-      { geo: new THREE.BoxGeometry(0.09, 0.02, 0.02), y: 0.01, z: 0.392, color: 0x18181b, outline: false },
-      { geo: new THREE.SphereGeometry(0.25, 10, 8), y: -0.22, z: 0.24, sx: 1.3, sy: 0.95, sz: 0.82, color: 0xf8fafc },
-      { geo: new THREE.CapsuleGeometry(0.058, 0.15, 4, 6), x: -0.14, y: -0.1, z: 0.375, rz: 1.25, color: 0xf8fafc },
-      { geo: new THREE.CapsuleGeometry(0.058, 0.15, 4, 6), x: 0.14, y: -0.1, z: 0.375, rz: -1.25, color: 0xf8fafc }
+      { geo: new THREE.TorusGeometry(0.415, 0.048, 6, 18), y: 0.145, rx: Math.PI / 2 - 0.10, color: 0xf8fafc },
+      // Round black spectacles positioned cleanly over eyes (y = 0.015, z = 0.405)
+      { geo: new THREE.TorusGeometry(0.095, 0.016, 5, 14), x: -0.135, y: 0.015, z: 0.405, color: 0x18181b, outline: false },
+      { geo: new THREE.TorusGeometry(0.095, 0.016, 5, 14), x: 0.135, y: 0.015, z: 0.405, color: 0x18181b, outline: false },
+      { geo: new THREE.BoxGeometry(0.08, 0.022, 0.02), y: 0.02, z: 0.408, color: 0x18181b, outline: false },
+      // Big fluffy white beard & curved mustache below glasses
+      { geo: new THREE.SphereGeometry(0.24, 10, 8), y: -0.25, z: 0.23, sx: 1.32, sy: 0.96, sz: 0.80, color: 0xf8fafc },
+      { geo: new THREE.ConeGeometry(0.14, 0.16, 6), y: -0.40, z: 0.24, rx: Math.PI, color: 0xf8fafc },
+      { geo: new THREE.CapsuleGeometry(0.056, 0.14, 4, 6), x: -0.135, y: -0.14, z: 0.37, rz: 1.28, color: 0xf8fafc },
+      { geo: new THREE.CapsuleGeometry(0.056, 0.14, 4, 6), x: 0.135, y: -0.14, z: 0.37, rz: -1.28, color: 0xf8fafc }
+    );
+  } else if (look.accessory === 'warrior_earring') {
+    // Bald Warrior: brown chin goatee + silver hoop earring on left ear
+    headParts.push(
+      { geo: new THREE.ConeGeometry(0.088, 0.18, 6), y: -0.35, z: 0.25, rx: Math.PI, color: 0x5c3a21 },
+      { geo: new THREE.TorusGeometry(0.058, 0.015, 5, 12), x: -0.43, y: -0.10, z: 0.0, ry: Math.PI / 2, color: 0xe2e8f0 }
+    );
+  } else if (look.accessory === 'earring') {
+    // Ponytail Pro: silver hoop earring on left ear
+    headParts.push(
+      { geo: new THREE.TorusGeometry(0.055, 0.014, 5, 12), x: -0.43, y: -0.10, z: 0.0, ry: Math.PI / 2, color: 0xe2e8f0 }
     );
   } else if (look.accessory === 'tribal_crown') {
     // Tribal Mask: shaggy brown rear hair + TALL 3-feather crest + curved ivory horns + gold chin tuft
@@ -759,7 +811,7 @@ export function createChibiCharacter(profile, teamRole = 'player', paddleSkin = 
   const mergedHeadExtras = buildMergedStaticGroup(headParts, { outlineThickness: 0.016 });
   if (mergedHeadExtras) headGroup.add(mergedHeadExtras);
 
-  // Merged Arms (sleeve + arm + optional wristband = 1 mesh + 1 outline per arm)
+  // Merged Arms (optional short sleeve for polo vs bare shoulders for tank tops + arm + wristband)
   const hasModWb = look.modularAccessories && look.modularAccessories.includes('wristbands');
   const hasPresetWb =
     !look.modularAccessories &&
@@ -768,7 +820,10 @@ export function createChibiCharacter(profile, teamRole = 'player', paddleSkin = 
       look.accessory === 'vampire_ears' ||
       look.accessory === 'panther_ears' ||
       look.accessory === 'demon_horns' ||
-      look.accessory === 'tribal_crown');
+      look.accessory === 'tribal_crown' ||
+      look.accessory === 'master_beard' ||
+      look.accessory === 'warrior_earring' ||
+      look.accessory === 'skull_horns');
   const wbHex = hasModWb
     ? (ACCESSORIES.find((a) => a.id === 'wristbands')?.color || 0xffd23f)
     : look.accessory === 'mummy_wrap'
@@ -780,10 +835,11 @@ export function createChibiCharacter(profile, teamRole = 'player', paddleSkin = 
   const buildArm = (xPos) => {
     const armPivot = new THREE.Group();
     armPivot.position.set(xPos, 0.72, 0);
-    const armParts = [
-      { geo: new THREE.CylinderGeometry(0.076, 0.084, 0.10, 8), y: -0.04, color: look.shirt },
-      { geo: new THREE.CapsuleGeometry(0.064, 0.14, 4, 6), y: -0.14, color: look.skin },
-    ];
+    const armParts = [];
+    if (!look.sleeveless) {
+      armParts.push({ geo: new THREE.CylinderGeometry(0.076, 0.084, 0.10, 8), y: -0.04, color: look.shirt });
+    }
+    armParts.push({ geo: new THREE.CapsuleGeometry(0.064, 0.14, 4, 6), y: -0.14, color: look.skin });
     if (hasModWb || hasPresetWb) {
       armParts.push({ geo: new THREE.CylinderGeometry(0.07, 0.07, 0.055, 8), y: -0.18, color: wbHex, outline: false });
     }
