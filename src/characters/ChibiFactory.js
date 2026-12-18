@@ -88,61 +88,124 @@ function createChibiFaceTexture(profile) {
     ctx.lineTo(152, 102);
     ctx.stroke();
   } else if (profile.headType === 'panther') {
-    ctx.fillStyle = '#f59e0b';
+    // Werewolf face: dark fur, glowing angled yellow eyes, fierce brows, snarling mouth with fangs
+    ctx.fillStyle = '#facc15';
+    ctx.strokeStyle = '#111827';
+    ctx.lineWidth = 4;
     ctx.beginPath();
-    ctx.moveTo(76, 118);
-    ctx.lineTo(114, 130);
+    ctx.moveTo(72, 114);
+    ctx.lineTo(116, 128);
     ctx.lineTo(84, 142);
     ctx.closePath();
     ctx.fill();
+    ctx.stroke();
 
     ctx.beginPath();
-    ctx.moveTo(180, 118);
-    ctx.lineTo(142, 130);
+    ctx.moveTo(184, 114);
+    ctx.lineTo(140, 128);
     ctx.lineTo(172, 142);
     ctx.closePath();
     ctx.fill();
+    ctx.stroke();
 
     ctx.fillStyle = '#111827';
     ctx.beginPath();
-    ctx.ellipse(98, 130, 4, 9, 0, 0, Math.PI * 2);
-    ctx.ellipse(158, 130, 4, 9, 0, 0, Math.PI * 2);
+    ctx.ellipse(98, 129, 4.5, 9, 0, 0, Math.PI * 2);
+    ctx.ellipse(158, 129, 4.5, 9, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    ctx.fillStyle = '#374151';
-    ctx.beginPath();
-    ctx.ellipse(128, 160, 26, 16, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#0f172a';
-    ctx.beginPath();
-    ctx.moveTo(118, 150);
-    ctx.lineTo(138, 150);
-    ctx.lineTo(128, 161);
-    ctx.closePath();
-    ctx.fill();
+    // Snarl & twin fangs below muzzle
+    ctx.fillStyle = '#111827';
+    ctx.fillRect(104, 174, 48, 14);
+    ctx.fillStyle = '#ffffff';
+    [110, 142].forEach((fx) => {
+      ctx.beginPath();
+      ctx.moveTo(fx - 5, 174);
+      ctx.lineTo(fx, 187);
+      ctx.lineTo(fx + 5, 174);
+      ctx.closePath();
+      ctx.fill();
+    });
   } else if (profile.headType === 'maskara') {
-    ctx.fillStyle = '#dc2626';
-    ctx.fillRect(0, 102, 256, 44);
-    ctx.fillStyle = '#ffd23f';
-    ctx.fillRect(0, 96, 256, 8);
-    ctx.fillRect(0, 146, 256, 8);
+    // Carved blue wooden tribal mask with orange cheek stripes, fierce eye cutouts & carved fangs
+    ctx.fillStyle = '#1d4ed8';
+    ctx.fillRect(0, 0, 256, 256);
+    ctx.fillStyle = '#2563eb';
+    ctx.fillRect(46, 56, 164, 152);
+    ctx.strokeStyle = '#0f172a';
+    ctx.lineWidth = 5;
+    ctx.strokeRect(46, 56, 164, 152);
 
-    ctx.fillStyle = '#ffffff';
-    ctx.fillRect(74, 114, 44, 24);
-    ctx.fillRect(138, 114, 44, 24);
+    // Orange tribal cheek war-paint stripes
+    ctx.fillStyle = '#f97316';
+    [146, 164].forEach((y) => {
+      ctx.fillRect(54, y, 36, 9);
+      ctx.fillRect(166, y, 36, 9);
+    });
+    // Center carved nose bridge
+    ctx.fillStyle = '#1e3a8a';
+    ctx.fillRect(118, 102, 20, 48);
 
+    // Fierce dark eye sockets + glowing pupils
     ctx.fillStyle = '#0f172a';
+    ctx.fillRect(68, 108, 46, 26);
+    ctx.fillRect(142, 108, 46, 26);
+    ctx.fillStyle = '#fef08a';
     ctx.beginPath();
-    ctx.arc(98, 126, 9, 0, Math.PI * 2);
-    ctx.arc(158, 126, 9, 0, Math.PI * 2);
+    ctx.arc(92, 121, 7, 0, Math.PI * 2);
+    ctx.arc(164, 121, 7, 0, Math.PI * 2);
     ctx.fill();
 
-    ctx.fillStyle = '#ffd23f';
-    ctx.fillRect(122, 112, 12, 48);
-    ctx.fillStyle = '#ffffff';
-    ctx.fillRect(102, 170, 52, 14);
+    // Carved mouth + ivory fangs
     ctx.fillStyle = '#0f172a';
-    for (let x = 108; x < 150; x += 10) ctx.fillRect(x, 170, 3, 14);
+    ctx.fillRect(96, 168, 64, 18);
+    ctx.fillStyle = '#fef3c7';
+    [106, 150].forEach((fx) => {
+      ctx.beginPath();
+      ctx.moveTo(fx - 5, 168);
+      ctx.lineTo(fx, 182);
+      ctx.lineTo(fx + 5, 168);
+      ctx.closePath();
+      ctx.fill();
+    });
+  } else if (profile.headType === 'demon') {
+    // Red Demon: crimson skin, thick angry black brows, glowing golden eyes, fierce fanged scowl
+    const drawDemonEye = (cx, cy, slant) => {
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.fillStyle = '#fef08a';
+      ctx.strokeStyle = '#111827';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.ellipse(0, 2, 19, 15, slant * 0.16, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#7f1d1d';
+      ctx.beginPath();
+      ctx.arc(slant * -2, 2, 7.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#111827';
+      ctx.save();
+      ctx.translate(0, -14);
+      ctx.rotate(slant * 0.36);
+      ctx.fillRect(-23, -6, 46, 12);
+      ctx.restore();
+      ctx.restore();
+    };
+    drawDemonEye(94, 130, 1);
+    drawDemonEye(162, 130, -1);
+
+    ctx.fillStyle = '#450a0a';
+    ctx.fillRect(102, 168, 52, 14);
+    ctx.fillStyle = '#ffffff';
+    [110, 146].forEach((fx) => {
+      ctx.beginPath();
+      ctx.moveTo(fx - 5, 168);
+      ctx.lineTo(fx, 182);
+      ctx.lineTo(fx + 5, 168);
+      ctx.closePath();
+      ctx.fill();
+    });
   } else if (profile.headType === 'vampire') {
     // Pale vampire face with widow's peak hairline, glowing orange eyes, fierce brows, and twin fangs
     ctx.fillStyle = '#18181b';
@@ -426,7 +489,7 @@ export function createChibiCharacter(profile, teamRole = 'player', paddleSkin = 
   headSphere.castShadow = true;
   headGroup.add(headSphere);
 
-  if (look.headType !== 'skull' && look.headType !== 'panther' && look.headType !== 'vampire' && look.headType !== 'mummy') {
+  if (look.headType !== 'skull' && look.headType !== 'panther' && look.headType !== 'vampire' && look.headType !== 'mummy' && look.headType !== 'demon') {
     [-0.36, 0.36].forEach((ex) => {
       const ear = new THREE.Mesh(new THREE.SphereGeometry(0.075, 10, 8), skinMat);
       ear.position.set(ex, -0.02, 0);
@@ -587,32 +650,94 @@ export function createChibiCharacter(profile, teamRole = 'player', paddleSkin = 
     brim.rotation.x = 0.12;
     headGroup.add(brim);
   } else if (look.accessory === 'master_beard') {
-    const band = new THREE.Mesh(new THREE.TorusGeometry(0.375, 0.048, 8, 24), accMat);
-    band.rotation.x = Math.PI / 2 - 0.1;
-    band.position.y = 0.13;
-    headGroup.add(band);
-    const beard = new THREE.Mesh(new THREE.SphereGeometry(0.24, 12, 10), accMat);
-    beard.scale.set(1.25, 0.9, 0.8);
+    // Old Master: wrapped white turban + round glasses + full white mustache & beard
+    const turbanMat = toonMat(0xf8fafc);
+    const turbanDome = new THREE.Mesh(new THREE.SphereGeometry(0.405, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.52), turbanMat);
+    turbanDome.position.y = 0.08;
+    headGroup.add(turbanDome);
+    const wrapBand = new THREE.Mesh(new THREE.TorusGeometry(0.382, 0.055, 7, 20), toonMat(0xe2e8f0));
+    wrapBand.rotation.x = Math.PI / 2 - 0.14;
+    wrapBand.position.y = 0.15;
+    headGroup.add(wrapBand);
+
+    // Round black-rimmed spectacles
+    const glassFrameMat = toonMat(0x18181b);
+    [-0.125, 0.125].forEach((gx) => {
+      const rim = new THREE.Mesh(new THREE.TorusGeometry(0.085, 0.014, 6, 14), glassFrameMat);
+      rim.position.set(gx, 0.0, 0.365);
+      headGroup.add(rim);
+    });
+    const bridge = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.02, 0.02), glassFrameMat);
+    bridge.position.set(0, 0.01, 0.368);
+    headGroup.add(bridge);
+
+    // Full fluffy white beard & bushy mustache
+    const beard = new THREE.Mesh(new THREE.SphereGeometry(0.25, 12, 10), turbanMat);
+    beard.scale.set(1.3, 0.95, 0.82);
     beard.position.set(0, -0.22, 0.22);
     headGroup.add(beard);
     [-0.14, 0.14].forEach((mx) => {
-      const stache = new THREE.Mesh(new THREE.CapsuleGeometry(0.055, 0.14, 5, 8), accMat);
+      const stache = new THREE.Mesh(new THREE.CapsuleGeometry(0.058, 0.15, 5, 8), turbanMat);
       stache.rotation.z = mx < 0 ? 1.25 : -1.25;
-      stache.position.set(mx, -0.1, 0.35);
+      stache.position.set(mx, -0.1, 0.355);
       headGroup.add(stache);
     });
   } else if (look.accessory === 'tribal_crown') {
-    [0xff595e, 0xffd23f, 0x38bdf8, 0xffd23f, 0xff595e].forEach((col, i) => {
-      const feather = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.32, 0.06), toonMat(col));
-      feather.position.set((i - 2) * 0.13, 0.44 - Math.abs(i - 2) * 0.04, 0.08);
-      feather.rotation.z = -(i - 2) * 0.18;
+    // Tribal Mask Warrior: 3-feather red/blue/white crest + twin ivory side horns
+    const featherCols = [0xef4444, 0x38bdf8, 0xf8fafc, 0x38bdf8, 0xef4444];
+    featherCols.forEach((col, i) => {
+      const feather = new THREE.Mesh(new THREE.BoxGeometry(0.095, 0.30, 0.05), toonMat(col));
+      feather.position.set((i - 2) * 0.11, 0.44 - Math.abs(i - 2) * 0.045, 0.06);
+      feather.rotation.z = -(i - 2) * 0.22;
       headGroup.add(feather);
     });
+    [-0.36, 0.36].forEach((hx) => {
+      const sideHorn = new THREE.Mesh(new THREE.ConeGeometry(0.065, 0.22, 5), toonMat(0xfef3c7));
+      sideHorn.position.set(hx, 0.16, 0.05);
+      sideHorn.rotation.z = hx < 0 ? 0.95 : -0.95;
+      headGroup.add(sideHorn);
+    });
   } else if (look.accessory === 'panther_ears') {
+    // Werewolf: tall pointed wolf ears + 3D wolf muzzle snout & dark nose + cheek fur tufts
     [-0.22, 0.22].forEach((ex) => {
-      const ear = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.26, 4), skinMat);
-      ear.position.set(ex, 0.34, -0.02);
-      ear.rotation.z = ex < 0 ? 0.35 : -0.35;
+      const ear = new THREE.Mesh(new THREE.ConeGeometry(0.115, 0.28, 4), skinMat);
+      ear.position.set(ex, 0.36, -0.02);
+      ear.rotation.z = ex < 0 ? 0.32 : -0.32;
+      headGroup.add(ear);
+      const inner = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.18, 4), toonMat(0x4b5563));
+      inner.position.set(ex, 0.34, 0.03);
+      inner.rotation.z = ex < 0 ? 0.32 : -0.32;
+      headGroup.add(inner);
+    });
+    const snout = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.14, 0.20), toonMat(0x374151));
+    snout.position.set(0, -0.09, 0.36);
+    headGroup.add(snout);
+    const nose = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.06, 0.05), toonMat(0x0f172a));
+    nose.position.set(0, -0.05, 0.46);
+    headGroup.add(nose);
+    [-0.35, 0.35].forEach((tx) => {
+      const tuft = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.16, 4), skinMat);
+      tuft.position.set(tx, -0.10, 0.06);
+      tuft.rotation.z = tx < 0 ? 1.35 : -1.35;
+      headGroup.add(tuft);
+    });
+  } else if (look.accessory === 'demon_horns') {
+    // Red Demon: dark/red fighter headband + curved demon horns + pointed demon ears
+    const band = new THREE.Mesh(new THREE.TorusGeometry(0.376, 0.045, 7, 20), toonMat(0x991b1b));
+    band.rotation.x = Math.PI / 2 - 0.12;
+    band.position.y = 0.11;
+    headGroup.add(band);
+    [-0.22, 0.22].forEach((hx) => {
+      const horn = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.25, 6), toonMat(0x450a0a));
+      horn.position.set(hx, 0.35, 0.06);
+      horn.rotation.z = hx < 0 ? 0.48 : -0.48;
+      horn.rotation.x = 0.22;
+      headGroup.add(horn);
+    });
+    [-0.39, 0.39].forEach((ex) => {
+      const ear = new THREE.Mesh(new THREE.ConeGeometry(0.065, 0.18, 5), skinMat);
+      ear.position.set(ex, 0.01, 0.0);
+      ear.rotation.z = ex < 0 ? 1.2 : -1.2;
       headGroup.add(ear);
     });
   } else if (look.accessory === 'skull_horns') {
