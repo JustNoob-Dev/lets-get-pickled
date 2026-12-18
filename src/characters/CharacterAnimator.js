@@ -110,8 +110,8 @@ export class CharacterAnimator {
         this.rig.position.y = hop * 0.28;
         this.leftArm.rotation.x += (-2.55 - this.leftArm.rotation.x) * fastBlend;
         this.rightArm.rotation.x += (-2.55 - this.rightArm.rotation.x) * fastBlend;
-        this.leftArm.rotation.z += (0.35 - this.leftArm.rotation.z) * fastBlend;
-        this.rightArm.rotation.z += (-0.35 - this.rightArm.rotation.z) * fastBlend;
+        this.leftArm.rotation.z += (0.42 - this.leftArm.rotation.z) * fastBlend;
+        this.rightArm.rotation.z += (-0.55 - this.rightArm.rotation.z) * fastBlend;
         this.leftLeg.rotation.x *= Math.exp(-10 * dt);
         this.rightLeg.rotation.x *= Math.exp(-10 * dt);
         this.rig.rotation.y += ((this.style === 'angler' ? Math.sin(rt * Math.PI * 4) * 0.3 : 0) - this.rig.rotation.y) * smoothBlend;
@@ -209,8 +209,9 @@ export class CharacterAnimator {
     }
 
     // 4. Pickleball Action Animations (Serve, Forehand, Backhand, Dink, Smash, Lob, Whiff, Charge)
-    let targetRightArmX = -0.44 + Math.sin(elapsed * idleRate) * 0.06;
-    let targetRightArmZ = -0.18;
+    // Ready pose: paddle held low at the side with face turned outward (never covering torso)
+    let targetRightArmX = -0.16 + Math.sin(elapsed * idleRate) * 0.05;
+    let targetRightArmZ = -0.34;
 
     if (this.swingTimer > 0) {
       this.swingTimer = Math.max(0, this.swingTimer - dt);
@@ -230,9 +231,9 @@ export class CharacterAnimator {
         targetRigRotY = -0.35 + t * 0.75;
         targetRigRotX += 0.18 * follow;
       } else if (this.swingType === 'backhand') {
-        // Distinct cross-body backhand sweep!
-        targetRightArmX = -0.75 - follow * 0.65;
-        targetRightArmZ = 0.85 - t * 1.45;
+        // Distinct cross-body backhand sweep (kept clear of torso)
+        targetRightArmX = -0.68 - follow * 0.62;
+        targetRightArmZ = 0.45 - t * 1.15;
         targetRigRotY = 0.48 - t * 0.92;
       } else if (this.swingType === 'dink') {
         // Soft, controlled kitchen dink push with gentle knee dip

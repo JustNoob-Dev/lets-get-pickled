@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { celMat, getCelGradientMap, addInkOutline } from './ToonStyle.js';
+import { createPickleballPaddle } from './PaddleMesh.js';
 import { CharacterAnimator } from './CharacterAnimator.js';
 import { CHARACTER_BASES, OUTFITS, ACCESSORIES } from './CustomizationCatalog.js';
 
@@ -813,34 +814,22 @@ export function createChibiCharacter(profile, teamRole = 'player', paddleSkin = 
     rightArm.add(rightWb);
   }
 
-  const paddleGroup = new THREE.Group();
-  paddleGroup.position.set(0, -0.28, 0.14);
-  paddleGroup.rotation.x = Math.PI * 0.35;
-
   const pColor = paddleSkin && paddleSkin.color != null ? paddleSkin.color : profile.paddle;
   const pEmissive = paddleSkin ? (paddleSkin.emissive || 0x000000) : 0x000000;
   const pTrim = paddleSkin ? (paddleSkin.trim || 0x1e293b) : 0x1e293b;
-  const pGrip = paddleSkin && paddleSkin.grip != null ? paddleSkin.grip : 0x1e293b;
+  const pGrip = paddleSkin && paddleSkin.grip != null ? paddleSkin.grip : 0x1f2937;
   const pAccent = paddleSkin && paddleSkin.accent != null ? paddleSkin.accent : null;
 
-  const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.036, 0.18, 8), toonMat(pGrip));
-  paddleGroup.add(grip);
-
-  const paddleFaceMat = toonMat(pColor, { emissive: pEmissive, emissiveIntensity: pEmissive ? 0.38 : 0 });
-  const paddleFace = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.4, 0.035), paddleFaceMat);
-  paddleFace.position.y = 0.27;
-  paddleFace.castShadow = true;
-  paddleGroup.add(paddleFace);
-
-  const paddleTrim = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.42, 0.025), toonMat(pTrim));
-  paddleTrim.position.y = 0.27;
-  paddleGroup.add(paddleTrim);
-
-  if (pAccent != null) {
-    const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.31, 0.055, 0.038), toonMat(pAccent));
-    stripe.position.y = 0.27;
-    paddleGroup.add(stripe);
-  }
+  const { group: paddleGroup, faceMat: paddleFaceMat } = createPickleballPaddle({
+    faceColor: pColor,
+    rimColor: pTrim,
+    gripColor: pGrip,
+    accentColor: pAccent,
+    emissive: pEmissive,
+  });
+  // Held low at the side with face turned outward — never covering the torso!
+  paddleGroup.position.set(0.06, -0.22, 0.04);
+  paddleGroup.rotation.set(0.28, 0.32, -0.58);
 
   rightArm.add(paddleGroup);
   rig.add(rightArm);
