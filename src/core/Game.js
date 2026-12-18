@@ -656,10 +656,23 @@ export class Game {
 
     if (this.state === GAME_STATE.MENU) {
       this.sceneManager.setRoofVisible(true);
+      const isPortrait = window.innerHeight >= window.innerWidth;
       const isNarrow = window.innerWidth <= 820;
-      const sway = Math.sin(this.elapsed * 0.45) * 0.3;
-      desiredPos.set(sway, isNarrow ? 2.25 : 2.05, isNarrow ? 10.6 : 9.1);
-      desiredLook.set(0, isNarrow ? 0.65 : 1.0, 4.5);
+      const sway = Math.sin(this.elapsed * 0.45) * (this.selectionCameraMode ? 0.14 : 0.3);
+      if (this.selectionCameraMode) {
+        if (isPortrait) {
+          // Frame 3D pedestal in TOP ~35% of portrait viewport
+          desiredPos.set(sway, 2.05, 8.9);
+          desiredLook.set(0, -0.35, 4.5);
+        } else {
+          // Frame 3D pedestal in LEFT ~35% of desktop/landscape viewport
+          desiredPos.set(1.55 + sway, 1.95, 8.55);
+          desiredLook.set(1.55, 0.92, 4.5);
+        }
+      } else {
+        desiredPos.set(sway, isNarrow ? 2.25 : 2.05, isNarrow ? 10.6 : 9.1);
+        desiredLook.set(0, isNarrow ? 0.65 : 1.0, 4.5);
+      }
     } else {
       const mode = CAMERA_MODES[this.camModeIdx];
       this.sceneManager.setRoofVisible(mode !== 'HIGH');

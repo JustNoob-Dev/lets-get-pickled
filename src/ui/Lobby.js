@@ -581,6 +581,8 @@ export class Lobby {
       this.renderAuras();
       this.renderRoster();
       setLockerTab(initialTab, true);
+      this.game.selectionCameraMode = true;
+      this.menuOverlay?.classList.add('locker-open');
       this.menuManager.open('locker');
     };
     const openShop = () => { this.renderShop(); this.menuManager.open('shop'); };
@@ -589,6 +591,8 @@ export class Lobby {
     const openSettings = () => this.menuManager.open('settings');
     const openHow = () => this.menuManager.open('how');
     const closeAll = () => {
+      this.game.selectionCameraMode = false;
+      this.menuOverlay?.classList.remove('locker-open');
       this.game.clearPreviewAura();
       this.menuManager.closeAll();
     };

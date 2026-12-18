@@ -39,6 +39,7 @@ export class MenuManager {
 
   closeAll() {
     Object.values(this.modals).forEach((el) => el && el.classList.add('hidden'));
+    document.getElementById('menu-overlay')?.classList.remove('locker-open');
   }
 
   _syncAudioUI() {
