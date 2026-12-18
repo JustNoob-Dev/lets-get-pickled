@@ -2136,6 +2136,10 @@ html, body {
   filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.45));
 }
 
+.shop-aura-row {
+  grid-column: 1 / -1;
+}
+
 .cs-footer-bar {
   width: 100%;
   max-width: 1006px;

@@ -459,19 +459,38 @@ export class Lobby {
       }
 
       const subText = status.owned ? item.desc : status.requirementText;
+      const isAuraRow = item.category === 'auras';
       const card = document.createElement('button');
-      card.className = `roster-card ${equipped ? 'selected' : ''} ${!status.owned && !status.canUnlock ? 'shop-card-locked' : ''}`;
-      const avatarHtml = item.iconImg
-        ? `<div class="roster-avatar roster-avatar-art"><img src="${item.iconImg}" alt="${item.name}" class="aura-icon-img" /></div>`
-        : `<div class="roster-avatar" style="background:${item.previewBg}">${item.icon}</div>`;
-      card.innerHTML = `
-        ${avatarHtml}
-        <div class="roster-info">
-          <div class="roster-name">${item.name}</div>
-          <div class="roster-role">${subText}</div>
-        </div>
-        <span class="shop-price-pill ${pillClass}">${pillText}</span>
-      `;
+      if (isAuraRow) {
+        const raritySlug = (item.rarity || 'Common').toLowerCase();
+        const rightPill = equipped
+          ? '<span class="equip-badge">EQUIPPED</span>'
+          : status.owned
+          ? '<span class="shop-price-pill owned">EQUIP</span>'
+          : `<span class="shop-price-pill locked">${status.price} C</span>`;
+        card.className = `aura-card shop-aura-row ${equipped ? 'active' : ''} ${status.owned ? '' : 'locked-item'}`;
+        card.innerHTML = `
+          <span class="aura-swatch aura-swatch-art"><img src="${item.iconImg}" alt="${item.name}" class="aura-icon-img" /></span>
+          <div class="aura-info">
+            <div class="aura-name">${status.owned ? item.name : `${item.name} (Locked)`}</div>
+            <div class="aura-meta"><span class="rarity-tag r-${raritySlug}">${item.rarity || 'Common'}</span> ${subText}</div>
+          </div>
+          ${rightPill}
+        `;
+      } else {
+        card.className = `roster-card ${equipped ? 'selected' : ''} ${!status.owned && !status.canUnlock ? 'shop-card-locked' : ''}`;
+        const avatarHtml = item.iconImg
+          ? `<div class="roster-avatar roster-avatar-art"><img src="${item.iconImg}" alt="${item.name}" class="aura-icon-img" /></div>`
+          : `<div class="roster-avatar" style="background:${item.previewBg}">${item.icon}</div>`;
+        card.innerHTML = `
+          ${avatarHtml}
+          <div class="roster-info">
+            <div class="roster-name">${item.name}</div>
+            <div class="roster-role">${subText}</div>
+          </div>
+          <span class="shop-price-pill ${pillClass}">${pillText}</span>
+        `;
+      }
       card.addEventListener('click', () => {
         if (status.owned) {
           this._equipOwnedItem(item.category, item.id);
