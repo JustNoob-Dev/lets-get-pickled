@@ -59,47 +59,52 @@
 - Shared extruded rounded-rectangle face (taller than wide, `0.255 × 0.325`) with subtle procedural hex/dimple dot texture, thicker colored rim (`0.285 × 0.355`) + black ink outline, short grip-wrapped handle, and chunky black butt cap.
 - Held low at the side with face turned outward (`rightArm.rotation.z = -0.34`, `paddleGroup.position = (0.06, -0.22, 0.04)`) — never covers the torso and clears the body across idle, run, dink, drive, lob, dash, ulti, and celebrate poses.
 
-#### Open Question for Your Approval (Paddle Color Rule)
-- **Current default:** Equipped shop paddle skin overrides the paddle color (falling back to the hero's signature paddle color only if no skin color is set).
-- **Proposed rule:** Add a `"Hero Signature"` default skin option (active by default for new players) that uses each hero's sprite-sheet signature paddle color (`Werewolf` = gold, `Vampire` = matte black/red rim, `Red Demon` = slate gray, `Tribal Mask` = gold), while selecting any unlocked shop skin (`Classic`, `Fiesta`, `Bamboo`, `Neon`, etc.) overrides it cleanly. Please confirm if you want that behavior!
+#### Paddle Color Rule — Implemented (`2b9d876`)
+- **Approved & Implemented:** `"Hero Signature"` (`id: 'signature'`) is now the **default** paddle skin (`DEFAULT_EQUIPMENT.paddleSkin = 'signature'`).
+- Each hero renders with its sprite-sheet signature paddle palette (`resolvePaddleColors()`): Werewolf = gold (`#facc15`), Red Demon = slate gray (`#64748b`), Vampire = matte black (`#27272a`) with crimson rim (`#b91c1c`), Tribal Mask = gold (`#facc15`).
+- Equipping any shop paddle skin (`Classic`, `Sunset`, `Ocean`, `Fiesta`, etc.) cleanly overrides the signature paddle.
+- **Backward Compatibility:** Existing profiles with an equipped shop skin keep that skin; legacy profiles with `equippedPaddle: 'default'` or fresh profiles receive `'signature'`. Both cases are unit-tested in `test_p46_ui_time.mjs` (`23/23` PASS).
 
-### 2.4 — 4-Hero Fidelity Checklist (Harsh & Honest Audit)
-Evidence: `docs/ui_redo_screenshots/hero_gallery_priority4_v2.png`
+### 2.4 — Correction List Item-by-Item Confirmation (With Large Per-Hero Screenshots)
 
-| Hero | Silhouette | Hair / Headwear | Face (Eyes/Brows/Fangs) | Skin Tone | Outfit Colors | Accessories | Paddle | Verdict |
-|---|---|---|---|---|---|---|---|---|
-| **Werewolf (`bantay`)** | PASS (pointed ears, crown tufts, cheek fur, snout) | PASS (charcoal ears + light-gray inner fluff) | PASS (glowing yellow slanted eyes, angry brows, rounded snout) | PASS (charcoal `#454a52`, no longer a black blob) | PASS (cobalt polo + gold trim + charcoal shorts + white soles) | PASS (gold wristbands) | PASS (side pose, rounded dimpled; uses equipped skin) | **MATCH** |
-| **Red Demon (`red_demon`)** | PASS (bold horns, pointed ears, goatee) | PASS (bright red headband + thick dark-burgundy horns) | PASS (solid black fierce eyes, cheek spots, upward white tusks) | PASS (crimson `#dc2626`) | PASS (charcoal polo + red trim + white soles) | PASS (black wristbands) | PASS (side pose, rounded dimpled) | **MATCH** |
-| **Vampire (`vampire`)** | PASS (pointed pale ears, slick silhouette) | PASS (Iteration 2 fixed back-of-head hair coverage + widow's peak) | PASS (fiery orange eyes, thick black brows, downward fangs) | PASS (cool pale `#f1f5f9`) | PASS (charcoal-black polo + crimson collar + white soles) | PASS (crimson wristbands) | PASS (side pose, rounded dimpled) | **MATCH** |
-| **Tribal Mask (`maskara`)** | PASS (3-feather crest, twin ivory horns, gold chin tuft) | PASS (shaggy brown rear hair + 3 feathers + ivory horns) | PASS (cobalt blue carved mask, dark eye cutouts, orange V paint, fangs) | PASS (tan human arms/legs/ears `#d49a72`) | PASS (teal/violet tribal polo + navy shorts + white soles) | PASS (purple wristbands) | PASS (side pose, rounded dimpled) | **MATCH** |
-
-*Note on Paddle swatch in Hero Gallery:* All 4 heroes render with the equipped `classic` blue paddle skin in the gallery (per the default equipped-skin rule in 2.3); their sprite-sheet signature paddle color is shown in the palette swatch row.
+| Correction Item | Status | Screenshot Evidence |
+|---|---|---|
+| Paddle uses hero's signature palette (default) & shop skin overrides | **DONE** | `heroes/werewolf.png` (gold), `heroes/red_demon.png` (slate gray), `heroes/vampire.png` (matte black + crimson rim), `heroes/tribal_mask.png` (gold), `qa_2v2_mobile_390.png` |
+| Sprite-style eyes with colored irises | **DONE** | `heroes/vampire.png` (fiery orange irises), `heroes/werewolf.png` (golden-amber irises), `heroes/red_demon.png` (black eyes + crimson irises), `heroes/tribal_mask.png` (carved black eyes + amber glints) |
+| Vampire fangs (plus widow's peak, full back hair, pointed ears) | **DONE** | `heroes/vampire.png` |
+| Werewolf ears, muzzle, fur tufts, angry brows (charcoal fur, no black blob) | **DONE** | `heroes/werewolf.png` |
+| Tribal Mask carved eyes, fangs, tall feathers, wraparound mask, striped polo | **DONE** | `heroes/tribal_mask.png` |
+| Toon shading (3-step cel gradient) + black outlines active | **DONE** | All 4 `heroes/*.png` + `qa_2v2_mobile_390.png` |
+| No back jersey numbers | **DONE** | 3D BACK panel of all 4 `heroes/*.png` + `qa_2v2_mobile_390.png` |
 
 ---
 
-## 3. Performance, Draw Calls & Automated Suites
+## 3. Performance, Draw-Call Budget & Automated Suites
 
-### Per-Hero Cost & Live FPS
-| Hero | Draw Calls (incl. outlines) | Triangles |
-|---|---:|---:|
-| Vampire (`vampire`) | `53` | `9,062` |
-| Werewolf (`bantay`) | `59` | `6,430` |
-| Tribal Mask (`maskara`) | `60` | `7,278` |
-| Red Demon (`red_demon`) | `54` | `6,562` |
+### Per-Hero Cost (Budget: `<= 35` draw calls, `<= 8,000` triangles)
+Static parts per rigid bone (`body`, `leftLeg`, `rightLeg`, `leftArm`, `rightArm`, `headExtras`, `paddleShell`) are merged via `buildMergedStaticGroup()` onto a single shared vertex-colored `MeshToonMaterial` + single shared normal-extruded `OUTLINE_MAT`.
 
-- **Hero Gallery FPS (`1366×768`):** `60 FPS`
-- **Live 2v2 Doubles Desktop FPS (`1366×768`):** `60 FPS` (`>= 55 FPS` target met)
+| Hero | Before (Draws / Tris) | After Merging (Draws / Tris) | Budget (`<=35` / `<=8k`) | Large Sheet |
+|---|---|---|---|---|
+| **Werewolf (`bantay`)** | `59 draws · 6,430 tris` | **`21 draws · 3,800 tris`** | **PASS** | `docs/ui_redo_screenshots/heroes/werewolf.png` |
+| **Red Demon (`red_demon`)** | `54 draws · 6,562 tris` | **`21 draws · 3,872 tris`** | **PASS** | `docs/ui_redo_screenshots/heroes/red_demon.png` |
+| **Vampire (`vampire`)** | `53 draws · 9,062 tris` | **`21 draws · 5,808 tris`** | **PASS** | `docs/ui_redo_screenshots/heroes/vampire.png` |
+| **Tribal Mask (`maskara`)** | `60 draws · 7,278 tris` | **`21 draws · 4,516 tris`** | **PASS** | `docs/ui_redo_screenshots/heroes/tribal_mask.png` |
+
+### Live 2v2 Doubles Performance (`?resetProfile=1&time=day&skipTitle=1&fps=1`)
+- **Desktop `1366×768` (2v2 total scene):** **`60 FPS`** · `385 draws` · `36,248 tris`
+- **Mobile Viewport Emulation `390×844` (2v2 total scene):** **`60 FPS`** · `217 draws` · `24,798 tris` (`docs/ui_redo_screenshots/qa_2v2_mobile_390.png`)
+- **Hero Gallery (`1366×620`):** **`60 FPS`**
 - **Console errors:** `0` | **Failed HTTP requests (404s):** `0`
 
-### Automated Test Suites (All Unmodified Original Assertions + New `test_p46`)
+### Automated Test Suites (All Unmodified Original Assertions + Expanded `test_p46`)
 - `test_p43_progression.mjs`: **28/28 PASS** (`exit 0`)
 - `test_p44_onboarding.mjs`: **9/9 PASS** (`exit 0`)
 - `test_p45_auras.mjs`: **12/12 PASS** (`exit 0`)
-- `test_p46_ui_time.mjs` (new): **17/17 PASS** (`exit 0` — covers hours `5:59, 6:00, 17:59, 18:00, 0:00`, `?time=day|night`, ignoring saved `timeOfDay`, 30 barangay random names, 14-char clamp, fresh vs returning profile name logic)
+- `test_p46_ui_time.mjs`: **23/23 PASS** (`exit 0` — adds Hero Signature default, Vampire/Werewolf signature palette resolution, shop skin override, and legacy/v4 save compatibility tests)
 
 ---
 
 ## 4. Unverified Items & Stopping Point
-- **Name Prompt `.name-random-btn { width: auto !important; }` CSS fix:** Applied after `qa_name_prompt.png` caught the full-width button; not re-screenshotted yet.
-- **Physical mobile device touch testing:** Verified at `390×844` and `844×390` in desktop Chrome emulation; real-phone touch ergonomics remain unverified until tested on hardware.
-- **Remaining 11 heroes:** Stopped here as instructed — awaiting your approval on the 4 priority heroes and the paddle color rule before upgrading the remaining 11 heroes.
+- **Physical mobile device touch testing:** Verified at `390×844` and `844×390` in Chrome mobile viewport emulation (`60 FPS`); real-phone hardware touch ergonomics remain unverified until tested on a physical phone.
+- **Remaining 11 heroes:** Stopped here as instructed — awaiting your approval before upgrading the remaining 11 heroes.
