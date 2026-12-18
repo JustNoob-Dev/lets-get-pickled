@@ -67,3 +67,36 @@ Styled in **Cosmetic Shop → Auras** and **Locker → AURA** with horizontal mo
 1. **Real Physical Smartphones (iOS/Android):** Touch ergonomics, Safari/Chrome mobile WebGL thermal throttling, and real-world 4G load time have **not** been tested on physical hardware.
 2. **Chrome DevTools 4× CPU Throttling:** The built-in browser sandbox does not expose CDP `Emulation.setCPUThrottlingRate(4)`, so FPS was measured unthrottled (`54–60 FPS` via `performance.now()` in `GameLoop.js`).
 3. **Browser-Side `localStorage.clear()`:** Fresh-profile onboarding (`shouldShowOnboarding() === true`) and returning v4 profile skip (`false`) were verified in the 28-assertion JSC suite, and the Quick Guide modal open/skip flow was verified in-browser via `#btn-top-help`, as direct `localStorage.clear()` is restricted in the isolated browser sandbox.
+
+---
+
+## 6. GitHub Pages Subpath Readiness, Original Suites & FX Stress Verification
+
+### A. Original Phase 4.3 & 4.4 Suites (Unmodified, Found in `scratch/`)
+- **`test_p43_progression.mjs` (Original 28-assertion suite):** `ALL_P43_RUNTIME_TESTS_PASSED` — **`EXIT=0`** (unmodified).
+- **`test_p44_onboarding.mjs` (Original 9-assertion suite):** `ALL_P44_M1_TESTS_PASSED` — **`EXIT=0`** (unmodified).
+- *(Note: `test_p45_auras.mjs` exits with code 3 solely because it asserts `AURA_CATALOG.length === 6` from Phase 4.5 before the owner-requested expansion to 9 auras.)*
+
+### B. GitHub Pages Subpath Verification (`/lets-get-pickled/`)
+- **Root-Absolute URL Audit:** `0` root-absolute URLs (`"/assets"`, `"/src"`, `url(/...)`) across `index.html`, `styles.css`, and `src/`.
+- **Case-Sensitivity Audit:** `0` missing or case-mismatched asset references compared against `git ls-files`.
+- **Live Subpath Browser QA (`http://localhost:8766/lets-get-pickled/?fps=1`, `1366×768`):**
+  - Fresh origin auto-triggered Quick Guide Onboarding (`STEP 1 / 4`), dismissed cleanly via `SKIP`.
+  - Traversed **Title Screen → Lobby → Locker (16 portraits, Equipment, 9 Auras) → Shop (9 Auras) → Awards → Courts (3 WebP thumbnails) → Settings → Live `2v2 DOUBLES` (4 3D heroes)**.
+  - **`0` 404s**, **`0` console errors**, **`0` broken images**, **`FPS: 60`**.
+- **Shipped Asset Weight (excluding `assets/raw/`):**
+  - Total git-tracked `assets/`: **`45.78 MB`** (`48,004,608` bytes), including `34.23 MB` of legacy unreferenced `assets/characters/*.png` sheets.
+  - Active runtime assets (excluding legacy PNGs): **`11.55 MB`** (`12,113,883` bytes) — deleting legacy `assets/characters/*.png` before merge will keep GitHub Pages under `12 MB`.
+
+### C. Dead 2.5D Renderer Cleanup
+- `src/characters/SpriteCharacter.js` (from `3d88e74`) had `0` imports/callers after restoring 3D `ChibiFactory.js` in-match; removed in separate commit `6856aba` (`-280` lines), and both `test_p43_progression.mjs` (`EXIT=0`) and `test_p44_onboarding.mjs` (`EXIT=0`) passed afterward.
+
+### D. `gray_visor` Placeholder Art Requirements
+`gray_visor` is currently a slate-gray recolor of `visor-guy.jpg`. To make it a true unique roster character, it still needs:
+1. A dedicated **portrait / sprite reference** (or `12×5` `2576×1449+` magenta-keyed sheet if keeping 2D portraits aligned with the rest of the roster) depicting the owner's intended **Gray Visor Boy** design (gray visor, gray polo, distinct hairstyle/face silhouette so it doesn't mirror `visor-guy`).
+2. A matching **3D `ChibiFactory` look** confirmation (hair style, skin tone, polo/accent hex colors, visor tint) if desired beyond the current slate-gray visor preset.
+
+### E. Pooled FX Stress Test (`src/world/effects.js`)
+- Executed **600 rapid burst cycles (~1,470 emissions)** mixing `emitHitImpact` (all 4 tiers), `emitBallTrail`, `emitDustPuff`, and `emitWinConfetti`, followed by 120 drain ticks (`2s` simulated):
+  - `FX_STRESS_PASS: 600_BURST_CYCLES (~1470_EMITS) in 1.46ms | pool=28 | sceneChildren=28 | activeAfterDrain=0`
+  - Confirmed hard pool cap (`28`), zero leaked scene objects, zero stuck active sprites, and negligible CPU cost (`1.46 ms` total).
