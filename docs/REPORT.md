@@ -100,3 +100,36 @@ Styled in **Cosmetic Shop → Auras** and **Locker → AURA** with horizontal mo
 - Executed **600 rapid burst cycles (~1,470 emissions)** mixing `emitHitImpact` (all 4 tiers), `emitBallTrail`, `emitDustPuff`, and `emitWinConfetti`, followed by 120 drain ticks (`2s` simulated):
   - `FX_STRESS_PASS: 600_BURST_CYCLES (~1470_EMITS) in 1.46ms | pool=28 | sceneChildren=28 | activeAfterDrain=0`
   - Confirmed hard pool cap (`28`), zero leaked scene objects, zero stuck active sprites, and negligible CPU cost (`1.46 ms` total).
+
+---
+
+## 7. Final Release-Polish Verification (Legacy PNG Removal, Cold-Cache Transfer, 15 Visible Roster)
+
+### A. Legacy PNG Removal & Shipped Weight (`4edc004`)
+- Verified `0` references to `assets/characters/*.png` across `src/`, `index.html`, `styles.css`, and `scripts/`.
+- Removed all 32 legacy `assets/characters/*.png` files (`-34.22 MB`).
+- **Final Shipped Tracked Assets (excluding `assets/raw/`):** **`11.56 MB`** (`12,118,939` bytes across `124` files).
+
+### B. Cold-Cache First-Load Payload (`Title → Lobby → 2v2 Match`, `75919c2`)
+- **Total Local Cold-Cache Transfer:** **`2.22 MB`** (`2,272.1 KB` across `81` files) + Three.js CDN (`~670 KB`) = **`~2.89 MB` total**.
+- **Lazy-Loading Applied:** `src/main.js` preloads only `assets/logo.png` and `assets/processed/courts/molino2.webp`; court thumbnails, Locker portraits, and Aura/Shop icons use `loading="lazy"`.
+- **10 Largest Local Assets Loaded:**
+  1. `767.0 KB` — `assets/logo.png`
+  2. `256.2 KB` — `assets/props/scoreboard.png`
+  3. `191.2 KB` — `assets/processed/courts/molino2.webp`
+  4. `71.4 KB` — `assets/ui/badge_sunburst.png`
+  5. `71.2 KB` — `styles.css`
+  6. `44.0 KB` — `assets/props/trophy.png`
+  7. `41.8 KB` — `assets/ui/coin.png`
+  8. `39.1 KB` — `assets/ui/home.png`
+  9. `39.1 KB` — `assets/props/btn_settings.png`
+  10. `39.1 KB` — `assets/ui/camera.png`
+
+### C. `gray_visor` Hidden + Safe Fallback (`75919c2`)
+- Added `hidden: true` to `gray_visor` in `src/characters/characters.js`; filtered `!c.hidden` in `CharacterSelect.js`, `Lobby.js`, and `Game.js` (`setupRoster` falls back to `Visor Guy` if a saved/active profile held `gray_visor`).
+
+### D. Final Test Suites & Mobile QA (`75919c2`)
+- `test_p43_progression.mjs`: **`28/28` PASS (`EXIT=0`)**
+- `test_p44_onboarding.mjs`: **`9/9` PASS (`EXIT=0`)**
+- `test_p45_auras.mjs` (updated to 9 auras): **`12/12` PASS (`EXIT=0`)**
+- Mobile Portrait (`390×844`) & Landscape (`844×390`): **`15/15` visible characters** (`Gray Visor` hidden, P1/CPU lock verified), **`0` console errors**, **`0` 404s**, **`0` broken images**, **`0` horizontal overflow**, **`FPS: 58–60`** (Lobby & live `2v2 DOUBLES`).
