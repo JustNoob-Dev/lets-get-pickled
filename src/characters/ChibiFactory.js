@@ -378,6 +378,28 @@ function createChibiFaceTexture(profile) {
       ctx.fill();
     }
 
+    // Slick Striker: subtle X scar on forehead above left brow
+    if (profile.headType === 'scarred') {
+      ctx.strokeStyle = '#7c2d12';
+      ctx.lineWidth = 4;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(84, 88);
+      ctx.lineTo(104, 102);
+      ctx.moveTo(104, 88);
+      ctx.lineTo(84, 102);
+      ctx.stroke();
+    }
+
+    // Rosy cheek blush for Red Headband Girl
+    if (profile.blush) {
+      ctx.fillStyle = 'rgba(244, 63, 94, 0.34)';
+      ctx.beginPath();
+      ctx.ellipse(76, 158, 13, 7, 0, 0, Math.PI * 2);
+      ctx.ellipse(180, 158, 13, 7, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
     const browColor = profile.headType === 'master' ? '#f8fafc' : '#18181b';
     const irisColor = profile.headType === 'warrior' ? '#3b2416' : profile.headType === 'master' ? '#271410' : '#1e293b';
     const drawFierceEye = (cx, cy, slant) => {
@@ -553,15 +575,28 @@ export function createChibiCharacter(profile, teamRole = 'player', paddleSkin = 
   }
 
   if (look.hairStyle !== 'none') {
-    headParts.push({
-      geo: new THREE.SphereGeometry(0.422, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.56),
-      y: 0.03,
-      rx: -0.18,
-      sx: 1.04,
-      sy: 0.96,
-      sz: 0.98,
-      color: look.hair,
-    });
+    // Upper crown + rear hair coverage so back views never show an exposed bald patch
+    headParts.push(
+      {
+        geo: new THREE.SphereGeometry(0.422, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.56),
+        y: 0.03,
+        rx: -0.18,
+        sx: 1.04,
+        sy: 0.96,
+        sz: 0.98,
+        color: look.hair,
+      },
+      {
+        geo: new THREE.SphereGeometry(0.424, 14, 9, 0, Math.PI * 2, 0, Math.PI * 0.54),
+        y: -0.02,
+        z: -0.04,
+        rx: -1.16,
+        sx: 1.04,
+        sy: 0.96,
+        sz: 0.98,
+        color: look.hair,
+      }
+    );
   }
 
   // Hairstyles
@@ -570,7 +605,7 @@ export function createChibiCharacter(profile, teamRole = 'player', paddleSkin = 
       headParts.push({
         geo: new THREE.ConeGeometry(0.1, 0.24, 5),
         x: (i - 2) * 0.11,
-        y: 0.36,
+        y: 0.38,
         z: 0.12 - Math.abs(i - 2) * 0.04,
         rx: 0.28,
         rz: -(i - 2) * 0.25,
@@ -578,17 +613,18 @@ export function createChibiCharacter(profile, teamRole = 'player', paddleSkin = 
       });
     }
   } else if (look.hairStyle === 'side_part') {
-    headParts.push({ geo: new THREE.BoxGeometry(0.46, 0.12, 0.24), x: 0.08, y: 0.25, z: 0.24, rz: -0.22, color: look.hair });
+    headParts.push({ geo: new THREE.BoxGeometry(0.46, 0.13, 0.24), x: 0.08, y: 0.26, z: 0.25, rz: -0.22, color: look.hair });
   } else if (look.hairStyle === 'ponytail') {
+    // Tall sporty top-back ponytail + gray band (matches ponytail_pro.webp!)
     headParts.push(
-      { geo: new THREE.SphereGeometry(0.16, 10, 8), y: 0.06, z: -0.4, rx: 0.35, sx: 0.85, sy: 1.65, sz: 0.95, color: look.hair },
-      { geo: new THREE.TorusGeometry(0.08, 0.028, 6, 10), y: 0.2, z: -0.34, color: look.shirtAccent, outline: false }
+      { geo: new THREE.SphereGeometry(0.17, 10, 8), y: 0.52, z: -0.14, rx: -0.55, sx: 0.85, sy: 1.55, sz: 1.05, color: look.hair },
+      { geo: new THREE.TorusGeometry(0.09, 0.028, 6, 10), y: 0.41, z: -0.08, rx: Math.PI / 2 - 0.3, color: 0x94a3b8, outline: false }
     );
   } else if (look.hairStyle === 'bob') {
-    [-0.3, 0.3].forEach((hx) => {
-      headParts.push({ geo: new THREE.CapsuleGeometry(0.11, 0.22, 4, 6), x: hx, y: -0.05, z: -0.04, color: look.hair });
+    [-0.36, 0.36].forEach((hx) => {
+      headParts.push({ geo: new THREE.CapsuleGeometry(0.115, 0.26, 4, 6), x: hx, y: -0.06, z: -0.02, color: look.hair });
     });
-    headParts.push({ geo: new THREE.SphereGeometry(0.34, 12, 8), y: -0.04, z: -0.14, color: look.hair });
+    headParts.push({ geo: new THREE.SphereGeometry(0.37, 12, 8), y: -0.06, z: -0.14, color: look.hair });
   } else if (look.hairStyle === 'slick_back') {
     [-0.14, 0, 0.14].forEach((rx, idx) => {
       headParts.push({
@@ -634,17 +670,18 @@ export function createChibiCharacter(profile, teamRole = 'player', paddleSkin = 
 
   // Preset Roster Accessories
   if (look.accessory === 'headband' || look.accessory === 'bandana') {
-    headParts.push({ geo: new THREE.TorusGeometry(0.40, 0.046, 6, 16), y: 0.11, rx: Math.PI / 2 - 0.12, color: accColor });
+    headParts.push({ geo: new THREE.TorusGeometry(0.415, 0.048, 6, 16), y: 0.125, rx: Math.PI / 2 - 0.12, color: accColor });
     if (look.accessory === 'bandana') {
-      headParts.push({ geo: new THREE.SphereGeometry(0.075, 6, 5), x: -0.34, y: 0.11, z: -0.22, color: accColor });
-      [-0.08, 0.06].forEach((oz, idx) => {
+      // Prominent red bandana knot & twin tails tied in the back (clearly visible in Side & Back views!)
+      headParts.push({ geo: new THREE.SphereGeometry(0.082, 6, 5), x: -0.12, y: 0.08, z: -0.42, color: accColor });
+      [-0.08, 0.06].forEach((ox, idx) => {
         headParts.push({
-          geo: new THREE.BoxGeometry(0.1, 0.28, 0.04),
-          x: -0.38,
-          y: 0.03 - idx * 0.06,
-          z: -0.24 + oz,
-          ry: 0.3,
-          rz: 0.55 + idx * 0.25,
+          geo: new THREE.BoxGeometry(0.11, 0.30, 0.045),
+          x: -0.16 + ox,
+          y: -0.02 - idx * 0.05,
+          z: -0.45,
+          rx: 0.35,
+          rz: 0.38 + idx * 0.26,
           color: accColor,
         });
       });
@@ -816,6 +853,10 @@ export function createChibiCharacter(profile, teamRole = 'player', paddleSkin = 
   const hasPresetWb =
     !look.modularAccessories &&
     (look.accessory === 'bandana' ||
+      look.accessory === 'headband' ||
+      look.accessory === 'visor' ||
+      look.accessory === 'earring' ||
+      look.accessory === 'wristbands_only' ||
       look.accessory === 'mummy_wrap' ||
       look.accessory === 'vampire_ears' ||
       look.accessory === 'panther_ears' ||
