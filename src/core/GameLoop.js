@@ -9,6 +9,7 @@ export class GameLoop {
     this._fpsEl = null;
     this._fpsFrames = 0;
     this._fpsAccum = 0;
+    this._frameDeltas = [];
     if (typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('fps') === '1') {
       const el = document.createElement('div');
       el.id = 'fps-debug-badge';
@@ -41,14 +42,20 @@ export class GameLoop {
     if (this._fpsEl && rawDelta > 0) {
       this._fpsFrames++;
       this._fpsAccum += rawDelta;
+      this._frameDeltas.push(rawDelta);
       if (this._fpsAccum >= 500) {
         const fps = Math.round((this._fpsFrames * 1000) / this._fpsAccum);
+        const avgMs = (this._fpsAccum / this._fpsFrames).toFixed(1);
+        const sorted = this._frameDeltas.slice().sort((a, b) => a - b);
+        const p95Idx = Math.min(sorted.length - 1, Math.floor(sorted.length * 0.95));
+        const p95Ms = sorted[p95Idx].toFixed(1);
         const info = this.getRenderInfo ? this.getRenderInfo() : null;
         this._fpsEl.textContent = info
-          ? `FPS: ${fps} | ${info.calls} draws | ${info.triangles} tris`
-          : `FPS: ${fps}`;
+          ? `FPS: ${fps} | avg ${avgMs}ms p95 ${p95Ms}ms | ${info.calls} draws | ${info.triangles} tris`
+          : `FPS: ${fps} | avg ${avgMs}ms p95 ${p95Ms}ms`;
         this._fpsFrames = 0;
         this._fpsAccum = 0;
+        this._frameDeltas.length = 0;
       }
     }
     this.onTick(dt);
