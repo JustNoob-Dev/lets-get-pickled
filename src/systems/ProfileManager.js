@@ -123,7 +123,7 @@ export class ProfileManager {
   }
 
   setCustomName(name) {
-    this.customName = name.trim();
+    this.customName = String(name || '').replace(/\s+/g, ' ').trim().slice(0, 14);
     SaveManager.saveString(NAME_KEY, this.customName);
   }
 

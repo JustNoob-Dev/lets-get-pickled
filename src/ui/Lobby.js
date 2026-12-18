@@ -63,6 +63,7 @@ export class Lobby {
     this.shopCategory = 'paddleSkins';
     this.progSummaryCard = document.getElementById('prog-summary-card');
     this.achievementsList = document.getElementById('achievements-list');
+    this.settingsNameInput = document.getElementById('settings-name-input');
 
     // Phase 4.1 Customizer & Phase 4.2 Equipment draft state (saved on Confirm!)
     this.draftCustom = this.profile.getCharacterCustomization();
@@ -588,7 +589,12 @@ export class Lobby {
     const openShop = () => { this.renderShop(); this.menuManager.open('shop'); };
     const openAchievements = () => { this.renderAchievements(); this.menuManager.open('achievements'); };
     const openCourts = () => this.menuManager.open('courts');
-    const openSettings = () => this.menuManager.open('settings');
+    const openSettings = () => {
+      if (this.settingsNameInput) {
+        this.settingsNameInput.value = this.profile.customName || '';
+      }
+      this.menuManager.open('settings');
+    };
     const openHow = () => this.menuManager.open('how');
     const closeAll = () => {
       this.game.selectionCameraMode = false;
@@ -693,6 +699,12 @@ export class Lobby {
     document.getElementById('pill-setup-court')?.addEventListener('click', openCourts);
     document.getElementById('nav-courts').addEventListener('click', openCourts);
     document.getElementById('btn-courts-close').addEventListener('click', closeAll);
+
+    this.settingsNameInput?.addEventListener('input', () => {
+      this.profile.setCustomName(this.settingsNameInput.value);
+      this.game.customPlayerName = this.profile.customName;
+      this.refresh();
+    });
 
     document.getElementById('btn-top-settings').addEventListener('click', openSettings);
     document.getElementById('pill-setup-diff')?.addEventListener('click', openSettings);

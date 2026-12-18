@@ -10,6 +10,7 @@ export class MenuManager {
       courts: document.getElementById('courts-overlay'),
       settings: document.getElementById('settings-overlay'),
       how: document.getElementById('how-overlay'),
+      namePrompt: document.getElementById('name-prompt-overlay'),
       onboarding: document.getElementById('onboarding-overlay'),
     };
 

@@ -10,6 +10,7 @@ import { InputManager } from './gameplay/player/InputManager.js';
 import { GameHUD } from './ui/GameHUD.js';
 import { MenuManager } from './ui/MenuManager.js';
 import { OnboardingModal } from './ui/OnboardingModal.js';
+import { NamePromptModal } from './ui/NamePromptModal.js';
 import { Lobby } from './ui/Lobby.js';
 
 const canvas = document.getElementById('game-canvas');
@@ -70,8 +71,15 @@ lobby = new Lobby({
   onCourtChange: (id) => { selectedCourtId = id; },
 });
 
-// Show first-time onboarding once for fresh profiles (returning players with match history are skipped)
-onboarding.maybeOpenOnFirstVisit();
+const namePrompt = new NamePromptModal({ profile, game, lobby, menuManager, sound });
+
+function runPostTitleFlow() {
+  if (namePrompt.shouldPrompt()) {
+    namePrompt.open(() => onboarding.maybeOpenOnFirstVisit());
+  } else {
+    onboarding.maybeOpenOnFirstVisit();
+  }
+}
 
 // Input Binding
 new InputManager({ canvas, game, sound, menuManager, hud, camLabel });
@@ -159,11 +167,13 @@ const btnTitlePlay = document.getElementById('btn-title-play');
 const btnTitleSettings = document.getElementById('btn-title-settings');
 if (new URLSearchParams(window.location.search).get('skipTitle') === '1' && titleOverlay) {
   titleOverlay.classList.add('hidden');
+  runPostTitleFlow();
 }
 btnTitlePlay?.addEventListener('click', () => {
   sound.init();
   sound.playUIClick();
   titleOverlay?.classList.add('hidden');
+  runPostTitleFlow();
 });
 btnTitleSettings?.addEventListener('click', () => {
   sound.init();

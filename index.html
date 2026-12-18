@@ -433,10 +433,14 @@
       </div>
     </div>
 
-    <!-- SETTINGS MODAL (AI LEVEL + SCORING + SOUND) -->
+    <!-- SETTINGS MODAL (PROFILE NAME + AI LEVEL + SCORING + SOUND) -->
     <div id="settings-overlay" class="overlay modal-overlay hidden">
       <div class="modal-card modal-sm">
         <div class="card-ribbon">SETTINGS</div>
+        <div class="settings-name-row">
+          <label for="settings-name-input">PROFILE NAME</label>
+          <input id="settings-name-input" type="text" maxlength="14" placeholder="Enter your name" autocomplete="off" />
+        </div>
         <div class="options-row">
           <div class="opt-group">
             <label>AI LEVEL</label>
@@ -505,6 +509,21 @@
           </div>
         </div>
         <button id="btn-how-close" class="btn-primary">GOT IT!</button>
+      </div>
+    </div>
+
+    <!-- FIRST-LAUNCH PLAYER NAME PROMPT MODAL -->
+    <div id="name-prompt-overlay" class="overlay modal-overlay hidden">
+      <div class="modal-card modal-sm modal-name-prompt">
+        <div class="card-ribbon">WELCOME PICKLER!</div>
+        <p class="modal-sub">Pick your barangay court name (max 14 characters):</p>
+        <div class="name-prompt-row">
+          <input id="name-prompt-input" type="text" maxlength="14" placeholder="e.g. Ate Dink" autocomplete="off" />
+          <button id="btn-name-random" type="button" class="btn-gloss btn-blue name-random-btn">RANDOM</button>
+        </div>
+        <div class="modal-stack">
+          <button id="btn-name-confirm" type="button" class="btn-primary">CONFIRM</button>
+        </div>
       </div>
     </div>
 
