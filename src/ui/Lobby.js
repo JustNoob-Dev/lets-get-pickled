@@ -572,8 +572,8 @@ export class Lobby {
       this.refresh();
     });
 
-    document.getElementById('btn-prev-char').addEventListener('click', () => this._selectCharByOffset(-1));
-    document.getElementById('btn-next-char').addEventListener('click', () => this._selectCharByOffset(1));
+    document.getElementById('btn-prev-char')?.addEventListener('click', () => this._selectCharByOffset(-1));
+    document.getElementById('btn-next-char')?.addEventListener('click', () => this._selectCharByOffset(1));
 
     const openLocker = () => {
       this.draftCustom = this.profile.getCharacterCustomization();
@@ -654,6 +654,7 @@ export class Lobby {
     });
 
     document.getElementById('btn-profile-edit').addEventListener('click', openLocker);
+    document.getElementById('btn-open-char-select')?.addEventListener('click', openLocker);
     document.getElementById('nav-locker').addEventListener('click', openLocker);
     document.getElementById('btn-locker-close').addEventListener('click', () => {
       this.profile.setCharacterCustomization(this.draftCustom, this.draftUseCustom);

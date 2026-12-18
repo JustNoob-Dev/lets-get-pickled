@@ -111,7 +111,7 @@ export function createSpriteCharacter(profile, teamRole = 'player') {
     const safeCol = Math.max(0, Math.min(cols - 1, col));
     const texRow = rows - 1 - Math.max(0, Math.min(rows - 1, rowFromTop));
     // Tiny UV inset prevents 1px bleeding from neighboring sprite-sheet cells
-    const padU = isMultiDir ? 0.003 : 0.002;
+    const padU = isMultiDir ? 0.0085 : 0.002;
     const padV = isMultiDir ? 0.004 : 0.004;
     const cellU = 1 / cols - padU * 2;
     const cellV = 1 / rows - padV * 2;
