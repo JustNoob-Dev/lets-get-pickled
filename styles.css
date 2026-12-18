@@ -1,4 +1,14 @@
+@font-face {
+  font-family: 'Fredoka';
+  font-style: normal;
+  font-weight: 500 700;
+  font-display: swap;
+  src: url('./assets/fonts/fredoka-latin.woff2') format('woff2');
+}
+
 :root {
+  --font-display: 'Fredoka', 'Arial Rounded MT Bold', ui-rounded, 'Trebuchet MS', system-ui, sans-serif;
+  --font-body: 'Fredoka', ui-rounded, 'Nunito', 'Segoe UI', system-ui, sans-serif;
   --cream: #fff5d6;
   --brown: #7c4a1d;
   --brown-soft: #9c6b3b;
