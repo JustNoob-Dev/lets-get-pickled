@@ -285,33 +285,25 @@
       <div id="lobby-toast" class="lobby-toast hidden"></div>
     </div>
 
-    <!-- LOCKER ROOM MODAL (CHARACTER CUSTOMIZER + 8 FIERCE CHIBIS + CUSTOM NAME!) -->
-    <div id="locker-overlay" class="overlay modal-overlay locker-side-overlay hidden">
-      <div class="modal-card modal-locker">
-        <div class="card-ribbon">LOCKER ROOM</div>
-
-        <div class="locker-tabs">
-          <button id="tab-roster" class="locker-tab active">CHARACTERS (15)</button>
-          <button id="tab-equipment" class="locker-tab">EQUIPMENT</button>
-          <button id="tab-aura" class="locker-tab">AURA</button>
-        </div>
-
-        <div class="name-input-row">
-          <label for="player-name-input">YOUR NAME</label>
-          <input id="player-name-input" type="text" maxlength="16" placeholder="e.g. Visor Guy" autocomplete="off" />
-        </div>
-
-        <!-- PANEL 1: UNIFIED 15-CHARACTER 2.5D SELECT GRID (P1 & CPU) + STAGE SELECT -->
-        <div id="panel-roster">
-          <div class="roster-grid-8" id="roster-grid"></div>
-          <div class="stage-select-wrap">
-            <span class="cust-lbl">STAGE</span>
-            <div class="stage-select-bar" id="stage-select-bar"></div>
+    <!-- ARCADE CHARACTER SELECT & LOCKER OVERLAY -->
+    <div id="locker-overlay" class="overlay modal-overlay cs-stage-overlay hidden">
+      <div class="cs-stage-shell">
+        <div class="cs-header-wrap">
+          <div class="cs-title-banner">CHARACTER SELECT</div>
+          <div class="locker-tabs cs-mode-tabs">
+            <button id="tab-roster" class="locker-tab active">CHARACTERS</button>
+            <button id="tab-equipment" class="locker-tab">EQUIPMENT</button>
+            <button id="tab-aura" class="locker-tab">AURA</button>
           </div>
         </div>
 
+        <!-- PANEL 1: 3-COLUMN ARCADE CHARACTER SELECT STAGE -->
+        <div id="panel-roster" class="cs-panel-roster">
+          <div class="cs-arcade-mount" id="roster-grid"></div>
+        </div>
+
         <!-- PANEL 2: PADDLE EQUIPMENT (TYPE PLAYSTYLE + COSMETIC SKIN) -->
-        <div id="panel-equipment" class="equipment-panel hidden">
+        <div id="panel-equipment" class="equipment-panel cs-subpanel hidden">
           <div class="equip-section">
             <span class="cust-lbl">PADDLE TYPE (PLAYSTYLE)</span>
             <div class="equip-type-grid" id="equip-type-grid"></div>
@@ -323,13 +315,27 @@
           </div>
         </div>
 
-        <!-- PANEL 3: ACTION-ONLY FULL-BODY COSMETIC AURAS (PHASE 4.5) -->
-        <div id="panel-aura" class="aura-panel hidden">
+        <!-- PANEL 3: ACTION-ONLY FULL-BODY COSMETIC AURAS -->
+        <div id="panel-aura" class="aura-panel cs-subpanel hidden">
           <div class="aura-note">Action-only cosmetic aura (hidden during idle/walk; previewed live here)</div>
           <div class="aura-grid" id="aura-grid"></div>
         </div>
 
-        <button id="btn-locker-close" class="btn-primary">SAVE & CONFIRM</button>
+        <!-- FOOTER BAR: PLAYER NAME + CONFIRM SELECTION -->
+        <div class="cs-footer-bar">
+          <div class="name-input-row cs-name-compact">
+            <label for="player-name-input">NAME</label>
+            <input id="player-name-input" type="text" maxlength="16" placeholder="e.g. Visor Guy" autocomplete="off" />
+          </div>
+          <div class="cs-confirm-wrap">
+            <button id="btn-locker-close" class="cs-confirm-btn">CONFIRM SELECTION</button>
+            <div class="cs-confirm-sub">SELECT YOUR PICKLER</div>
+          </div>
+          <div class="stage-select-wrap cs-stage-compact">
+            <span class="cust-lbl">TIME</span>
+            <div class="stage-select-bar" id="stage-select-bar"></div>
+          </div>
+        </div>
       </div>
     </div>
 

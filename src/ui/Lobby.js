@@ -97,6 +97,7 @@ export class Lobby {
     this.charSelect = new CharacterSelect({
       container: this.rosterGrid,
       game: this.game,
+      profile: this.profile,
       sound: this.sound,
       onSelect: (slot) => {
         if (slot === 'p1') {
@@ -247,6 +248,7 @@ export class Lobby {
     this.game.equipment = { ...this.draftEquipment };
     this.game.setupRoster(true);
     this.renderEquipment();
+    this.renderRoster();
   }
 
   renderEquipment() {
