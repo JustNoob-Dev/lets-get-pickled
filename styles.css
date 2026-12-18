@@ -3723,6 +3723,7 @@ kbd { display: inline-block; padding: 1px 6px; font-family: 'Fredoka', sans-seri
 }
 
 .name-random-btn {
+  width: auto !important;
   flex-shrink: 0;
   padding: 10px 14px;
   font-size: 12px;
