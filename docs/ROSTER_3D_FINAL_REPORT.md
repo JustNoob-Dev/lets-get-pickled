@@ -23,19 +23,19 @@
 | **1** | Red Demon (`red_demon`) | `21` | `3,872` | PASS | Crimson skin + spots, bright red headband, bold burgundy horns, black eyes + crimson irises, upward tusks, goatee, charcoal/red polo, slate paddle | **MATCH** (`heroes/red_demon.png`) |
 | **1** | Vampire (`vampire`) | `21` | `5,808` | PASS | Pale skin, widow's peak + full back hair, pointed ears, orange irises, downward fangs, black/red polo, matte-black/red-rim paddle | **MATCH** (`heroes/vampire.png`) |
 | **1** | Tribal Mask (`maskara`) | `21` | `4,516` | PASS | Tan human skin + rear brown hair, wraparound blue mask, carved eyes + amber glints, fangs, tall 3-feather crest, ivory horns, gold chin tuft, striped polo, gold paddle | **MATCH** (`heroes/tribal_mask.png`) |
-| **2** | Mummy (`mummy`) | `21` | `4,168` | PASS | Bandage wraps + visor wrap band + rear tail, green face slit + yellow angry eyes, yellow-striped polo, gold paddle | **PENDING SCREENSHOT*** |
-| **2** | Old Master (`lolo`) | `21` | `6,576` | PASS | White hair + white headband, round black glasses above mustache, big white beard + mustache, red polo, white shorts, silver paddle | **PENDING SCREENSHOT*** |
-| **2** | Bald Warrior (`bald_warrior`) | `21` | `3,784` | PASS | Warm brown skin, 3 red claw scars + cheek war-paint, brown goatee, silver hoop earring, sleeveless red tank, charcoal/red-rim paddle | **PENDING SCREENSHOT*** |
-| **2** | Skeleton (`kalansay`) | `21` | `3,760` | PASS | Skull face + cracks + jaw teeth (existing sheet ref), purple headband + bone horns, white polo + shorts, purple wristbands, slate paddle | **PENDING SCREENSHOT*** |
-| **3** | Bandana Fighter (`jobert`) | `21` | `5,360` | PASS | Spiky black hair, red bandana with knot & twin tails in back, charcoal/red polo, charcoal/red-rim paddle | **PENDING SCREENSHOT*** |
-| **3** | Red Headband (`teng`) | `21` | `6,284` | PASS | Brown bob hair + red headband, rosy blush, red polo + pleated red skirt, charcoal/red-rim paddle | **PENDING SCREENSHOT*** |
-| **3** | Headband Girl (`jazel`) | `21` | `6,156` | PASS | Dark-brown bob hair + white/blue headband, sleeveless blue tank + white pleated skirt, steel-blue paddle | **PENDING SCREENSHOT*** |
-| **3** | Visor Guy (`joshua`) | `21` | `5,140` | PASS | Short brown hair + white visor, white polo with blue trim, white shorts, slate-gray paddle | **PENDING SCREENSHOT*** |
-| **3** | Ponytail Pro (`ponytail_pro`) | `21` | `5,244` | PASS | Tall top black ponytail + gray band, silver hoop earring, sleeveless gray tank + shorts, gray paddle | **PENDING SCREENSHOT*** |
-| **3** | Gold Headband (`gold_headband`) | `21` | `5,216` | PASS | Spiky brown hair + gold headband, gray/gold polo, dark shorts, charcoal/gold-rim paddle | **PENDING SCREENSHOT*** |
-| **3** | Slick Striker (`slick_dark`) | `21` | `4,756` | PASS | Side-part black hair + forehead X scar, black/red polo, red wristbands, slate/silver-rim paddle | **PENDING SCREENSHOT*** |
+| **2** | Mummy (`mummy`) | `21` | `4,168` | PASS | Bandage wraps + visor wrap band + rear tail, green face slit + yellow angry eyes, yellow-striped polo, gold paddle | **MATCH** (`heroes/mummy.png`; capture slightly clipped on right edge) |
+| **2** | Old Master (`lolo`) | `21` | `6,576` | PASS | White hair + white headband, round black glasses, big white beard + mustache, red polo, white shorts, silver paddle | **CLOSE** (`heroes/lolo.png`; glasses slightly overlap brows, capture clipped on right) |
+| **2** | Bald Warrior (`bald_warrior`) | `21` | `3,784` | PASS | Warm brown skin, 3 red claw scars + cheek war-paint, brown goatee, silver hoop earring, sleeveless red tank, charcoal/red-rim paddle | **MATCH** (`heroes/bald_warrior.png`) |
+| **2** | Skeleton (`kalansay`) | `21` | `3,760` | PASS | Skull face + cracks + jaw teeth (existing sheet ref), purple headband + bone horns, white polo + shorts, purple wristbands, slate paddle | **MATCH** (`heroes/kalansay.png`) |
+| **3** | Bandana Fighter (`jobert`) | `21` | `5,360` | PASS | Spiky black hair, red bandana with knot & twin tails in back, charcoal/red polo, charcoal/red-rim paddle | **CLOSE** (`heroes/jobert.png`; hair cap slightly low over upper brows) |
+| **3** | Red Headband (`teng`) | `21` | `6,284` | PASS | Brown bob hair + red headband, rosy blush, red polo + pleated red skirt, charcoal/red-rim paddle | **CLOSE** (`heroes/teng.png`; hair slightly low over brows, tiny belt seam notch) |
+| **3** | Headband Girl (`jazel`) | `21` | `6,156` | PASS | Dark-brown bob hair + white/blue headband, sleeveless blue tank + white pleated skirt, steel-blue paddle | **CLOSE** (`heroes/jazel.png`; hair slightly pokes through headband in back) |
+| **3** | Visor Guy (`joshua`) | `21` | `5,140` | PASS | Short brown hair + white visor, white polo with blue trim, white shorts, slate-gray paddle | **CLOSE** (`heroes/joshua.png`; hair slightly pokes through visor band in back) |
+| **3** | Ponytail Pro (`ponytail_pro`) | `21` | `5,244` | PASS | Tall top black ponytail + gray band, silver hoop earring, sleeveless gray tank + shorts, gray paddle | **CLOSE** (`heroes/ponytail_pro.png`; hair cap slightly low over brows) |
+| **3** | Gold Headband (`gold_headband`) | `21` | `5,216` | PASS | Spiky brown hair + gold headband, gray/gold polo, dark shorts, charcoal/gold-rim paddle | **CLOSE** (`heroes/gold_headband.png`; hair cap slightly low over brows) |
+| **3** | Slick Striker (`slick_dark`) | `21` | `4,756` | PASS | Side-part black hair + forehead X scar, black/red polo, red wristbands, slate/silver-rim paddle | **CLOSE** (`heroes/slick_dark.png`; low bangs cover forehead X scar) |
 
-*\*Honest Status Note: All 11 Batch 2 & Batch 3 heroes rendered cleanly in `?debug=heroes` (`15/15` cards, `0` console errors, `0` 404s, exact `21 draws` and `3,760–6,576 tris` verified), but `page.screenshot()` timed out (`CAPTURE_FAILED: capturePage timed out`) because the host browser pane/display went asleep/occluded during the capture run. Per strict QA rules, none of those 11 are self-graded "MATCH" until their 11 PNGs are exported and visually inspected once the display is awake.*
+*All **15 / 15** visible hero comparison sheets are now saved in `docs/ui_redo_screenshots/heroes/` (`0` console errors, `0` 404s, `63–65 FPS` in `?debug=heroes`). Honest audit: **7 MATCH** (`werewolf`, `red_demon`, `vampire`, `tribal_mask`, `mummy`, `bald_warrior`, `kalansay`) and **8 CLOSE** (minor hair-cap/glasses/z-fighting polish notes listed above).*
 
 ---
 
@@ -83,6 +83,6 @@ Implemented in `src/world/EnvironmentBuilder.js` (+ `receiveShadow` support in `
 
 ---
 
-## 4. Remaining Unverified Items (Stopping Here)
-1. **11 Batch 2 & Batch 3 Hero Screenshots:** Kept as `PENDING SCREENSHOT` (NOT graded `"match"`) until exported and reviewed by you.
-2. **Real physical phone testing:** Touch ergonomics and actual mobile GPU `avg ms / p95 ms` headroom remain unverified on hardware.
+## 4. Remaining Optional Items (Stopping Here)
+1. **Optional quick polish for the 8 `CLOSE` heroes:** Raise the front hair cap slightly (`+0.05` Y / `-0.08` rx) so brows and Slick Striker's forehead X scar read cleanly; bump headband/visor radius slightly (`+0.015`) so rear hair doesn't poke through; nudge Old Master's glasses down slightly.
+2. **Real physical phone testing:** Touch ergonomics and actual mobile GPU `avg ms / p95 ms` headroom (plus Chrome DevTools 4× CPU throttle comparison) remain unverified on hardware.
