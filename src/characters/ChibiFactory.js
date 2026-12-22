@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { celMat, getCelGradientMap, addInkOutline, buildMergedStaticGroup } from './ToonStyle.js';
 import { createPickleballPaddle } from './PaddleMesh.js';
+import { createFaceRig } from './FaceRig.js';
 import { resolvePaddleColors } from '../equipment/PaddleCatalog.js';
 import { CharacterAnimator } from './CharacterAnimator.js';
 import { CHARACTER_BASES, OUTFITS, ACCESSORIES } from './CustomizationCatalog.js';
@@ -551,10 +552,11 @@ export function createChibiCharacter(profile, teamRole = 'player', paddleSkin = 
   headGroup.position.set(0, 1.11, 0);
   rig.add(headGroup);
 
+  const faceRig = createFaceRig(look, 'angry');
   const headSphere = new THREE.Mesh(
     new THREE.SphereGeometry(0.405, 18, 14),
     new THREE.MeshToonMaterial({
-      map: createChibiFaceTexture(look),
+      map: faceRig.texture,
       gradientMap: getCelGradientMap(),
     })
   );
@@ -923,6 +925,8 @@ export function createChibiCharacter(profile, teamRole = 'player', paddleSkin = 
     rig,
     footRing,
     animator,
+    faceRig,
+    setExpression: (expr) => faceRig.setExpression(expr),
     triggerSwing: (type) => animator.triggerSwing(type),
     triggerReaction: (type) => animator.triggerReaction(type),
     resetAnimation: () => animator.reset(),
