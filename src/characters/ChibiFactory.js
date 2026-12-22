@@ -577,45 +577,135 @@ export function createChibiCharacter(profile, teamRole = 'player', paddleSkin = 
   }
 
   if (look.hairStyle !== 'none') {
-    // Upper crown (lifted slightly back so brows & Slick Striker's X scar read cleanly) + full rear coverage
-    headParts.push(
-      {
-        geo: new THREE.SphereGeometry(0.422, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.54),
-        y: 0.075,
-        rx: -0.34,
-        sx: 1.04,
-        sy: 0.96,
-        sz: 0.98,
-        color: look.hair,
-      },
-      {
-        geo: new THREE.SphereGeometry(0.424, 14, 9, 0, Math.PI * 2, 0, Math.PI * 0.54),
-        y: -0.02,
+    const isOldMaster = look.accessory === 'master_beard';
+    // Subtle lighter highlight shade so dark hair silhouettes read cleanly on dark backgrounds
+    const hairHighlightCol = isOldMaster
+      ? 0xffffff
+      : look.hair === 0x272d38 || look.hair === 0x2a313c || look.hair === 0x18181b
+      ? 0x4b5563
+      : 0x6b4c35;
+
+    if (!isOldMaster) {
+      // Upper crown (lifted slightly back so brows & Slick Striker's X scar read cleanly) + full rear coverage
+      headParts.push(
+        {
+          geo: new THREE.SphereGeometry(0.422, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.54),
+          y: 0.075,
+          rx: -0.34,
+          sx: 1.04,
+          sy: 0.96,
+          sz: 0.98,
+          color: look.hair,
+        },
+        {
+          geo: new THREE.SphereGeometry(0.424, 14, 9, 0, Math.PI * 2, 0, Math.PI * 0.54),
+          y: -0.02,
+          z: -0.04,
+          rx: -1.16,
+          sx: 1.04,
+          sy: 0.96,
+          sz: 0.98,
+          color: look.hair,
+        },
+        // Subtle crown/back rim highlight band (prevents flat black disc silhouette)
+        {
+          geo: new THREE.TorusGeometry(0.32, 0.026, 5, 14, Math.PI * 0.95),
+          y: 0.27,
+          z: -0.10,
+          rx: -0.85,
+          rz: 0.08,
+          color: hairHighlightCol,
+          outline: false,
+        }
+      );
+    } else {
+      // Old Master: swept-back white hair crests & layered side wisps (NOT a bucket hat!)
+      headParts.push({
+        geo: new THREE.SphereGeometry(0.42, 14, 9, 0, Math.PI * 2, 0, Math.PI * 0.52),
+        y: -0.01,
         z: -0.04,
-        rx: -1.16,
+        rx: -1.12,
         sx: 1.04,
-        sy: 0.96,
+        sy: 0.94,
         sz: 0.98,
-        color: look.hair,
-      }
-    );
+        color: 0xe2e8f0,
+      });
+      [-0.22, -0.08, 0.08, 0.22].forEach((wx, idx) => {
+        headParts.push({
+          geo: new THREE.CapsuleGeometry(0.085, 0.28, 4, 6),
+          x: wx,
+          y: idx === 1 || idx === 2 ? 0.34 : 0.29,
+          z: -0.06,
+          rx: 1.18,
+          rz: wx * -0.45,
+          color: 0xf8fafc,
+        });
+      });
+      [-0.38, 0.38].forEach((sx) => {
+        headParts.push({
+          geo: new THREE.CapsuleGeometry(0.055, 0.16, 4, 6),
+          x: sx,
+          y: 0.06,
+          z: 0.06,
+          rx: 0.3,
+          color: 0xf1f5f9,
+        });
+      });
+    }
   }
 
   // Hairstyles
-  if (look.hairStyle === 'spiky') {
-    for (let i = 0; i < 5; i++) {
+  if (look.hairStyle === 'spiky' || look.hairStyle === 'spiky_fringe') {
+    const count = look.hairStyle === 'spiky_fringe' ? 7 : 5;
+    for (let i = 0; i < count; i++) {
+      const off = i - Math.floor(count / 2);
       headParts.push({
-        geo: new THREE.ConeGeometry(0.1, 0.24, 5),
-        x: (i - 2) * 0.11,
-        y: 0.40,
-        z: 0.10 - Math.abs(i - 2) * 0.04,
-        rx: 0.28,
-        rz: -(i - 2) * 0.25,
+        geo: new THREE.ConeGeometry(look.hairStyle === 'spiky_fringe' ? 0.095 : 0.1, look.hairStyle === 'spiky_fringe' ? 0.29 : 0.24, 5),
+        x: off * (look.hairStyle === 'spiky_fringe' ? 0.095 : 0.11),
+        y: 0.40 - Math.abs(off) * 0.02,
+        z: 0.11 - Math.abs(off) * 0.03,
+        rx: 0.34,
+        rz: -off * 0.24,
         color: look.hair,
       });
     }
+    if (look.hairStyle === 'spiky_fringe') {
+      // Jagged side-swept front fringe spikes above the gold headband
+      [-0.22, -0.04, 0.16].forEach((fx, idx) => {
+        headParts.push({
+          geo: new THREE.ConeGeometry(0.075, 0.18, 4),
+          x: fx,
+          y: 0.31,
+          z: 0.26,
+          rx: 0.92,
+          rz: (idx - 1) * -0.25,
+          color: 0x6b4c35,
+        });
+      });
+    }
   } else if (look.hairStyle === 'side_part') {
-    headParts.push({ geo: new THREE.BoxGeometry(0.46, 0.12, 0.22), x: 0.08, y: 0.30, z: 0.19, rz: -0.22, color: look.hair });
+    // Slick Striker: layered side-swept hair with tapered fringe & highlight streak (leaves forehead X scar clear!)
+    [-0.08, 0.06, 0.20].forEach((lx, idx) => {
+      headParts.push({
+        geo: new THREE.CapsuleGeometry(0.075, 0.30 - idx * 0.04, 4, 6),
+        x: lx,
+        y: 0.32 - idx * 0.025,
+        z: 0.12 - idx * 0.02,
+        rx: 1.08,
+        rz: -0.45,
+        color: idx === 1 ? 0x4b5563 : look.hair,
+      });
+    });
+    // Back layered hair highlight crest so rear view isn't a solid black disc
+    headParts.push({
+      geo: new THREE.CapsuleGeometry(0.065, 0.36, 4, 6),
+      x: 0.02,
+      y: 0.14,
+      z: -0.37,
+      rz: 1.57,
+      color: 0x475569,
+      outline: false,
+    });
   } else if (look.hairStyle === 'ponytail') {
     // Tall sporty top-back ponytail + gray band (matches ponytail_pro.webp!)
     headParts.push(
@@ -671,19 +761,25 @@ export function createChibiCharacter(profile, teamRole = 'player', paddleSkin = 
   }
 
   // Preset Roster Accessories
-  if (look.accessory === 'headband' || look.accessory === 'bandana') {
+  if (look.accessory === 'striped_headband') {
+    // Headband Girl (jazel): restored crisp white & blue striped headband!
+    headParts.push(
+      { geo: new THREE.TorusGeometry(0.434, 0.024, 6, 18), y: 0.168, rx: Math.PI / 2 - 0.12, sx: 1.035, sy: 1.0, sz: 1.0, color: 0xf8fafc, outline: false },
+      { geo: new THREE.TorusGeometry(0.435, 0.028, 6, 18), y: 0.14, rx: Math.PI / 2 - 0.12, sx: 1.035, sy: 1.0, sz: 1.0, color: 0x2563eb },
+      { geo: new THREE.TorusGeometry(0.434, 0.024, 6, 18), y: 0.112, rx: Math.PI / 2 - 0.12, sx: 1.035, sy: 1.0, sz: 1.0, color: 0xf8fafc, outline: false }
+    );
+  } else if (look.accessory === 'headband' || look.accessory === 'bandana') {
     headParts.push({ geo: new THREE.TorusGeometry(0.432, 0.05, 6, 18), y: 0.14, rx: Math.PI / 2 - 0.12, sx: 1.035, sy: 1.0, sz: 1.0, color: accColor });
     if (look.accessory === 'bandana') {
-      // Prominent red bandana knot & twin tails tied in the back (clearly visible in Side & Back views!)
-      headParts.push({ geo: new THREE.SphereGeometry(0.082, 6, 5), x: -0.12, y: 0.09, z: -0.44, color: accColor });
-      [-0.08, 0.06].forEach((ox, idx) => {
+      // Side-tied red bandana knot & twin tails clearly visible from FRONT, SIDE, and BACK views!
+      headParts.push({ geo: new THREE.SphereGeometry(0.085, 6, 5), x: -0.45, y: 0.11, z: -0.06, color: accColor });
+      [-0.06, 0.05].forEach((oz, idx) => {
         headParts.push({
-          geo: new THREE.BoxGeometry(0.11, 0.30, 0.045),
-          x: -0.16 + ox,
-          y: -0.01 - idx * 0.05,
-          z: -0.47,
-          rx: 0.35,
-          rz: 0.38 + idx * 0.26,
+          geo: new THREE.BoxGeometry(0.085, 0.30, 0.05),
+          x: -0.50 - idx * 0.04,
+          y: -0.03 - idx * 0.05,
+          z: -0.08 + oz,
+          rz: -0.45 - idx * 0.25,
           color: accColor,
         });
       });
@@ -718,9 +814,11 @@ export function createChibiCharacter(profile, teamRole = 'player', paddleSkin = 
       { geo: new THREE.BoxGeometry(0.09, 0.28, 0.035), x: -0.24, y: -0.04, z: -0.36, rz: 0.28, color: 0xe7dec8 }
     );
   } else if (look.accessory === 'visor') {
+    // Real athletic visor: white band + prominent forward-projecting curved brim + dark underside rim
     headParts.push(
-      { geo: new THREE.TorusGeometry(0.432, 0.044, 6, 18), y: 0.15, rx: Math.PI / 2 - 0.1, sx: 1.035, sy: 1.0, sz: 1.0, color: accColor },
-      { geo: new THREE.BoxGeometry(0.48, 0.04, 0.3), y: 0.155, z: 0.385, rx: 0.12, color: accColor }
+      { geo: new THREE.TorusGeometry(0.434, 0.046, 6, 18), y: 0.145, rx: Math.PI / 2 - 0.08, sx: 1.035, sy: 1.0, sz: 1.0, color: accColor },
+      { geo: new THREE.BoxGeometry(0.56, 0.042, 0.38), y: 0.145, z: 0.45, rx: 0.16, color: accColor },
+      { geo: new THREE.BoxGeometry(0.58, 0.018, 0.40), y: 0.122, z: 0.455, rx: 0.16, color: 0x334155, outline: false }
     );
   } else if (look.accessory === 'master_beard') {
     // Old Master: swept white hair/headband + cleanly placed round black glasses + big fluffy white mustache & beard
@@ -856,6 +954,7 @@ export function createChibiCharacter(profile, teamRole = 'player', paddleSkin = 
     !look.modularAccessories &&
     (look.accessory === 'bandana' ||
       look.accessory === 'headband' ||
+      look.accessory === 'striped_headband' ||
       look.accessory === 'visor' ||
       look.accessory === 'earring' ||
       look.accessory === 'wristbands_only' ||
