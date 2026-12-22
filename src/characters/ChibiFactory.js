@@ -606,18 +606,22 @@ export function createChibiCharacter(profile, teamRole = 'player', paddleSkin = 
           sy: 0.96,
           sz: 0.98,
           color: look.hair,
-        },
-        // Subtle crown/back rim highlight band (prevents flat black disc silhouette)
-        {
-          geo: new THREE.TorusGeometry(0.32, 0.026, 5, 14, Math.PI * 0.95),
-          y: 0.27,
-          z: -0.10,
-          rx: -0.85,
-          rz: 0.08,
-          color: hairHighlightCol,
-          outline: false,
         }
       );
+      // Subtle flush back-upper hair sheen patch so dark hair reads cleanly without floating arcs
+      if (look.hair === 0x272d38 || look.hair === 0x2a313c || look.hair === 0x18181b) {
+        headParts.push({
+          geo: new THREE.SphereGeometry(0.39, 10, 6, Math.PI * 0.2, Math.PI * 0.6, Math.PI * 0.12, Math.PI * 0.22),
+          y: 0.09,
+          z: -0.06,
+          rx: -0.42,
+          sx: 1.04,
+          sy: 0.96,
+          sz: 1.0,
+          color: hairHighlightCol,
+          outline: false,
+        });
+      }
     } else {
       // Old Master: swept-back white hair crests & layered side wisps (NOT a bucket hat!)
       headParts.push({
@@ -632,7 +636,7 @@ export function createChibiCharacter(profile, teamRole = 'player', paddleSkin = 
       });
       [-0.22, -0.08, 0.08, 0.22].forEach((wx, idx) => {
         headParts.push({
-          geo: new THREE.CapsuleGeometry(0.085, 0.28, 4, 6),
+          geo: new THREE.CapsuleGeometry(0.085, 0.28, 2, 5),
           x: wx,
           y: idx === 1 || idx === 2 ? 0.34 : 0.29,
           z: -0.06,
@@ -643,7 +647,7 @@ export function createChibiCharacter(profile, teamRole = 'player', paddleSkin = 
       });
       [-0.38, 0.38].forEach((sx) => {
         headParts.push({
-          geo: new THREE.CapsuleGeometry(0.055, 0.16, 4, 6),
+          geo: new THREE.CapsuleGeometry(0.055, 0.16, 2, 5),
           x: sx,
           y: 0.06,
           z: 0.06,
