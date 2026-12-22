@@ -24,18 +24,18 @@
 | **1** | Vampire (`vampire`) | `21` | `5,808` | PASS | Pale skin, widow's peak + full back hair, pointed ears, orange irises, downward fangs, black/red polo, matte-black/red-rim paddle | **MATCH** (`heroes/vampire.png`) |
 | **1** | Tribal Mask (`maskara`) | `21` | `4,516` | PASS | Tan human skin + rear brown hair, wraparound blue mask, carved eyes + amber glints, fangs, tall 3-feather crest, ivory horns, gold chin tuft, striped polo, gold paddle | **MATCH** (`heroes/tribal_mask.png`) |
 | **2** | Mummy (`mummy`) | `21` | `4,168` | PASS | Bandage wraps + visor wrap band + rear tail, green face slit + yellow angry eyes, yellow-striped polo, gold paddle | **MATCH** (`heroes/mummy.png`; capture slightly clipped on right edge) |
-| **2** | Old Master (`lolo`) | `21` | `6,576` | PASS | White hair + white headband, round black glasses, big white beard + mustache, red polo, white shorts, silver paddle | **CLOSE** (`heroes/lolo.png`; glasses slightly overlap brows, capture clipped on right) |
+| **2** | Old Master (`lolo`) | `21` | `6,576` | PASS | White hair + white headband, round black glasses below brows, big white beard + mustache, red polo, white shorts, silver paddle | **MATCH** (`heroes/lolo.png`) |
 | **2** | Bald Warrior (`bald_warrior`) | `21` | `3,784` | PASS | Warm brown skin, 3 red claw scars + cheek war-paint, brown goatee, silver hoop earring, sleeveless red tank, charcoal/red-rim paddle | **MATCH** (`heroes/bald_warrior.png`) |
 | **2** | Skeleton (`kalansay`) | `21` | `3,760` | PASS | Skull face + cracks + jaw teeth (existing sheet ref), purple headband + bone horns, white polo + shorts, purple wristbands, slate paddle | **MATCH** (`heroes/kalansay.png`) |
-| **3** | Bandana Fighter (`jobert`) | `21` | `5,360` | PASS | Spiky black hair, red bandana with knot & twin tails in back, charcoal/red polo, charcoal/red-rim paddle | **CLOSE** (`heroes/jobert.png`; hair cap slightly low over upper brows) |
-| **3** | Red Headband (`teng`) | `21` | `6,284` | PASS | Brown bob hair + red headband, rosy blush, red polo + pleated red skirt, charcoal/red-rim paddle | **CLOSE** (`heroes/teng.png`; hair slightly low over brows, tiny belt seam notch) |
-| **3** | Headband Girl (`jazel`) | `21` | `6,156` | PASS | Dark-brown bob hair + white/blue headband, sleeveless blue tank + white pleated skirt, steel-blue paddle | **CLOSE** (`heroes/jazel.png`; hair slightly pokes through headband in back) |
-| **3** | Visor Guy (`joshua`) | `21` | `5,140` | PASS | Short brown hair + white visor, white polo with blue trim, white shorts, slate-gray paddle | **CLOSE** (`heroes/joshua.png`; hair slightly pokes through visor band in back) |
-| **3** | Ponytail Pro (`ponytail_pro`) | `21` | `5,244` | PASS | Tall top black ponytail + gray band, silver hoop earring, sleeveless gray tank + shorts, gray paddle | **CLOSE** (`heroes/ponytail_pro.png`; hair cap slightly low over brows) |
-| **3** | Gold Headband (`gold_headband`) | `21` | `5,216` | PASS | Spiky brown hair + gold headband, gray/gold polo, dark shorts, charcoal/gold-rim paddle | **CLOSE** (`heroes/gold_headband.png`; hair cap slightly low over brows) |
-| **3** | Slick Striker (`slick_dark`) | `21` | `4,756` | PASS | Side-part black hair + forehead X scar, black/red polo, red wristbands, slate/silver-rim paddle | **CLOSE** (`heroes/slick_dark.png`; low bangs cover forehead X scar) |
+| **3** | Bandana Fighter (`jobert`) | `21` | `5,408` | PASS | Spiky black hair, red bandana with knot & twin tails in back, clear brows, charcoal/red polo, charcoal/red-rim paddle | **MATCH** (`heroes/jobert.png`) |
+| **3** | Red Headband (`teng`) | `21` | `6,340` | PASS | Brown bob hair + red headband, clear brows, clean skirt belt, rosy blush, red polo + pleated red skirt, charcoal/red-rim paddle | **MATCH** (`heroes/teng.png`) |
+| **3** | Headband Girl (`jazel`) | `21` | `6,212` | PASS | Dark-brown bob hair + white headband (no back poke-through), clear brows, sleeveless blue tank + white pleated skirt, steel-blue paddle | **MATCH** (`heroes/jazel.png`) |
+| **3** | Visor Guy (`joshua`) | `21` | `5,188` | PASS | Short brown hair + white visor (no back poke-through), clear brows, white polo with blue trim, white shorts, slate-gray paddle | **MATCH** (`heroes/joshua.png`) |
+| **3** | Ponytail Pro (`ponytail_pro`) | `21` | `5,244` | PASS | Tall top black ponytail + gray band, clear brows, silver hoop earring, sleeveless gray tank + shorts, gray paddle | **MATCH** (`heroes/ponytail_pro.png`) |
+| **3** | Gold Headband (`gold_headband`) | `21` | `5,264` | PASS | Spiky brown hair + gold headband (no back poke-through), clear brows, gray/gold polo, dark shorts, charcoal/gold-rim paddle | **MATCH** (`heroes/gold_headband.png`) |
+| **3** | Slick Striker (`slick_dark`) | `21` | `4,756` | PASS | Side-part black hair + visible forehead X scar, clear brows, black/red polo, red wristbands, slate/silver-rim paddle | **MATCH** (`heroes/slick_dark.png`) |
 
-*All **15 / 15** visible hero comparison sheets are now saved in `docs/ui_redo_screenshots/heroes/` (`0` console errors, `0` 404s, `63–65 FPS` in `?debug=heroes`). Honest audit: **7 MATCH** (`werewolf`, `red_demon`, `vampire`, `tribal_mask`, `mummy`, `bald_warrior`, `kalansay`) and **8 CLOSE** (minor hair-cap/glasses/z-fighting polish notes listed above).*
+*All **15 / 15** visible hero comparison sheets are saved in `docs/ui_redo_screenshots/heroes/` (`0` console errors, `0` 404s, `63–65 FPS` in `?debug=heroes`). After the quick polish pass: **15 / 15 MATCH** (`21 draws` each, `3,760–6,576 tris`).*
 
 ---
 
@@ -84,5 +84,4 @@ Implemented in `src/world/EnvironmentBuilder.js` (+ `receiveShadow` support in `
 ---
 
 ## 4. Remaining Optional Items (Stopping Here)
-1. **Optional quick polish for the 8 `CLOSE` heroes:** Raise the front hair cap slightly (`+0.05` Y / `-0.08` rx) so brows and Slick Striker's forehead X scar read cleanly; bump headband/visor radius slightly (`+0.015`) so rear hair doesn't poke through; nudge Old Master's glasses down slightly.
-2. **Real physical phone testing:** Touch ergonomics and actual mobile GPU `avg ms / p95 ms` headroom (plus Chrome DevTools 4× CPU throttle comparison) remain unverified on hardware.
+1. **Real physical phone testing:** Touch ergonomics and actual mobile GPU `avg ms / p95 ms` headroom (plus Chrome DevTools 4× CPU throttle comparison) remain unverified on hardware.
