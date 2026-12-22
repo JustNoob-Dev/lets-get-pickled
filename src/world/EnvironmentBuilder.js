@@ -279,18 +279,18 @@ export function buildEnvironment(scene) {
   pillarZs.forEach((pz) => {
     [-7.8, 7.8].forEach((px) => {
       const bucket = px < 0 ? leftParts : rightParts;
-      pushPart(bucket, new THREE.BoxGeometry(0.55, 1.5, 0.55), 0x1d4ed8, px, 0.75, pz);
-      pushPart(bucket, new THREE.BoxGeometry(0.56, 0.28, 0.56), 0xdc2626, px, 1.62, pz);
-      pushPart(bucket, new THREE.BoxGeometry(0.46, 6.0, 0.46), 0xfef08a, px, 4.75, pz);
+      pushPart(bucket, new THREE.BoxGeometry(0.55, 1.5, 0.55), 0x2d6296, px, 0.75, pz);
+      pushPart(bucket, new THREE.BoxGeometry(0.56, 0.28, 0.56), 0x1e4a75, px, 1.62, pz);
+      pushPart(bucket, new THREE.BoxGeometry(0.46, 6.0, 0.46), 0xdcb957, px, 4.75, pz);
     });
 
-    pushPart(overheadParts, new THREE.BoxGeometry(16.2, 0.26, 0.22), 0x1e3a8a, 0, 7.65, pz);
-    pushPart(overheadParts, new THREE.BoxGeometry(8.4, 0.2, 0.2), 0x1e3a8a, -4.0, 8.45, pz, 0, 0, 0.2);
-    pushPart(overheadParts, new THREE.BoxGeometry(8.4, 0.2, 0.2), 0x1e3a8a, 4.0, 8.45, pz, 0, 0, -0.2);
+    pushPart(overheadParts, new THREE.BoxGeometry(16.2, 0.26, 0.22), 0x45636e, 0, 7.65, pz);
+    pushPart(overheadParts, new THREE.BoxGeometry(8.4, 0.2, 0.2), 0x45636e, -4.0, 8.45, pz, 0, 0, 0.2);
+    pushPart(overheadParts, new THREE.BoxGeometry(8.4, 0.2, 0.2), 0x45636e, 4.0, 8.45, pz, 0, 0, -0.2);
   });
 
-  pushPart(leftParts, new THREE.BoxGeometry(0.28, 0.28, 22), 0x1e3a8a, -7.8, 7.65, 0);
-  pushPart(rightParts, new THREE.BoxGeometry(0.28, 0.28, 22), 0x1e3a8a, 7.8, 7.65, 0);
+  pushPart(leftParts, new THREE.BoxGeometry(0.28, 0.28, 22), 0x45636e, -7.8, 7.65, 0);
+  pushPart(rightParts, new THREE.BoxGeometry(0.28, 0.28, 22), 0x45636e, 7.8, 7.65, 0);
 
   // Transparent roof panels (2 meshes in toggleable roofGroup)
   const roofGroup = new THREE.Group();
@@ -322,8 +322,8 @@ export function buildEnvironment(scene) {
     });
   });
 
-  // Fiesta Banderitas — 57 flags instanced into 1 SINGLE draw call!
-  const fiestaColors = [0x1d4ed8, 0xe63946, 0xffd23f];
+  // Fiesta Banderitas — 57 flags instanced into 1 SINGLE draw call (blue, red, yellow, white)!
+  const fiestaColors = [0x2563eb, 0xe0483e, 0xf2c94c, 0xf5f0e6];
   const flagGeo = new THREE.ConeGeometry(0.18, 0.36, 3);
   const flagMat = toonMat(0xffffff);
   const flagMeta = [];
@@ -376,6 +376,19 @@ export function buildEnvironment(scene) {
   waterJug.position.set(6.55, 0.99, 2.6 - 0.22);
   waterJug.castShadow = true;
   scene.add(waterJug);
+
+  // Wooden Bench + Bulletin Corkboard on right sideline (matching reference images, zero extra draw calls!)
+  pushPart(rightParts, new THREE.BoxGeometry(0.55, 0.08, 3.2), 0xb87d43, 6.55, 0.48, 0.5);
+  pushPart(rightParts, new THREE.BoxGeometry(0.08, 0.48, 0.08), 0x7c5028, 6.38, 0.24, -0.85);
+  pushPart(rightParts, new THREE.BoxGeometry(0.08, 0.48, 0.08), 0x7c5028, 6.72, 0.24, -0.85);
+  pushPart(rightParts, new THREE.BoxGeometry(0.08, 0.48, 0.08), 0x7c5028, 6.38, 0.24, 1.85);
+  pushPart(rightParts, new THREE.BoxGeometry(0.08, 0.48, 0.08), 0x7c5028, 6.72, 0.24, 1.85);
+  // Corkboard frame + pinned paper flyers on right fence
+  pushPart(rightParts, new THREE.BoxGeometry(0.08, 1.25, 2.0), 0x7b5233, 8.48, 2.05, -2.5);
+  pushPart(rightParts, new THREE.BoxGeometry(0.09, 1.05, 1.8), 0xc99c62, 8.46, 2.05, -2.5);
+  pushPart(rightParts, new THREE.BoxGeometry(0.10, 0.34, 0.28), 0xf8fafc, 8.44, 2.22, -2.95);
+  pushPart(rightParts, new THREE.BoxGeometry(0.10, 0.32, 0.26), 0xfef08a, 8.44, 2.15, -2.42);
+  pushPart(rightParts, new THREE.BoxGeometry(0.10, 0.34, 0.28), 0xfecaca, 8.44, 1.82, -2.02);
 
   // Wooden Bleachers (merged into leftParts)
   for (let tier = 0; tier < 3; tier++) {
@@ -579,12 +592,12 @@ export function buildEnvironment(scene) {
   // Stylized Filipino Neighborhood Houses (bodies/roofs merged spatially; windows merged into 1 mesh with houseWindowMat!)
   const houseWindowMat = new THREE.MeshBasicMaterial({ color: 0x334155 });
   const houseSpecs = [
-    { x: -16, z: -22, w: 5.5, h: 3.4, d: 4.5, wall: 0xfef3c7, roof: 0xb91c1c, bucket: leftParts },
-    { x: -7.5, z: -24, w: 6.2, h: 4.2, d: 4.8, wall: 0xe0f2fe, roof: 0x1d4ed8, bucket: farParts },
-    { x: 6.5, z: -24, w: 5.8, h: 3.6, d: 4.6, wall: 0xffedd5, roof: 0x15803d, bucket: farParts },
-    { x: 16, z: -21, w: 5.4, h: 3.8, d: 4.4, wall: 0xfce7f3, roof: 0xc2410c, bucket: rightParts },
-    { x: -20, z: -8, w: 4.6, h: 3.2, d: 6.0, wall: 0xfef9c3, roof: 0x991b1b, bucket: leftParts },
-    { x: 20, z: -12, w: 4.8, h: 3.5, d: 5.6, wall: 0xdbeafe, roof: 0xb45309, bucket: rightParts },
+    { x: -16, z: -22, w: 5.5, h: 3.4, d: 4.5, wall: 0xefd8b0, roof: 0xb5533e, bucket: leftParts },
+    { x: -7.5, z: -24, w: 6.2, h: 4.2, d: 4.8, wall: 0xe6dac5, roof: 0x7f6c5a, bucket: farParts },
+    { x: 6.5, z: -24, w: 6.4, h: 4.2, d: 5.0, wall: 0xf4e3a8, roof: 0xb5533e, bucket: farParts }, // Barangay Hall
+    { x: 16, z: -21, w: 5.4, h: 3.8, d: 4.4, wall: 0xf2d7c4, roof: 0xc25b3a, bucket: rightParts },
+    { x: -20, z: -8, w: 4.6, h: 3.2, d: 6.0, wall: 0xefe1b8, roof: 0x9e4b39, bucket: leftParts },
+    { x: 20, z: -12, w: 4.8, h: 3.5, d: 5.6, wall: 0xe3e8de, roof: 0xa6633c, bucket: rightParts },
   ];
   const windowItems = [];
   houseSpecs.forEach((h) => {

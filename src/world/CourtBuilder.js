@@ -158,10 +158,15 @@ function createCourtTexture(courtCfg) {
     ctx.strokeRect(toX(-7.2), toY(-11.2), 14.4 * scaleX, 22.4 * scaleY);
   }
 
-  // Faded basketball court lines underneath
+  // Painted basketball court lines + filled key paint matching reference covered-court images
   ctx.save();
+  if (courtCfg.keyColor && !courtCfg.isHardwood) {
+    ctx.fillStyle = courtCfg.keyColor;
+    ctx.fillRect(toX(-2.2), toY(-10.5), 4.4 * scaleX, 4.4 * scaleY);
+    ctx.fillRect(toX(-2.2), toY(6.1), 4.4 * scaleX, 4.4 * scaleY);
+  }
   ctx.strokeStyle = courtCfg.bballLineColor;
-  ctx.lineWidth = 5;
+  ctx.lineWidth = 6;
   ctx.strokeRect(toX(-6.5), toY(-10.5), 13 * scaleX, 21 * scaleY);
   ctx.beginPath();
   ctx.moveTo(toX(-6.5), toY(0));
@@ -170,14 +175,39 @@ function createCourtTexture(courtCfg) {
   ctx.beginPath();
   ctx.arc(toX(0), toY(0), 1.8 * scaleX, 0, Math.PI * 2);
   ctx.stroke();
+  // Three-point arcs
   ctx.beginPath();
   ctx.arc(toX(0), toY(-9.6), 5.6 * scaleX, 0.12 * Math.PI, 0.88 * Math.PI);
   ctx.stroke();
   ctx.beginPath();
   ctx.arc(toX(0), toY(9.6), 5.6 * scaleX, 1.12 * Math.PI, 1.88 * Math.PI);
   ctx.stroke();
+  // Key rectangles + free-throw outer solid / inner dashed circles
   ctx.strokeRect(toX(-2.2), toY(-10.5), 4.4 * scaleX, 4.4 * scaleY);
   ctx.strokeRect(toX(-2.2), toY(6.1), 4.4 * scaleX, 4.4 * scaleY);
+  ctx.beginPath();
+  ctx.arc(toX(0), toY(-6.1), 1.8 * scaleX, 0, Math.PI);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(toX(0), toY(6.1), 1.8 * scaleX, Math.PI, Math.PI * 2);
+  ctx.stroke();
+  ctx.setLineDash([16, 14]);
+  ctx.beginPath();
+  ctx.arc(toX(0), toY(-6.1), 1.8 * scaleX, Math.PI, Math.PI * 2);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(toX(0), toY(6.1), 1.8 * scaleX, 0, Math.PI);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  // Lane hash ticks along keys
+  [-9.2, -8.2, -7.2, 7.2, 8.2, 9.2].forEach((tz) => {
+    ctx.beginPath();
+    ctx.moveTo(toX(-2.45), toY(tz));
+    ctx.lineTo(toX(-2.2), toY(tz));
+    ctx.moveTo(toX(2.2), toY(tz));
+    ctx.lineTo(toX(2.45), toY(tz));
+    ctx.stroke();
+  });
   ctx.restore();
 
   const cw = COURT.WIDTH * scaleX;
@@ -207,7 +237,7 @@ function createCourtTexture(courtCfg) {
   const sealCanvas = createPixelBarangaySeal(courtCfg.id === 'dulongbayan' ? 'dulongbayan' : 'molino2');
   ctx.save();
   ctx.imageSmoothingEnabled = false;
-  ctx.globalAlpha = courtCfg.isHardwood ? 0.55 : 0.24;
+  ctx.globalAlpha = courtCfg.isHardwood ? 0.55 : (courtCfg.sealAlpha ?? 0.24);
   const sealSize = courtCfg.isHardwood ? 270 : 210;
   ctx.drawImage(sealCanvas, toX(0) - sealSize / 2, toY(0) - sealSize / 2, sealSize, sealSize);
   ctx.restore();
@@ -251,37 +281,66 @@ function createBannerTexture(courtCfg) {
   canvas.height = 256;
   const ctx = canvas.getContext('2d');
 
-  const grad = ctx.createLinearGradient(0, 0, 1024, 256);
-  grad.addColorStop(0, '#0038a8');
-  grad.addColorStop(0.5, '#1d4ed8');
-  grad.addColorStop(1, '#ce1126');
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, 1024, 256);
+  if (courtCfg.bannerStyle === 'cream') {
+    // Cream weathered wooden signboard matching reference covered-court banners
+    ctx.fillStyle = '#efe5d0';
+    ctx.fillRect(0, 0, 1024, 256);
+    ctx.fillStyle = 'rgba(138, 110, 74, 0.08)';
+    for (let y = 0; y < 256; y += 22) {
+      ctx.fillRect(0, y, 1024, 8);
+    }
+    ctx.strokeStyle = '#6b4f3a';
+    ctx.lineWidth = 18;
+    ctx.strokeRect(9, 9, 1006, 238);
+    ctx.strokeStyle = '#b49a79';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(24, 24, 976, 208);
 
-  ctx.strokeStyle = '#fcd116';
-  ctx.lineWidth = 14;
-  ctx.strokeRect(10, 10, 1004, 236);
+    const sealCanvas = createPixelBarangaySeal(courtCfg.id === 'dulongbayan' ? 'dulongbayan' : 'molino2');
+    ctx.save();
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(sealCanvas, 48, 56, 144, 144);
+    ctx.restore();
 
-  const sealCanvas = createPixelBarangaySeal(courtCfg.id === 'dulongbayan' ? 'dulongbayan' : 'molino2');
-  ctx.save();
-  ctx.imageSmoothingEnabled = false;
-  ctx.drawImage(sealCanvas, 28, 56, 144, 144);
-  ctx.drawImage(sealCanvas, 852, 56, 144, 144);
-  ctx.restore();
+    ctx.fillStyle = '#8b261d';
+    const fontSize = courtCfg.bannerTitle.length > 32 ? 36 : 44;
+    ctx.font = `900 ${fontSize}px Fredoka, Nunito, sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(courtCfg.bannerTitle, 598, 128);
+  } else {
+    const grad = ctx.createLinearGradient(0, 0, 1024, 256);
+    grad.addColorStop(0, '#0038a8');
+    grad.addColorStop(0.5, '#1d4ed8');
+    grad.addColorStop(1, '#ce1126');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 1024, 256);
 
-  ctx.fillStyle = '#ffffff';
-  const fontSize = courtCfg.bannerTitle.length > 30 ? 38 : 44;
-  ctx.font = `900 ${fontSize}px Fredoka, Nunito, sans-serif`;
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.shadowColor = 'rgba(0,0,0,0.45)';
-  ctx.shadowBlur = 8;
-  ctx.shadowOffsetY = 4;
-  ctx.fillText(courtCfg.bannerTitle, 512, 102);
+    ctx.strokeStyle = '#fcd116';
+    ctx.lineWidth = 14;
+    ctx.strokeRect(10, 10, 1004, 236);
 
-  ctx.fillStyle = '#fcd116';
-  ctx.font = '800 24px Nunito, sans-serif';
-  ctx.fillText(courtCfg.bannerSub, 512, 174);
+    const sealCanvas = createPixelBarangaySeal(courtCfg.id === 'dulongbayan' ? 'dulongbayan' : 'molino2');
+    ctx.save();
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(sealCanvas, 28, 56, 144, 144);
+    ctx.drawImage(sealCanvas, 852, 56, 144, 144);
+    ctx.restore();
+
+    ctx.fillStyle = '#ffffff';
+    const fontSize = courtCfg.bannerTitle.length > 30 ? 38 : 44;
+    ctx.font = `900 ${fontSize}px Fredoka, Nunito, sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.shadowColor = 'rgba(0,0,0,0.45)';
+    ctx.shadowBlur = 8;
+    ctx.shadowOffsetY = 4;
+    ctx.fillText(courtCfg.bannerTitle, 512, 102);
+
+    ctx.fillStyle = '#fcd116';
+    ctx.font = '800 24px Nunito, sans-serif';
+    ctx.fillText(courtCfg.bannerSub, 512, 174);
+  }
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;

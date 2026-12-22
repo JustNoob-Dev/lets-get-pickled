@@ -47,26 +47,32 @@ export const COURTS = {
   molino2: {
     id: 'molino2',
     label: 'Brgy. Molino II',
-    bannerTitle: 'BRGY. MOLINO II COVERED COURT',
+    bannerTitle: 'BRGY. MOLINO II • COVERED COURT',
     bannerSub: 'LIGA NG PICKLEBALL  •  OPEN PLAY  •  GAME NA!',
     victorySub: 'Champion ng Brgy. Molino II Covered Court!',
-    apronColor: '#1e3a8a',    // Deep barangay blue apron
-    courtColor: '#2563eb',    // Vibrant royal blue court
-    kitchenColor: '#dc2626',  // Bold fiesta red kitchen (NVZ)
-    bballLineColor: 'rgba(255, 210, 63, 0.55)',
-    trimColor: '#ffd23f',
+    apronColor: '#c4b8a2',    // Dusty concrete covered-court apron (ref image)
+    courtColor: '#4a789d',    // Muted steel-blue court paint (ref image)
+    kitchenColor: '#c96348',  // Terracotta brick-red kitchen (NVZ) (ref image)
+    keyColor: '#c96348',      // Matching terracotta basketball key paint
+    bballLineColor: 'rgba(255, 255, 255, 0.78)',
+    trimColor: '#9c9280',
+    bannerStyle: 'cream',
+    sealAlpha: 0.14,
   },
   dulongbayan: {
     id: 'dulongbayan',
     label: 'Brgy. Dulong Bayan',
-    bannerTitle: 'BRGY. DULONG BAYAN COVERED COURT',
+    bannerTitle: 'BRGY. DULONG BAYAN • COVERED COURT',
     bannerSub: 'FIESTA PICKLEBALL CUP  •  OPEN PLAY  •  GAME NA!',
     victorySub: 'Champion ng Brgy. Dulong Bayan Covered Court!',
-    apronColor: '#991b1b',    // Deep fiesta red apron
-    courtColor: '#1d4ed8',    // Royal blue court
-    kitchenColor: '#eab308',  // Golden yellow kitchen (NVZ)
-    bballLineColor: 'rgba(255, 210, 63, 0.45)',
-    trimColor: '#ef4444',
+    apronColor: '#c6bba6',    // Dusty concrete covered-court apron (ref image)
+    courtColor: '#4a7f5f',    // Muted sage/forest green court (ref image)
+    kitchenColor: '#3f6f52',  // Slightly deeper forest green kitchen (NVZ)
+    keyColor: '#437557',      // Matching green basketball key paint
+    bballLineColor: 'rgba(255, 255, 255, 0.76)',
+    trimColor: '#9c9280',
+    bannerStyle: 'cream',
+    sealAlpha: 0.12,
   },
   championship: {
     id: 'championship',
