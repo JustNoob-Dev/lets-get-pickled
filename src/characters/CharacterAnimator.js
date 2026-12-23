@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 
 export class CharacterAnimator {
-  constructor({ rig, headGroup, leftLeg, rightLeg, leftArm, rightArm, paddleFaceMat, baseEmissive = 0x000000, style = 'smasher' }) {
+  constructor({ rig, headGroup, leftLeg, rightLeg, leftArm, rightArm, paddleFaceMat, baseEmissive = 0x000000, style = 'smasher', faceRig = null }) {
     this.rig = rig;
     this.headGroup = headGroup;
     this.leftLeg = leftLeg;
@@ -11,6 +11,7 @@ export class CharacterAnimator {
     this.paddleFaceMat = paddleFaceMat;
     this.baseEmissive = baseEmissive;
     this.style = style;
+    this.faceRig = faceRig;
 
     this.walkPhase = Math.random() * 6;
     this.swingTimer = 0;
@@ -25,6 +26,12 @@ export class CharacterAnimator {
     this.reactionTimer = 0;
     this.reactionDuration = 1.0;
 
+    // Live FaceRig state (dirty-checked so canvas only redraws on state changes)
+    this._exprKey = 'angry';
+    this.isLowStamina = false;
+    this.exprHoldTimer = 0;
+    this.heldExpr = null;
+
     // Movement & head-tracking state
     this.leanX = 0;
     this.leanZ = 0;
@@ -36,12 +43,83 @@ export class CharacterAnimator {
     this._targetScale = new THREE.Vector3(1, 1, 1);
   }
 
+  _applyFace(key, opts) {
+    if (!this.faceRig || this._exprKey === key) return;
+    this._exprKey = key;
+    this.faceRig.setExpression(opts);
+  }
+
+  setLowStamina(flag) {
+    this.isLowStamina = Boolean(flag);
+  }
+
+  setTransientExpression(exprName, duration = 0.6, key = null) {
+    this.heldExpr = exprName;
+    this.exprHoldTimer = Math.max(this.exprHoldTimer, duration);
+    if (key) {
+      this._applyFace(key, exprName);
+    }
+  }
+
+  _updateFaceRig(dt) {
+    if (!this.faceRig) return;
+    if (this.exprHoldTimer > 0) {
+      this.exprHoldTimer = Math.max(0, this.exprHoldTimer - dt);
+      if (this.exprHoldTimer === 0) this.heldExpr = null;
+    }
+
+    if (this.reactionTimer > 0) {
+      if (this.reactionType === 'win') {
+        this._applyFace('happy', 'happy');
+      } else if (this.reactionType === 'lose') {
+        this._applyFace('sad_sweat', { browAngle: -0.28, browHeight: -19, lidSquash: 0.1, mouth: 'sad', sweat: true });
+      }
+      return;
+    }
+
+    if (this.heldExpr) {
+      const k = typeof this.heldExpr === 'string' ? this.heldExpr : (this.heldExpr.mouth || 'held');
+      this._applyFace(`held_${k}`, this.heldExpr);
+      return;
+    }
+
+    if (this.swingTimer > 0 && (this.swingType === 'smash' || this.swingType === 'power')) {
+      this._applyFace('shout', 'shout');
+      return;
+    }
+
+    if (this.swingTimer > 0 && this.swingType === 'whiff') {
+      this._applyFace('whiff', { browAngle: -0.22, browHeight: -18, lidSquash: 0.08, mouth: 'sad', sweat: true });
+      return;
+    }
+
+    if (this.lungeProgress > 0.08) {
+      this._applyFace('shout', 'shout');
+      return;
+    }
+
+    if (this.chargeAmount > 0.45) {
+      this._applyFace('angry_vein', { browAngle: 0.36, browHeight: -16, lidSquash: 0, mouth: 'frown', angerVein: true });
+      return;
+    }
+
+    if (this.isLowStamina) {
+      this._applyFace('angry_sweat', { browAngle: 0.32, browHeight: -16, lidSquash: 0.05, mouth: 'frown', sweat: true });
+      return;
+    }
+
+    this._applyFace('angry', 'angry');
+  }
+
   reset() {
     this.swingTimer = 0;
     this.jumpTimer = 0;
     this.chargeAmount = 0;
     this.reactionType = null;
     this.reactionTimer = 0;
+    this.exprHoldTimer = 0;
+    this.heldExpr = null;
+    this.isLowStamina = false;
     this.lungeProgress = 0;
     this.leanX = 0;
     this.leanZ = 0;
@@ -51,6 +129,7 @@ export class CharacterAnimator {
     this.rig.scale.set(1, 1, 1);
     this.headGroup.rotation.set(0, 0, 0);
     this.paddleFaceMat.emissive.setHex(this.baseEmissive);
+    this._applyFace('angry', 'angry');
   }
 
   triggerSwing(type = 'forehand') {
@@ -93,6 +172,9 @@ export class CharacterAnimator {
     const smoothBlend = 1 - Math.exp(-13 * dt);
     const fastBlend = 1 - Math.exp(-18 * dt);
     this.smoothSpeed += (speed - this.smoothSpeed) * smoothBlend;
+
+    // Keep live FaceRig expression synced (dirty-checked — zero wasted canvas draws)
+    this._updateFaceRig(dt);
 
     // Character personality idle cadence
     const idleRate = this.style === 'rusher' ? 5.2 : this.style === 'dinker' ? 3.2 : 4.1;

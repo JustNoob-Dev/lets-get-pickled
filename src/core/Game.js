@@ -458,6 +458,9 @@ export class Game {
     this.score.maxRally = Math.max(this.score.maxRally, this.score.rallyCount);
 
     human.visual.triggerSwing(swingAnim);
+    if (shotType === 'ulti' && human.visual.animator?.setTransientExpression) {
+      human.visual.animator.setTransientExpression('shout', 0.6);
+    }
     this.sound.playPaddleShot(shotType === 'ulti' ? 'ulti' : finalType, isPerfect);
     this._updateHUD();
     return true;
@@ -528,12 +531,19 @@ export class Game {
     }
     this.effects.triggerPointFlash(res.wonByYou);
 
-    // Trigger brief win/lose character reactions & fiesta celebration burst!
+    // Trigger brief win/lose character reactions, live FaceRig expressions & fiesta celebration burst!
     this.players.forEach((p) => {
+      const wonPoint = p.team === winnerTeam;
       if (p.visual.triggerReaction) {
-        p.visual.triggerReaction(res.matchOver ? 'win' : p.team === winnerTeam ? 'win' : 'lose');
+        p.visual.triggerReaction(res.matchOver ? 'win' : wonPoint ? 'win' : 'lose');
       }
-      if (p.team === winnerTeam && !res.matchOver) {
+      if (p.visual.animator?.setTransientExpression) {
+        p.visual.animator.setTransientExpression(
+          wonPoint ? 'happy' : { browAngle: -0.28, browHeight: -19, lidSquash: 0.1, mouth: 'sad', sweat: true },
+          res.matchOver ? 4.0 : 1.15
+        );
+      }
+      if (wonPoint && !res.matchOver) {
         this.vfx.emitCelebration(p.pos.x, p.pos.y, p.pos.z, false);
         this.effects.emitWinConfetti(p.pos.x, p.pos.y, p.pos.z, false);
       }
@@ -881,6 +891,9 @@ export class Game {
     } else if (this.state === GAME_STATE.PLAYING) {
       const human = this.getHuman();
       if (human) {
+        if (human.visual.animator?.setLowStamina) {
+          human.visual.animator.setLowStamina(this.playerCtrl.stamina < 0.28);
+        }
         this.playerCtrl.update(dt, human, {
           state: this.state,
           servingTeam: this.score.servingTeam,

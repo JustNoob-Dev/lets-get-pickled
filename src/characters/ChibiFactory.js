@@ -1021,6 +1021,7 @@ export function createChibiCharacter(profile, teamRole = 'player', paddleSkin = 
     paddleFaceMat,
     baseEmissive: resolvedPaddle.emissive,
     style: profile.style,
+    faceRig,
   });
 
   return {
