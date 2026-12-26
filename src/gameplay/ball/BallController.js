@@ -7,21 +7,36 @@ export class BallController {
     this.scene = scene;
     this.group = new THREE.Group();
 
-    this.mesh = new THREE.Mesh(
-      new THREE.SphereGeometry(COURT.BALL_RADIUS, 16, 14),
-      new THREE.MeshToonMaterial({ color: 0xeaff00 })
-    );
-    this.mesh.castShadow = true;
+    const loader = new THREE.TextureLoader();
+    this.ballFrames = [1, 2, 3, 4].map((n) => {
+      const t = loader.load(`./assets/props/ball_${n}.png`);
+      t.colorSpace = THREE.SRGBColorSpace;
+      t.generateMipmaps = false;
+      t.minFilter = THREE.LinearFilter;
+      t.magFilter = THREE.LinearFilter;
+      return t;
+    });
+    this.ballMat = new THREE.SpriteMaterial({
+      map: this.ballFrames[0],
+      transparent: true,
+      alphaTest: 0.25,
+      depthWrite: true,
+    });
+    this.mesh = new THREE.Sprite(this.ballMat);
+    this.ballBaseScale = COURT.BALL_RADIUS * 3.1;
+    this.mesh.scale.set(this.ballBaseScale, this.ballBaseScale, 1);
     this.group.add(this.mesh);
     scene.add(this.group);
 
     this.shadow = new THREE.Mesh(
-      new THREE.CircleGeometry(COURT.BALL_RADIUS * 1.35, 16),
-      new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.35, depthWrite: false })
+      new THREE.CircleGeometry(COURT.BALL_RADIUS * 1.65, 18),
+      new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.36, depthWrite: false })
     );
     this.shadow.rotation.x = -Math.PI / 2;
+    this.shadow.scale.set(1.2, 0.72, 1);
     this.shadow.position.y = 0.025;
     scene.add(this.shadow);
+    this.spinPhase = 0;
 
     this.trail = [];
     for (let i = 0; i < 12; i++) {
@@ -39,12 +54,13 @@ export class BallController {
       this.trail.push(dot);
     }
 
-    this.bounceRipples = [];
     this.trailHistory = [];
     this.pos = new THREE.Vector3(0, 1.2, 5.5);
+    this.prevPos = new THREE.Vector3(0, 1.2, 5.5);
     this.vel = new THREE.Vector3(0, 0, 0);
     this.spinX = 0;
     this.spinY = 0;
+    this.squashTimer = 0;
     this.lastHitterTeam = null;
     this.lastHitterId = null;
     this.bouncesOnSide = 0;
@@ -65,15 +81,17 @@ export class BallController {
 
   placeInHand(x, y, z) {
     this.pos.set(x, y, z);
+    this.prevPos.copy(this.pos);
     this.vel.set(0, 0, 0);
     this.spinX = 0;
     this.spinY = 0;
+    this.squashTimer = 0;
     this.active = false;
     this.bouncesOnSide = 0;
     this.isServeShot = true;
     this.lastHitterTeam = null;
     this.clearTrail();
-    this.syncVisuals();
+    this.syncVisuals(0);
   }
 
   launchTo(tx, tz, flightTime, trailColor = 0x38bdf8, targetY = 0.08, spinX = 0, spinY = 0) {
@@ -85,47 +103,50 @@ export class BallController {
     return Math.round(this.vel.length() * 3.6); // km/h
   }
 
-  spawnBounceRipple(x, z, color = 0xeaff00) {
-    const mesh = new THREE.Mesh(
-      new THREE.RingGeometry(0.1, 0.18, 20),
-      new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.8, side: THREE.DoubleSide, depthWrite: false })
-    );
-    mesh.rotation.x = -Math.PI / 2;
-    mesh.position.set(x, 0.03, z);
-    this.scene.add(mesh);
-    this.bounceRipples.push({ mesh, age: 0, maxAge: 0.42 });
+  triggerBounceSquash() {
+    this.squashTimer = 0.1;
   }
 
-  updateRipples(dt) {
-    for (let i = this.bounceRipples.length - 1; i >= 0; i--) {
-      const r = this.bounceRipples[i];
-      r.age += dt;
-      const t = r.age / r.maxAge;
-      if (t >= 1) {
-        this.scene.remove(r.mesh);
-        this.bounceRipples.splice(i, 1);
-      } else {
-        const s = 1 + t * 3.2;
-        r.mesh.scale.set(s, s, 1);
-        r.mesh.material.opacity = (1 - t) * 0.75;
-      }
-    }
-  }
-
-  syncVisuals() {
+  syncVisuals(dt = 0) {
     this.group.position.copy(this.pos);
     this.shadow.position.set(this.pos.x, 0.025, this.pos.z);
-    const sScale = Math.max(0.45, 1 - this.pos.y * 0.1);
-    this.shadow.scale.set(sScale, sScale, 1);
+    const sScale = Math.max(0.42, 1 - this.pos.y * 0.11);
+    this.shadow.scale.set(sScale * 1.2, sScale * 0.72, 1);
 
+    // Animate spinning perforated pickleball frames & bounce squash
+    if (this.active && dt > 0) {
+      const spinRate = 8 + this.vel.length() * 1.1;
+      this.spinPhase = (this.spinPhase + dt * spinRate) % this.ballFrames.length;
+      this.ballMat.map = this.ballFrames[Math.floor(this.spinPhase)];
+    }
+
+    if (this.squashTimer > 0) {
+      this.squashTimer = Math.max(0, this.squashTimer - dt);
+      const sq = Math.sin((this.squashTimer / 0.1) * Math.PI);
+      this.mesh.scale.set(this.ballBaseScale * (1 + sq * 0.24), this.ballBaseScale * (1 - sq * 0.28), 1);
+    } else {
+      this.mesh.scale.set(this.ballBaseScale, this.ballBaseScale, 1);
+    }
+
+    // Velocity-responsive ball trail (subtle on slow dinks, crisp on drives, vibrant on smashes!)
     if (this.active) {
       this.trailHistory.unshift(this.pos.clone());
       if (this.trailHistory.length > this.trail.length) this.trailHistory.pop();
+
+      const speedMps = this.vel.length();
+      // Dinks (~7-9 m/s) -> 2 faint dots; Normal (~11-13 m/s) -> 7 dots; Power/Smash (>15 m/s) -> 12 dots
+      const speedNorm = THREE.MathUtils.clamp((speedMps - 7.0) / 9.5, 0, 1);
+      const activeDots = speedMps < 6.5 ? 0 : Math.max(2, Math.round(speedNorm * this.trail.length));
+      const baseAlpha = 0.18 + speedNorm * 0.45;
+
       for (let i = 0; i < this.trail.length; i++) {
         const p = this.trailHistory[i];
-        if (p) {
+        if (p && i < activeDots) {
           this.trail[i].visible = true;
           this.trail[i].position.copy(p);
+          this.trail[i].material.opacity = (1 - i / activeDots) * baseAlpha;
+        } else {
+          this.trail[i].visible = false;
         }
       }
     }

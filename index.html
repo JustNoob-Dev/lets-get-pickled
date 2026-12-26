@@ -2,12 +2,9 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>Let's Get Pickled — Barangay Pickleball</title>
-  <link rel="icon" type="image/jpeg" href="./assets/game-logo.jpg" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="icon" type="image/png" href="./assets/logo.png" />
   <link rel="stylesheet" href="./styles.css" />
   <script type="importmap">
     {
@@ -20,6 +17,26 @@
 <body>
   <div id="game-root">
     <canvas id="game-canvas"></canvas>
+    <div id="point-flash" class="point-flash"></div>
+    <div id="loading-overlay" class="loading-overlay">
+      <div class="loading-card">
+        <img src="./assets/logo.png" class="loading-logo" alt="Let's Get Pickled" />
+        <div class="loading-txt">LOADING COURT...</div>
+      </div>
+    </div>
+
+    <!-- LIVE TITLE SCREEN (Title-screen.jpg composition with live interactive controls) -->
+    <div id="title-overlay" class="title-overlay">
+      <img src="./assets/processed/courts/molino2.webp" class="title-bg-img" alt="Brgy. Molino II Covered Court" />
+      <div class="title-vignette"></div>
+      <button class="title-settings-btn" id="btn-title-settings" title="Settings" aria-label="Open Settings">
+        <img src="./assets/props/btn_settings.png" alt="Settings" />
+      </button>
+      <div class="title-center-stack">
+        <img src="./assets/logo.png" class="title-logo" alt="Let's Get Pickled — JustNoob-Dev" />
+        <button id="btn-title-play" class="title-play-btn">PLAY</button>
+      </div>
+    </div>
 
     <!-- IN-GAME HUD -->
     <div id="hud" class="hidden">
@@ -31,15 +48,15 @@
           </div>
           <div class="sb-row sb-you">
             <span class="sb-serve-dot" id="serve-dot-you"></span>
-            <span class="sb-name" id="sb-you-name">IKAW</span>
+            <span class="sb-name" id="sb-you-name">YOU</span>
             <span class="sb-score" id="sb-you-score">0</span>
           </div>
           <div class="sb-row sb-opp">
             <span class="sb-serve-dot" id="serve-dot-opp"></span>
-            <span class="sb-name" id="sb-opp-name">KALABAN</span>
+            <span class="sb-name" id="sb-opp-name">OPPONENT</span>
             <span class="sb-score" id="sb-opp-score">0</span>
           </div>
-          <div class="sb-sub" id="sb-serve-info">SERVE MO · KANAN</div>
+          <div class="sb-sub" id="sb-serve-info">YOUR SERVE · RIGHT</div>
         </div>
 
         <div class="rally-pill" id="rally-pill">
@@ -51,9 +68,9 @@
         <div class="speed-pill hidden" id="speed-pill">
           <span id="speed-value">0</span> <small>KM/H</small>
         </div>
-        <button class="icon-btn" id="btn-cam" title="Change Camera (C)">📷 <span id="cam-label">COURT</span></button>
-        <button class="icon-btn" id="btn-sound" title="Toggle Sound (M)">🔊</button>
-        <button class="icon-btn" id="btn-pause" title="Pause (Esc)">⏸</button>
+        <button class="icon-btn" id="btn-cam" title="Change Camera (C)" aria-label="Change Camera"><img src="./assets/ui/camera.png" class="ui-icon-img" alt="" /> <span id="cam-label">COURT</span></button>
+        <button class="icon-btn" id="btn-sound" title="Toggle Sound (M)" aria-label="Toggle Sound"><img src="./assets/ui/sound_on.png" class="ui-icon-img" alt="" /></button>
+        <button class="icon-btn icon-btn-art" id="btn-pause" title="Pause (Esc)" aria-label="Pause Match"><img src="./assets/props/btn_pause.png" alt="" /></button>
       </div>
 
       <div id="callout-container"></div>
@@ -75,16 +92,16 @@
 
         <div class="stamina-row">
           <div class="stamina-wrap">
-            <span class="stamina-icon">⚡</span>
+            <span class="stamina-icon" aria-hidden="true"><img src="./assets/ui/bolt.png" class="ui-icon-img" alt="" /></span>
             <div class="stamina-bar">
               <div class="stamina-fill" id="stamina-fill"></div>
             </div>
             <span class="stamina-hint" id="kitchen-warning">KITCHEN!</span>
           </div>
 
-          <button id="ulti-btn" class="ulti-btn" title="Signature ULTI Shot (R)">
+          <button id="ulti-btn" class="ulti-btn" title="Signature ULTI Shot (R)" aria-label="Trigger Signature ULTI Shot">
             <span class="ulti-fill" id="ulti-fill"></span>
-            <span class="ulti-text" id="ulti-text">🔥 ULTI 25%</span>
+            <span class="ulti-text" id="ulti-text"><img src="./assets/ui/flame.png" class="ui-icon-img" alt="" /> ULTI 25%</span>
           </button>
         </div>
 
@@ -118,36 +135,38 @@
       <!-- TOP BAR -->
       <header class="lobby-topbar">
         <div class="topbar-left">
-          <button class="profile-pill" id="btn-profile-edit" title="Edit Name & Chibi">
-            <div class="profile-avatar" id="lobby-avatar">🥷</div>
+          <button class="profile-pill" id="btn-profile-edit" title="Edit Name & Character">
+            <div class="profile-avatar" id="lobby-avatar"><img src="./assets/processed/characters/visor_guy.webp" alt="Player" /></div>
             <div class="profile-meta">
-              <div class="profile-name" id="lobby-player-name">KUYA JOBERT</div>
+              <div class="profile-name" id="lobby-player-name">VISOR GUY</div>
               <div class="profile-lvl-row">
                 <span id="lobby-level">Lvl 1</span>
                 <div class="xp-bar"><div class="xp-fill" id="lobby-xp-fill"></div></div>
               </div>
             </div>
           </button>
+        </div>
 
-          <div class="topbar-logo" title="Let's Get Pickled">
-            <img src="./assets/game-logo.jpg" alt="Let's Get Pickled" />
-          </div>
+        <div class="topbar-logo" title="Let's Get Pickled">
+          <img src="./assets/logo.png" alt="Let's Get Pickled" />
         </div>
 
         <div class="topbar-right">
           <div class="currency-pill">
-            <span>🪙</span>
+            <img src="./assets/ui/coin.png" class="ui-icon-img" alt="Coins" />
             <strong id="lobby-coins">250</strong>
           </div>
           <div class="currency-pill">
-            <span>🏆</span>
+            <img src="./assets/props/trophy.png" class="ui-icon-img" alt="Trophies" />
             <strong id="lobby-trophies">0</strong>
           </div>
-          <button class="court-badge-pill" id="btn-top-court">
-            🇵🇭 <span id="menu-court-tag">BRGY. MOLINO II</span>
+          <button class="court-badge-pill" id="btn-top-court" aria-label="Select Barangay Court">
+            <img src="./assets/ui/flag_ph.png" class="ui-icon-img" alt="" />
+            <span id="menu-court-tag">BRGY. MOLINO II</span>
           </button>
-          <button class="top-icon-btn" id="btn-menu-sound" title="Toggle Sound">🔊</button>
-          <button class="top-icon-btn" id="btn-top-settings" title="Settings">⚙️</button>
+          <button class="top-icon-btn" id="btn-menu-sound" title="Toggle Sound" aria-label="Toggle Sound"><img src="./assets/ui/sound_on.png" class="ui-icon-img" alt="" /></button>
+          <button class="top-icon-btn" id="btn-top-help" title="Tutorial & Controls" aria-label="Open Tutorial and Controls"><img src="./assets/ui/help.png" class="ui-icon-img" alt="" /></button>
+          <button class="top-icon-btn top-icon-btn-art" id="btn-top-settings" title="Settings" aria-label="Open Settings"><img src="./assets/props/btn_settings.png" alt="" /></button>
         </div>
       </header>
 
@@ -163,50 +182,56 @@
               <strong id="stat-winrate">0%</strong>
             </div>
             <div class="stat-meta-row">
-              <span>🏆 Trophies:</span>
+              <span>Trophies:</span>
               <strong id="stat-trophies">0</strong>
             </div>
             <div class="stat-meta-row">
-              <span>🎖️ Rank:</span>
-              <strong id="stat-rank" class="rank-gold">Baguhan</strong>
+              <span><img src="./assets/ui/badge_sunburst.png" class="ui-icon-img" alt="" /> Rank:</span>
+              <strong id="stat-rank" class="rank-gold">Rookie</strong>
+            </div>
+            <div class="stat-meta-row">
+              <span>Record:</span>
+              <strong id="stat-record">0W - 0L</strong>
+            </div>
+            <div class="stat-meta-row">
+              <span>Awards:</span>
+              <strong id="stat-awards">0 / 12</strong>
             </div>
           </div>
 
           <div class="stats-bars">
             <div class="sbar-item">
-              <div class="sbar-label"><span>💪 POWER</span><span id="val-power">90</span></div>
+              <div class="sbar-label"><span>POWER</span><span id="val-power">90</span></div>
               <div class="sbar-track"><div class="sbar-fill fill-green" id="bar-power"></div></div>
             </div>
             <div class="sbar-item">
-              <div class="sbar-label"><span>🏃 SPEED</span><span id="val-speed">74</span></div>
+              <div class="sbar-label"><span>SPEED</span><span id="val-speed">74</span></div>
               <div class="sbar-track"><div class="sbar-fill fill-sky" id="bar-speed"></div></div>
             </div>
             <div class="sbar-item">
-              <div class="sbar-label"><span>🎾 SPIN</span><span id="val-spin">78</span></div>
+              <div class="sbar-label"><span>SPIN</span><span id="val-spin">78</span></div>
               <div class="sbar-track"><div class="sbar-fill fill-lime" id="bar-spin"></div></div>
             </div>
             <div class="sbar-item">
-              <div class="sbar-label"><span>🛡️ DEFENSE</span><span id="val-defense">72</span></div>
+              <div class="sbar-label"><span>DEFENSE</span><span id="val-defense">72</span></div>
               <div class="sbar-track"><div class="sbar-fill fill-blue" id="bar-defense"></div></div>
             </div>
           </div>
         </aside>
 
-        <!-- CENTER HERO CONTROLS (arrows + SELECTED name tag over the 3D pedestal!) -->
+        <!-- CENTER HERO PLATE (click to jump straight to 16-character select!) -->
         <div class="hero-stage-controls">
-          <button class="hero-arrow" id="btn-prev-char" title="Previous Character">◀</button>
-          <div class="hero-plate">
-            <div class="hero-plate-badge">SELECTED</div>
-            <div class="hero-plate-name" id="hero-plate-name">KUYA JOBERT</div>
-            <div class="hero-plate-role" id="hero-plate-role">Power Smasher</div>
-          </div>
-          <button class="hero-arrow" id="btn-next-char" title="Next Character">▶</button>
+          <button class="hero-plate hero-plate-btn" id="btn-open-char-select" title="Open Character Select">
+            <div class="hero-plate-badge">CHANGE CHARACTER</div>
+            <div class="hero-plate-name" id="hero-plate-name">VISOR GUY</div>
+            <div class="hero-plate-role" id="hero-plate-role">Net Rusher</div>
+          </button>
         </div>
 
         <!-- RIGHT PANEL: PLAY ACTIONS -->
         <aside class="actions-stack">
           <button class="action-play-big" id="btn-play-doubles">
-            <span class="ap-icon">🏓</span>
+            <img src="./assets/props/btn_play.png" class="ap-icon-img" alt="" />
             <span class="ap-text">
               <strong>2v2 DOUBLES</strong>
               <small>PLAY NOW</small>
@@ -214,113 +239,215 @@
           </button>
 
           <button class="action-btn-blue" id="btn-play-singles">
-            <span class="ab-icon">⚔️</span>
+            <img src="./assets/ui/swords.png" class="ab-icon-img" alt="" />
             <span>1v1 QUICK PLAY</span>
           </button>
 
           <button class="action-btn-blue" id="btn-play-championship">
-            <span class="ab-icon">🏆</span>
+            <img src="./assets/props/trophy.png" class="ab-icon-img" alt="" />
             <span>TOURNAMENT CUP</span>
           </button>
 
-          <button class="action-btn-blue" id="btn-open-shop">
-            <span class="ab-icon">🏓</span>
-            <span>PADDLE SHOP</span>
-          </button>
-
-          <button class="action-btn-blue" id="btn-how">
-            <span class="ab-icon">🎯</span>
-            <span>HOW TO PLAY</span>
-          </button>
+          <div class="match-setup-strip" id="match-setup-strip" aria-label="Current Match Setup">
+            <button class="setup-pill" id="pill-setup-court" title="Change Barangay Court">
+              <span id="setup-court-txt">Molino II · Auto: Day</span>
+            </button>
+            <button class="setup-pill" id="pill-setup-diff" title="Change AI Difficulty">
+              <span id="setup-diff-txt">Normal</span>
+            </button>
+            <button class="setup-pill" id="pill-setup-rules" title="Change Scoring Rules">
+              <span id="setup-rules-txt">Rally 7</span>
+            </button>
+          </div>
         </aside>
       </div>
 
       <!-- BOTTOM NAVIGATION BAR -->
-      <nav class="lobby-bottombar">
-        <button class="nav-tab active" id="nav-home">
-          <span class="nav-ic">🏠</span>
+      <nav class="lobby-bottombar" aria-label="Lobby Navigation">
+        <button class="nav-tab active" id="nav-home" aria-label="Home">
+          <img src="./assets/ui/home.png" class="nav-img" alt="" />
           <span>HOME</span>
         </button>
-        <button class="nav-tab" id="nav-locker">
-          <span class="nav-ic">👕</span>
-          <span>LOCKER ROOM</span>
+        <button class="nav-tab" id="nav-locker" aria-label="Locker Room and Character Select">
+          <img src="./assets/ui/locker.png" class="nav-img" alt="" />
+          <span>LOCKER</span>
         </button>
-        <button class="nav-tab" id="nav-shop">
-          <span class="nav-ic">🏓</span>
-          <span>PADDLE SHOP</span>
+        <button class="nav-tab" id="nav-shop" aria-label="Cosmetic Shop">
+          <img src="./assets/ui/shop.png" class="nav-img" alt="" />
+          <span>SHOP</span>
         </button>
-        <button class="nav-tab" id="nav-courts">
-          <span class="nav-ic">🏟️</span>
+        <button class="nav-tab" id="nav-achievements" aria-label="Progression and Awards">
+          <img src="./assets/props/star_full.png" class="nav-img" alt="" />
+          <span>AWARDS</span>
+        </button>
+        <button class="nav-tab" id="nav-courts" aria-label="Select Court">
+          <img src="./assets/ui/court.png" class="nav-img" alt="" />
           <span>COURTS</span>
         </button>
-        <button class="nav-tab nav-reward" id="nav-reward">
-          <span class="nav-ic">🎁</span>
-          <span>DAILY BONUS</span>
+        <button class="nav-tab nav-reward" id="nav-reward" aria-label="Claim Daily Bonus">
+          <img src="./assets/ui/gift.png" class="nav-img" alt="" />
+          <span>DAILY</span>
           <span class="claim-badge" id="claim-badge">CLAIM</span>
         </button>
       </nav>
+      <div id="lobby-toast" class="lobby-toast hidden"></div>
     </div>
 
-    <!-- LOCKER ROOM MODAL (8 FIERCE CHIBIS + CUSTOM NAME!) -->
-    <div id="locker-overlay" class="overlay modal-overlay hidden">
-      <div class="modal-card modal-wide">
-        <div class="card-ribbon">LOCKER ROOM</div>
-        <div class="name-input-row">
-          <label for="player-name-input">PANGALAN MO (OPTIONAL)</label>
-          <input id="player-name-input" type="text" maxlength="16" placeholder="e.g. Kuya Jobert" autocomplete="off" />
+    <!-- ARCADE CHARACTER SELECT & LOCKER OVERLAY -->
+    <div id="locker-overlay" class="overlay modal-overlay cs-stage-overlay hidden">
+      <div class="cs-stage-shell">
+        <div class="cs-header-wrap">
+          <div class="cs-title-banner">CHARACTER SELECT</div>
+          <div class="locker-tabs cs-mode-tabs">
+            <button id="tab-roster" class="locker-tab active">CHARACTER</button>
+            <button id="tab-court" class="locker-tab">COURT</button>
+            <button id="tab-aura" class="locker-tab">AURA</button>
+            <button id="tab-equipment" class="locker-tab">PADDLE</button>
+          </div>
         </div>
-        <div class="roster-grid-8" id="roster-grid"></div>
-        <button id="btn-locker-close" class="btn-primary">AYOS NA! (SELECT)</button>
+
+        <!-- PANEL 1: CHARACTER SELECT -->
+        <div id="panel-roster" class="cs-panel-roster">
+          <div class="cs-arcade-mount" id="roster-grid"></div>
+        </div>
+
+        <!-- PANEL 2: COURT SELECT -->
+        <div id="panel-court" class="cs-panel-court cs-subpanel hidden">
+          <div class="cs-court-header">
+            <span class="cust-lbl">BARANGAY COURT</span>
+            <span class="auto-time-badge" id="locker-auto-time-badge">Auto: Day</span>
+          </div>
+          <div class="cs-court-grid" id="locker-court-grid">
+            <button class="cs-court-card active" data-court="molino2">
+              <img src="./assets/processed/courts/molino2.webp" alt="Brgy. Molino II" loading="lazy" />
+              <div class="cs-court-meta">
+                <strong>Brgy. Molino II</strong>
+                <small>Blue &amp; Red Covered Court</small>
+              </div>
+            </button>
+            <button class="cs-court-card" data-court="dulongbayan">
+              <img src="./assets/processed/courts/dulongbayan.webp" alt="Brgy. Dulong Bayan" loading="lazy" />
+              <div class="cs-court-meta">
+                <strong>Brgy. Dulong Bayan</strong>
+                <small>Green &amp; Gold Fiesta Court</small>
+              </div>
+            </button>
+            <button class="cs-court-card" data-court="championship">
+              <img src="./assets/processed/courts/arena_finals.webp" alt="Championship Finals" loading="lazy" />
+              <div class="cs-court-meta">
+                <strong>Championship Finals</strong>
+                <small>Barangay Cup Indoor Arena</small>
+              </div>
+            </button>
+          </div>
+        </div>
+
+        <!-- PANEL 3: ACTION-ONLY FULL-BODY COSMETIC AURAS -->
+        <div id="panel-aura" class="aura-panel cs-subpanel hidden">
+          <div class="aura-note">Action-only cosmetic aura (hidden during idle/walk; previewed live)</div>
+          <div class="aura-grid" id="aura-grid"></div>
+        </div>
+
+        <!-- PANEL 4: PADDLE (TYPE PLAYSTYLE + COSMETIC SKIN) -->
+        <div id="panel-equipment" class="equipment-panel cs-subpanel hidden">
+          <div class="equip-section">
+            <span class="cust-lbl">PADDLE TYPE (PLAYSTYLE)</span>
+            <div class="equip-type-grid" id="equip-type-grid"></div>
+          </div>
+
+          <div class="equip-section">
+            <span class="cust-lbl">PADDLE SKIN (COSMETIC ONLY)</span>
+            <div class="equip-skin-grid" id="equip-skin-grid"></div>
+          </div>
+        </div>
+
+        <!-- FOOTER BAR: CONFIRM SELECTION -->
+        <div class="cs-footer-bar">
+          <div class="cs-confirm-wrap">
+            <button id="btn-locker-close" class="cs-confirm-btn">CONFIRM</button>
+          </div>
+        </div>
       </div>
     </div>
 
-    <!-- PADDLE SHOP MODAL -->
+    <!-- COSMETIC UNLOCK SHOP MODAL -->
     <div id="shop-overlay" class="overlay modal-overlay hidden">
       <div class="modal-card modal-wide">
-        <div class="card-ribbon">PADDLE SHOP</div>
-        <div class="shop-balance">🪙 YOUR COINS: <strong id="shop-coins">250</strong></div>
-        <div class="roster-grid-8" id="shop-grid"></div>
+        <div class="card-ribbon">COSMETIC SHOP</div>
+        <div class="shop-balance">
+          COINS: <strong id="shop-coins">250</strong> · <strong id="shop-level">Lvl 1</strong>
+        </div>
+        <div class="shop-cat-tabs" id="shop-cat-tabs">
+          <button class="shop-cat-tab active" data-cat="paddleSkins">Skins</button>
+          <button class="shop-cat-tab" data-cat="auras">Auras</button>
+          <button class="shop-cat-tab" data-cat="outfits">Outfits</button>
+          <button class="shop-cat-tab" data-cat="hairstyles">Hair</button>
+          <button class="shop-cat-tab" data-cat="accessories">Acc</button>
+        </div>
+        <div class="roster-grid-8 shop-scroll" id="shop-grid"></div>
         <button id="btn-shop-close" class="btn-primary">DONE!</button>
       </div>
     </div>
 
-    <!-- COURTS MODAL (MOLINO II / DULONG BAYAN / CHAMPIONSHIP + HAPON/GABI) -->
+    <!-- PROGRESSION & ACHIEVEMENTS MODAL -->
+    <div id="achievements-overlay" class="overlay modal-overlay hidden">
+      <div class="modal-card modal-wide">
+        <div class="card-ribbon">PROGRESSION & AWARDS</div>
+        <div class="prog-summary-card" id="prog-summary-card"></div>
+        <div class="achievements-list" id="achievements-list"></div>
+        <button id="btn-achievements-close" class="btn-primary">CLOSE</button>
+      </div>
+    </div>
+
+    <!-- COURTS MODAL (MOLINO II / DULONG BAYAN / CHAMPIONSHIP) -->
     <div id="courts-overlay" class="overlay modal-overlay hidden">
       <div class="modal-card modal-sm">
-        <div class="card-ribbon">PILI NG COURT</div>
-        <p class="modal-sub">Choose your barangay court and time of day!</p>
+        <div class="card-ribbon">SELECT COURT</div>
+        <p class="modal-sub">Choose your barangay court! <span class="auto-time-badge" id="courts-auto-time-badge">Auto: Day</span></p>
         <div class="court-cards" id="court-tabs">
           <button class="court-choice active" data-court="molino2">
-            <strong>🇵🇭 Brgy. Molino II</strong>
-            <small>Blue & Red Covered Court · Pixel Seal</small>
+            <img src="./assets/processed/courts/molino2.webp" class="court-thumb" alt="Brgy. Molino II" loading="lazy" />
+            <div class="court-choice-meta">
+              <strong>Brgy. Molino II</strong>
+              <small>Blue & Red Covered Court · Pixel Seal</small>
+            </div>
           </button>
           <button class="court-choice" data-court="dulongbayan">
-            <strong>🇵🇭 Brgy. Dulong Bayan</strong>
-            <small>Red, Blue & Gold Fiesta Court</small>
+            <img src="./assets/processed/courts/dulongbayan.webp" class="court-thumb" alt="Brgy. Dulong Bayan" loading="lazy" />
+            <div class="court-choice-meta">
+              <strong>Brgy. Dulong Bayan</strong>
+              <small>Green & Gold Fiesta Covered Court</small>
+            </div>
           </button>
           <button class="court-choice" data-court="championship">
-            <strong>🏆 Championship Finals</strong>
-            <small>Hardwood Gym · Sponsor Barriers</small>
+            <img src="./assets/processed/courts/arena_finals.webp" class="court-thumb" alt="Championship Finals" loading="lazy" />
+            <div class="court-choice-meta">
+              <strong>Championship Finals</strong>
+              <small>Barangay Cup Indoor Arena</small>
+            </div>
           </button>
         </div>
         <div class="modal-stack" style="margin-top:12px;">
-          <button id="btn-time" class="btn-gloss btn-blue">☀️ HAPON (AFTERNOON)</button>
-          <button id="btn-courts-close" class="btn-primary">GAME NA!</button>
+          <button id="btn-courts-close" class="btn-primary">CONFIRM</button>
         </div>
       </div>
     </div>
 
-    <!-- SETTINGS MODAL (AI LEVEL + SCORING + SOUND) -->
+    <!-- SETTINGS MODAL (PROFILE NAME + AI LEVEL + SCORING + SOUND) -->
     <div id="settings-overlay" class="overlay modal-overlay hidden">
       <div class="modal-card modal-sm">
         <div class="card-ribbon">SETTINGS</div>
+        <div class="settings-name-row">
+          <label for="settings-name-input">PROFILE NAME</label>
+          <input id="settings-name-input" type="text" maxlength="14" placeholder="Enter your name" autocomplete="off" />
+        </div>
         <div class="options-row">
           <div class="opt-group">
             <label>AI LEVEL</label>
             <div class="mini-seg" id="diff-tabs">
-              <button class="mini-btn" data-diff="easy">Madali</button>
-              <button class="mini-btn active" data-diff="medium">Sakto</button>
-              <button class="mini-btn" data-diff="hard">Malakas</button>
+              <button class="mini-btn" data-diff="easy">Easy</button>
+              <button class="mini-btn active" data-diff="medium">Normal</button>
+              <button class="mini-btn" data-diff="hard">Hard</button>
             </div>
           </div>
           <div class="opt-group">
@@ -332,9 +459,28 @@
             </div>
           </div>
         </div>
+        <div class="audio-mixer">
+          <div class="audio-row">
+            <button id="mute-master" class="mute-pill" title="Mute Master">ON</button>
+            <span class="audio-lbl">MASTER</span>
+            <input id="vol-master" class="vol-slider" type="range" min="0" max="100" value="85" />
+            <span id="val-vol-master" class="vol-pct">85%</span>
+          </div>
+          <div class="audio-row">
+            <button id="mute-sfx" class="mute-pill" title="Mute SFX">ON</button>
+            <span class="audio-lbl">SFX</span>
+            <input id="vol-sfx" class="vol-slider" type="range" min="0" max="100" value="90" />
+            <span id="val-vol-sfx" class="vol-pct">90%</span>
+          </div>
+          <div class="audio-row">
+            <button id="mute-music" class="mute-pill" title="Mute Music & Ambience">ON</button>
+            <span class="audio-lbl">MUSIC / AMB</span>
+            <input id="vol-music" class="vol-slider" type="range" min="0" max="100" value="65" />
+            <span id="val-vol-music" class="vol-pct">65%</span>
+          </div>
+        </div>
         <div class="modal-stack">
-          <button id="btn-settings-music" class="btn-gloss btn-orange">🎵 MUSIC: ON</button>
-          <button id="btn-settings-sound" class="btn-gloss btn-purple">🔊 SFX: ON</button>
+          <button id="btn-replay-tutorial" class="btn-gloss btn-blue">REPLAY TUTORIAL</button>
           <button id="btn-settings-close" class="btn-primary">SAVE & BACK</button>
         </div>
       </div>
@@ -343,38 +489,80 @@
     <!-- HOW TO PLAY MODAL -->
     <div id="how-overlay" class="overlay modal-overlay hidden">
       <div class="modal-card">
-        <div class="card-ribbon">PAANO MAGLARO</div>
+        <div class="card-ribbon">HOW TO PLAY</div>
         <div class="how-grid">
           <div class="how-item">
-            <strong>🏃 Move & Dash</strong>
-            <p><kbd>WASD</kbd> or <kbd>Arrow Keys</kbd> to run. <kbd>Shift</kbd> or <kbd>E</kbd> to dash for tough balls (uses stamina ⚡).</p>
+            <strong>Move & Dash</strong>
+            <p><kbd>WASD</kbd> or <kbd>Arrow Keys</kbd> to run. <kbd>Shift</kbd> or <kbd>E</kbd> to lunge/dash for tough balls (uses stamina).</p>
           </div>
           <div class="how-item">
-            <strong>🎯 Tap Dink · Hold Smash</strong>
+            <strong>Tap Dink · Hold Smash</strong>
             <p><strong>Quick Tap</strong> <kbd>Space</kbd> / <kbd>Left Click</kbd> for a soft dink. <strong>Hold</strong> to slow time, aim with mouse or <kbd>WASD</kbd>, and release on the <strong>gold sweet spot</strong> for a PERFECT smash!</p>
           </div>
           <div class="how-item">
-            <strong>🌈 Lob Shot</strong>
+            <strong>Lob Shot</strong>
             <p>Press <kbd>Q</kbd> or <kbd>Right Click</kbd> to lob high over net-rushing opponents.</p>
           </div>
           <div class="how-item">
-            <strong>📏 Barangay Pickleball Rules</strong>
-            <p><strong>Two-Bounce Rule:</strong> Serve and return must each bounce once before volleying. <strong>Kitchen (NVZ):</strong> Don't volley while standing inside the painted kitchen zone!</p>
+            <strong>Barangay Pickleball Rules</strong>
+            <p><strong>Two-Bounce Rule:</strong> Serve and return must each bounce once before volleying. <strong>Kitchen (NVZ):</strong> Don't volley while standing inside the painted kitchen zone! Court lighting switches automatically between Barangay Day and Fiesta Night.</p>
           </div>
         </div>
-        <button id="btn-how-close" class="btn-primary">SIGE, GAME!</button>
+        <button id="btn-how-close" class="btn-primary">GOT IT!</button>
+      </div>
+    </div>
+
+    <!-- FIRST-LAUNCH PLAYER NAME PROMPT MODAL -->
+    <div id="name-prompt-overlay" class="overlay modal-overlay hidden">
+      <div class="modal-card modal-sm modal-name-prompt">
+        <div class="card-ribbon">WELCOME PICKLER!</div>
+        <p class="modal-sub">Pick your barangay court name (max 14 characters):</p>
+        <div class="name-prompt-row">
+          <input id="name-prompt-input" type="text" maxlength="14" placeholder="e.g. Ate Dink" autocomplete="off" />
+          <button id="btn-name-random" type="button" class="btn-gloss btn-blue name-random-btn">RANDOM</button>
+        </div>
+        <div class="modal-stack">
+          <button id="btn-name-confirm" type="button" class="btn-primary">CONFIRM</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- FIRST-TIME & REPLAYABLE ONBOARDING MODAL -->
+    <div id="onboarding-overlay" class="overlay modal-overlay hidden">
+      <div class="modal-card modal-onboarding">
+        <div class="card-ribbon">QUICK GUIDE</div>
+        <div class="onb-top-row">
+          <span id="onb-step-badge" class="onb-step-badge">STEP 1 / 4 · WELCOME</span>
+          <div class="onb-mode-toggle">
+            <button id="onb-mode-desktop" class="onb-mode-btn active">Desktop</button>
+            <button id="onb-mode-touch" class="onb-mode-btn">Touch</button>
+          </div>
+        </div>
+        <div class="onb-hero-row">
+          <span id="onb-icon" class="onb-icon">01</span>
+          <h2 id="onb-title" class="onb-title">Welcome to Let's Get Pickled!</h2>
+        </div>
+        <ul id="onb-bullets" class="onb-bullets"></ul>
+        <div id="onb-dots" class="onb-dots"></div>
+        <div class="onb-footer">
+          <button id="btn-onb-skip" class="onb-skip-btn">SKIP</button>
+          <div class="onb-nav-btns">
+            <button id="btn-onb-back" class="btn-gloss btn-orange hidden">◀ BACK</button>
+            <button id="btn-onb-next" class="btn-primary onb-next-btn">NEXT ▶</button>
+          </div>
+        </div>
       </div>
     </div>
 
     <!-- PAUSE OVERLAY -->
     <div id="pause-overlay" class="overlay modal-overlay hidden">
       <div class="modal-card modal-sm">
-        <div class="card-ribbon">PAHINGA MUNA</div>
-        <p class="modal-sub">Take a quick water break sa gilid ng court.</p>
+        <div class="card-ribbon">PAUSED</div>
+        <p class="modal-sub">Take a quick water break courtside.</p>
         <div class="modal-stack">
-          <button id="btn-resume" class="btn-primary">TULOY! (RESUME)</button>
-          <button id="btn-restart" class="btn-gloss btn-orange">ULITIN (RESTART)</button>
-          <button id="btn-quit" class="btn-gloss btn-blue">BALIK SA LOBBY</button>
+          <button id="btn-resume" class="btn-primary">RESUME</button>
+          <button id="btn-restart" class="btn-gloss btn-orange">RESTART MATCH</button>
+          <button id="btn-quit" class="btn-gloss btn-blue">BACK TO LOBBY</button>
         </div>
       </div>
     </div>
@@ -383,14 +571,15 @@
     <div id="gameover-overlay" class="overlay modal-overlay hidden">
       <div class="modal-card modal-sm">
         <div class="card-ribbon" id="go-ribbon">MATCH RESULT</div>
-        <div class="go-trophy" id="go-trophy">🏆</div>
-        <h2 id="go-title">PANALO KA!</h2>
+        <div class="go-trophy" id="go-trophy"><img src="./assets/props/trophy.png" class="go-trophy-img" alt="Match Result" /></div>
+        <h2 id="go-title">YOU WIN!</h2>
         <p class="go-score" id="go-score">7 — 4</p>
-        <p class="modal-sub" id="go-subtitle">Champion ng Brgy. Molino II Covered Court!</p>
+        <p class="modal-sub" id="go-subtitle">Champion of Brgy. Molino II Covered Court!</p>
         <div class="go-stats" id="go-stats"></div>
+        <div class="go-rewards" id="go-rewards"></div>
         <div class="modal-stack">
-          <button id="btn-rematch" class="btn-primary">ISA PA! (REMATCH)</button>
-          <button id="btn-go-menu" class="btn-gloss btn-orange">BALIK SA LOBBY</button>
+          <button id="btn-rematch" class="btn-primary">REMATCH</button>
+          <button id="btn-go-menu" class="btn-gloss btn-orange">BACK TO LOBBY</button>
         </div>
       </div>
     </div>
